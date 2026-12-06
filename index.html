@@ -1574,9 +1574,17 @@ const LOG_TOE = {
 };
 
 function logKey() { return "foflog." + (campId || "none"); }
+/* Stockage : localStorage si disponible (GitHub Pages, fichier local), sinon mémoire
+   (aperçu canvas : sandbox sans localStorage). Le repli mémoire évite toute perte
+   lors des bascules d'affichage dans la même session ; exporter en JSON pour conserver
+   les données entre les sessions en environnement restreint. */
+const LOG_MEM = {};
+function lsGet(k) { try { const v = localStorage.getItem(k); if (v !== null && v !== undefined) return v; } catch (e) {} return (k in LOG_MEM) ? LOG_MEM[k] : null; }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} LOG_MEM[k] = String(v); }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} delete LOG_MEM[k]; }
 function logState() {
   let st = null;
-  try { st = JSON.parse(localStorage.getItem(logKey()) || "null"); } catch (e) { st = null; }
+  try { st = JSON.parse(lsGet(logKey()) || "null"); } catch (e) { st = null; }
   if (!st || !st.units) {
     st = { units: {}, hist: [], fields: { opt: "1" }, attNotes: {}, fsUsed: {} };
     logGroupsToE().forEach(g => g[1].forEach(u => { st.units[u[0]] = { exp: u[2], steps: u[3], ammo: u[4], note: "" }; }));
@@ -1590,8 +1598,8 @@ function logGroupsToE() {
   if (t.options) gs.push([t.options[st_opt()][0], t.options[st_opt()][1].map(u => u.slice())]);
   return gs;
 }
-function st_opt() { const st = JSON.parse(localStorage.getItem(logKey()) || "null"); return st && st.fields && st.fields.opt || "1"; }
-function logSave(st) { localStorage.setItem(logKey(), JSON.stringify(st)); }
+function st_opt() { let st = null; try { st = JSON.parse(lsGet(logKey()) || "null"); } catch (e) { st = null; } return st && st.fields && st.fields.opt || "1"; }
+function logSave(st) { lsSet(logKey(), JSON.stringify(st)); }
 
 function expSel(v) {
   return "<select data-f='exp'><option" + (v === "Green" ? " selected" : "") + ">Green</option><option" + (v === "Line" ? " selected" : "") + ">Line</option><option" + (v === "Veteran" ? " selected" : "") + ">Veteran</option></select>";
@@ -1764,7 +1772,7 @@ document.getElementById("logPanel").addEventListener("click", function (e) {
     window.print();
   } else if (t.id === "logRst") {
     if (confirm("Remettre à zéro le log de cette campagne (TO&E de départ) ?")) {
-      localStorage.removeItem(logKey()); renderLog();
+      lsDel(logKey()); renderLog();
     }
   } else if (t.classList.contains("logdel")) {
     st.hist.splice(parseInt(t.dataset.i, 10), 1);
@@ -1775,7 +1783,7 @@ document.getElementById("logPanel").addEventListener("change", function (e) {
   if (e.target.id === "logFile" && e.target.files && e.target.files[0]) {
     const fr = new FileReader();
     fr.onload = function () {
-      try { localStorage.setItem(logKey(), JSON.stringify(JSON.parse(fr.result))); renderLog(); }
+      try { lsSet(logKey(), JSON.stringify(JSON.parse(fr.result))); renderLog(); }
       catch (err) { alert("Fichier JSON invalide."); }
     };
     fr.readAsText(e.target.files[0]);
