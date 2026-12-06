@@ -61,6 +61,25 @@
   .scenbox h4 { margin: 0 0 4px; font-size: 12.5px; color: #7a4a12; }
   .scenbox ul { margin: 0; padding-left: 16px; }
   .scenbox li { margin: 6px 0; font-size: 12px; line-height: 1.4; }
+  .logtoggle { font-weight: 700; }
+  #logPanel { margin: 10px 0; }
+  .loghead { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: #fbfaf3; border: 1px solid #d5cfb4; border-radius: 6px; padding: 10px 14px; margin-bottom: 10px; font-size: 12.5px; }
+  .loghead b { color: #2f3a1f; }
+  .logbtns { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .logbtns button { background: #4a5d23; color: #fff; border: 0; border-radius: 5px; padding: 7px 12px; cursor: pointer; font-size: 12.5px; }
+  .logbtns button.warn { background: #b3591f; }
+  .logtable input, .logtable select, .logtable textarea { font-size: 11.5px; padding: 2px 4px; border: 1px solid #c3bd97; border-radius: 3px; background: #fff; font-family: inherit; }
+  .logtable input[type="number"] { width: 46px; }
+  .logtable .st0 { color: #b3591f; font-weight: 700; }
+  .loghist { margin-top: 14px; }
+  .loghist li { margin: 6px 0; font-size: 12.5px; line-height: 1.4; }
+  .loghint { font-size: 11px; color: #77704f; margin: 4px 0 8px; }
+  @media print {
+    header, .banner, .foot, .logbtns, .loghint, nav.panel, aside.panel { display: none !important; }
+    .layout { display: none !important; }
+    #logPanel { display: block !important; }
+  }
+
   @media (max-width: 980px) {
     .layout { grid-template-columns: 1fr; }
     .col-left, .col-right { position: static; }
@@ -82,6 +101,7 @@
     <label>Mission
       <select id="misSel"><option value="">—</option></select>
     </label>
+    <label class="logtoggle"><input type="checkbox" id="chkLog" /> Log de compagnie</label>
     <label><input type="checkbox" id="chkScen" checked /> Tableaux du scénario</label>
     <label><input type="checkbox" id="chkSeries" checked /> Tableaux de la série</label>
   </div>
@@ -103,6 +123,7 @@
     <ul id="rules"></ul>
   </aside>
 </div>
+<div id="logPanel" style="display:none"></div>
 <div class="foot" id="foot"></div>
 
 <script>
@@ -1464,6 +1485,310 @@ document.getElementById("misSel").addEventListener("change", function () {
 
 document.getElementById("foot").innerHTML =
   "Contenu issu des règles de la série Fields of Fire Deluxe, 3e édition (GMT Games, 2024) et des aides de jeu officielles, intègrant les errata &amp; clarifications Deluxe (mai 2025) et Bulge (avril 2025). Le contenu des scénarios (situation, événements des QG, packages, MSR) provient des livres de missions officiels : Normandie (traduction française), Naktong River, Heartbreak Ridge, Vietnam, Battle of the Bulge (living rules 2025), la mission autonome Keep Up the Fire! et la campagne fan Currahee du 506th Airborne (Russ Brown, non officielle) (contenus traduits en français, termes de règle officiels anglais conservés ; errata Deluxe mai 2025 et Bulge avril 2025 intégrés en notes) ; en cas de conflit, le livre de missions prime sur le rulebook. Les CSR de campagne sont accessibles dans le bloc « Situation et mise en place » en haut de colonne centrale. Certains tableaux proviennent d'une extraction OCR : en cas de valeur douteuse, se référer aux documents physiques. Usage personnel de référence ; la précédence revient toujours aux règles et errata officiels.";
+
+/* ============ Log de compagnie ============ */
+/* TO&E de départ par campagne, d'après les livres de missions (TO&E + CSR).
+   Format groupe : [titre, [[id, description, exp, pas, munitions/actifs], ...]] */
+const LOG_TOE = {
+  normandy: {
+    label: "Normandie — 9e régiment US", tac: ["SCR536 Radios", "EE8 Field Phones"],
+    note: "La Section de mortiers (Mtr Sec) se déploie soit comme section multi-pas, soit comme équipes 1/Mtr, 2/Mtr, 3/Mtr. Peloton de soutien à répartir entre les pelotons avant chaque mission.",
+    groups: [
+      ["QG de compagnie", [["CO HQ","Company Headquarters","Green",1,"SCR300 Bn TAC, SCR536 CO TAC"],["CO XO","Executive Officer","Green",1,"SCR536 CO TAC"],["CO 1 Sgt","1st Sergeant","Veteran",1,""]]],
+      ["Peloton de soutien", [["Mtr Sec","Section de mortiers 60mm","Line",3,"4 Mtr"],[".50cal HMG","Équipe M2 .50 cal","Line",1,"4 MG"],["1/LMG","1re équipe LMG M1919A4","Line",1,"4 MG"],["2/LMG","2e équipe LMG M1919A4","Line",1,"4 MG"],["1/AT","1re équipe Bazooka","Line",1,"3 Rkt"],["2/AT","2e équipe Bazooka","Line",1,"3 Rkt"],["3/AT","3e équipe Bazooka","Line",1,"3 Rkt"]]],
+      ["1er peloton", [["1 PLT HQ","PC 1er peloton","Green",1,"SCR536 CO TAC"],["1/1","1er squad","Line",3,""],["2/1","2e squad","Line",3,""],["3/1","3e squad","Line",3,""]]],
+      ["2e peloton", [["2 PLT HQ","PC 2e peloton","Green",1,"SCR536 CO TAC"],["1/2","1er squad","Line",3,""],["2/2","2e squad","Line",3,""],["3/2","3e squad","Line",3,""]]],
+      ["3e peloton", [["3 PLT HQ","PC 3e peloton","Green",1,"SCR536 CO TAC"],["1/3","1er squad","Line",3,""],["2/3","2e squad","Line",3,""],["3/3","3e squad","Line",3,""]]]
+    ],
+    vehicle: "Jeep (sans équipage), remplacée automatiquement entre missions."
+  },
+  naktong: {
+    label: "Naktong River — Corée 1950", tac: ["SCR536 Radios", "EE8 Field Phones"],
+    note: "Les RCL 57mm et la Section de mortiers peuvent être rattachés à n'importe quel peloton avant chaque mission. Estafettes (Runners) : max 2 en jeu (4.3.2).",
+    groups: [
+      ["QG de compagnie", [["CO HQ","Company Headquarters","Line",1,"SCR300 Bn TAC"],["CO XO","Executive Officer","Line",1,""],["CO 1 Sgt","1st Sergeant","Veteran",1,""],["1/Runner","Estafette 1","Line",1,""],["2/Runner","Estafette 2","Line",1,""]]],
+      ["Peloton de soutien", [["1/57mm RCL","1re équipe RCL 57mm","Line",1,"3 RCL"],["2/57mm RCL","2e équipe RCL 57mm","Line",1,"3 RCL"],["3/57mm RCL","3e équipe RCL 57mm","Line",1,"3 RCL"],["Mtr Sec","Section de mortiers 60mm (si 1 seul pas : équipe 1-step)","Line",3,"4 Mtr"]]],
+      ["1er peloton", [["1 PLT HQ","PC 1er peloton","Green",1,""],["1/1","1er squad","Line",3,""],["2/1","2e squad","Line",3,""],["3/1","3e squad","Line",3,""],["1/W/1","Weapons Squad — MG","Line",1,"4 MG"],["2/W/1","Weapons Squad — Bazooka","Line",1,"3 Rkt"]]],
+      ["2e peloton", [["2 PLT HQ","PC 2e peloton","Green",1,""],["1/2","1er squad","Line",3,""],["2/2","2e squad","Line",3,""],["3/2","3e squad","Line",3,""],["1/W/2","Weapons Squad — MG","Line",1,"4 MG"],["2/W/2","Weapons Squad — Bazooka","Line",1,"3 Rkt"]]],
+      ["3e peloton", [["3 PLT HQ","PC 3e peloton","Green",1,""],["1/3","1er squad","Line",3,""],["2/3","2e squad","Line",3,""],["3/3","3e squad","Line",3,""],["1/W/3","Weapons Squad — MG","Line",1,"4 MG"],["2/W/3","Weapons Squad — Bazooka","Line",1,"3 Rkt"]]]
+    ],
+    vehicle: "Jeep (sans équipage), remplacée automatiquement entre missions. Attachés toutes missions : Arty FO (SCR610), Mtr FO (SCR300), 2 équipes RCL 75mm (3 mun. chacune)."
+  },
+  heartbreak: {
+    label: "Heartbreak Ridge — Corée 1951", tac: ["SCR536 Radios", "EE8 Field Phones"],
+    note: "Unités du peloton de soutien à répartir entre les pelotons avant chaque mission. Attachés toutes missions : Arty FO (SCR610, 15e FA Bn), Mtr FO (SCR300, 81mm).",
+    groups: [
+      ["QG de compagnie", [["CO HQ","Company Headquarters","Green",1,"SCR300 Bn TAC, SCR536 CO TAC"],["CO XO","Executive Officer","Veteran",1,""],["CO 1 Sgt","1st Sergeant","Veteran",1,""]]],
+      ["Peloton de soutien", [["Mtr Sec","Section de mortiers 60mm","Line",3,"4 Mtr, SCR536"],["1/57mm RCL","1re équipe RCL 57mm","Veteran",1,"3 RCL"],["2/57mm RCL","2e équipe RCL 57mm","Line",1,"3 RCL"],["3/57mm RCL","3e équipe RCL 57mm","Green",1,"3 RCL"],[".50cal HMG","Équipe .50 cal HMG","Line",1,"5 .50 MG"]]],
+      ["1er peloton", [["1 PLT HQ","PC 1er peloton","Line",1,"SCR536"],["1/1","1er squad","Veteran",3,""],["2/1","2e squad","Line",3,""],["3/1","3e squad","Green",3,""],["1/W/1","Weapons Squad — MG","Veteran",1,"5 MG"],["2/W/1","Weapons Squad — Bazooka","Line",1,"3 Rkt"]]],
+      ["2e peloton", [["2 PLT HQ","PC 2e peloton","Green",1,"SCR536"],["1/2","1er squad","Line",3,""],["2/2","2e squad","Line",3,""],["3/2","3e squad","Green",3,""],["1/W/2","Weapons Squad — MG","Line",1,"5 MG"],["2/W/2","Weapons Squad — Bazooka","Line",1,"3 Rkt"]]],
+      ["3e peloton", [["3 PLT HQ","PC 3e peloton","Green",1,"SCR536"],["1/3","1er squad","Veteran",3,""],["2/3","2e squad","Line",3,""],["3/3","3e squad","Green",3,""],["1/W/3","Weapons Squad — MG","Veteran",1,"5 MG"],["2/W/3","Weapons Squad — Bazooka","Green",1,"3 Rkt"]]]
+    ]
+  },
+  vietnam: {
+    label: "Vietnam — 25e division 1966-68", tac: ["PRC25 Radios", "TA312 Field Phones"],
+    note: "Choisir Option 1 (81mm Mtr Sec) ou Option 2 (4e peloton, CSR 2). Expérience de départ : répartir librement — Option 1 : 13 pas Green / 15 Line / 6 Veteran ; Option 2 : 14 / 18 / 7 (chart Multi-Step Unit Experience). Attaché toutes missions : FAC.",
+    groups: [
+      ["QG de compagnie", [["CO HQ","Company Headquarters","Green",1,"PRC25 BN TAC"],["CO XO","Executive Officer","Line",1,""],["CO 1 Sgt","1st Sergeant","Veteran",1,""],["60mm TM","Équipe mortiers 60mm","Line",1,"4 Mtr"]]],
+      ["1er peloton", [["1 PLT HQ","PC 1er peloton","Line",1,""],["1/1","1er squad","Line",3,""],["2/1","2e squad","Line",3,""],["3/1","3e squad","Line",3,""],["1/W/1st","MG Team","Line",1,"6 MG"],["2/W/1st","MG Team","Line",1,"6 MG"]]],
+      ["2e peloton", [["2 PLT HQ","PC 2e peloton","Green",1,""],["1/2","1er squad","Line",3,""],["2/2","2e squad","Line",3,""],["3/2","3e squad","Line",3,""],["1/W/2nd","MG Team","Line",1,"6 MG"],["2/W/2nd","MG Team","Line",1,"6 MG"]]],
+      ["3e peloton", [["3 PLT HQ","PC 3e peloton","Green",1,""],["1/3","1er squad","Line",3,""],["2/3","2e squad","Line",3,""],["3/3","3e squad","Line",3,""],["1/W/3rd","MG Team","Line",1,"6 MG"],["2/W/3rd","MG Team","Line",1,"6 MG"]]]
+    ],
+    options: {
+      "1": ["Option 1 : Section 81mm", [["81mm Sec","Section de mortiers 81mm","Line",3,"4 Mtr, 2 Illum"]]],
+      "2": ["Option 2 : 4e peloton", [["4 PLT HQ","PC 4e peloton","Line",1,""],["1/4","1er squad (jamais 3 pas)","Line",2,""],["2/4","2e squad (jamais 3 pas)","Line",2,""]]]
+    }
+  },
+  bulge: {
+    label: "Battle of the Bulge — Ardennes 1944-45", tac: ["SCR536 Radios", "EE8 Field Phones"],
+    note: "La .50 cal n'est pas utilisée dans cette campagne ; la jeep ne sert que dans quelques missions. Pas d'unités de remplacement en début de mission. Expérience répartissable à niveaux constants (V/L/G).",
+    groups: [
+      ["QG de compagnie", [["CO HQ","Company Headquarters","Veteran",1,""],["CO XO","Executive Officer","Veteran",1,""],["CO 1ST SGT","First Sergeant","Veteran",1,""],["RUNNER 1","Estafette 1","Line",1,""],["RUNNER 2","Estafette 2","Line",1,""]]],
+      ["Peloton de soutien", [["MTR SEC","Section de mortiers 60mm","Veteran",3,"5 Mtr"],["1/LMG","1re équipe LMG","Veteran",1,"5 MG"],["2/LMG","2e équipe LMG","Veteran",1,"5 MG"],["1/AT","1re équipe Bazooka","Veteran",1,"3 Rkt"],["2/AT","2e équipe Bazooka","Veteran",1,"3 Rkt"],["3/AT","3e équipe Bazooka","Line",1,"3 Rkt"]]],
+      ["1er peloton", [["1 PLT HQ","PC 1er peloton","Veteran",1,""],["1/1","1er squad","Veteran",3,""],["2/1","2e squad","Veteran",3,""],["3/1","3e squad","Line",3,""]]],
+      ["2e peloton", [["2 PLT HQ","PC 2e peloton","Line",1,""],["1/2","1er squad","Veteran",3,""],["2/2","2e squad","Veteran",3,""],["3/2","3e squad","Line",3,""]]],
+      ["3e peloton", [["3 PLT HQ","PC 3e peloton","Green",1,""],["1/3","1er squad","Veteran",3,""],["2/3","2e squad","Line",3,""],["3/3","3e squad","Line",3,""]]]
+    ]
+  },
+  kutf: {
+    label: "Keep Up the Fire! — mission autonome", tac: ["SCR536 Radios", "EE8 Field Phones"],
+    note: "Mission unique : toutes les unités commencent Line. Équipes d'armes à répartir entre les pelotons (rattachement figé pendant la mission, 2.3.3). Pas de munitions ni missions de tir à suivre.",
+    groups: [
+      ["QG de compagnie", [["CO HQ","Company Headquarters","Line",1,""],["CO XO","Executive Officer","Line",1,""],["CO 1 Sgt","1st Sergeant","Line",1,""]]],
+      ["Équipes d'armes de compagnie", [["1/LMG","1re équipe LMG","Line",1,""],["2/LMG","2e équipe LMG","Line",1,""],["1/AT","1re équipe Bazooka","Line",1,""],["2/AT","2e équipe Bazooka","Line",1,""],["3/AT","3e équipe Bazooka","Line",1,""],["1/Mtr","Équipe mortiers 60mm n°1","Line",1,""],["2/Mtr","Équipe mortiers 60mm n°2","Line",1,""],["3/Mtr","Équipe mortiers 60mm n°3","Line",1,""]]],
+      ["1er peloton", [["1 PLT HQ","PC 1er peloton","Line",1,""],["1/1","1er squad","Line",3,""],["2/1","2e squad","Line",3,""],["3/1","3e squad","Line",3,""]]],
+      ["2e peloton", [["2 PLT HQ","PC 2e peloton","Line",1,""],["1/2","1er squad","Line",3,""],["2/2","2e squad","Line",3,""],["3/2","3e squad","Line",3,""]]],
+      ["3e peloton", [["3 PLT HQ","PC 3e peloton","Line",1,""],["1/3","1er squad","Line",3,""],["2/3","2e squad","Line",3,""],["3/3","3e squad","Line",3,""]]]
+    ]
+  },
+  currahee: {
+    label: "Currahee — 506e Airborne 1944-45 (fan)", tac: ["SCR536 Radios", "EE8 Field Phones"],
+    note: "Campagne fan (Russ Brown). Désagrégation airborne spécifique : le dernier pas MG/#/# d'un squad n'est pas un LAT et garde l'expérience du squad. Ne pas réapprovisionner entre missions sauf MSR.",
+    groups: [
+      ["QG de compagnie", [["CO HQ","Company Headquarters","Line",1,"SCR300 Bn TAC, SCR536 CO TAC"],["CO XO","Executive Officer","Line",1,"SCR536 CO TAC"],["CO 1st SGT","1st Sergeant","Line",1,""]]],
+      ["1er peloton", [["1 PLT HQ","PC 1er peloton","Line",1,"SCR536 CO TAC"],["1/1","1er squad","Line",3,"A***L, 6 mun."],["2/1","2e squad","Line",3,"A***L, 6 mun."],["W/1","Weapons Squad (mortiers)","Line",2,"5 Mtr"]]],
+      ["2e peloton", [["2 PLT HQ","PC 2e peloton","Line",1,"SCR536 CO TAC"],["1/2","1er squad","Green",3,"A***L, 6 mun."],["2/2","2e squad","Green",3,"A***L, 6 mun."],["W/2","Weapons Squad (mortiers)","Green",2,"5 Mtr"]]],
+      ["3e peloton", [["3 PLT HQ","PC 3e peloton","Green",1,"SCR536 CO TAC"],["1/3","1er squad","Green",3,"A***L, 6 mun."],["2/3","2e squad","Green",3,"A***L, 6 mun."],["W/3","Weapons Squad (mortiers)","Green",2,"5 Mtr"]]]
+    ]
+  }
+};
+
+function logKey() { return "foflog." + (campId || "none"); }
+function logState() {
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem(logKey()) || "null"); } catch (e) { st = null; }
+  if (!st || !st.units) {
+    st = { units: {}, hist: [], fields: { opt: "1" }, attNotes: {}, fsUsed: {} };
+    logGroupsToE().forEach(g => g[1].forEach(u => { st.units[u[0]] = { exp: u[2], steps: u[3], ammo: u[4], note: "" }; }));
+  }
+  return st;
+}
+function logGroupsToE() {
+  const t = LOG_TOE[campId];
+  if (!t) return [];
+  const gs = t.groups.map(g => [g[0], g[1].map(u => u.slice())]);
+  if (t.options) gs.push([t.options[st_opt()][0], t.options[st_opt()][1].map(u => u.slice())]);
+  return gs;
+}
+function st_opt() { const st = JSON.parse(localStorage.getItem(logKey()) || "null"); return st && st.fields && st.fields.opt || "1"; }
+function logSave(st) { localStorage.setItem(logKey(), JSON.stringify(st)); }
+
+function expSel(v) {
+  return "<select data-f='exp'><option" + (v === "Green" ? " selected" : "") + ">Green</option><option" + (v === "Line" ? " selected" : "") + ">Line</option><option" + (v === "Veteran" ? " selected" : "") + ">Veteran</option></select>";
+}
+
+function logMissionTables(m) {
+  if (!m) return "";
+  let h = "";
+  /* Attachements de mission */
+  let attH = null, attR = null;
+  if (Array.isArray(m.att)) { attH = ["Unité", "Description", "Unité parente", "Exp.", "Pas"]; attR = m.att; }
+  else if (m.att && m.att.r) { attH = m.att.h; attR = m.att.r; }
+  if (attR) {
+    h += "<div class='chart'><h3>Attachements de la mission <span class='ref'>(préremplis)</span></h3>";
+    h += tbl(attH, attR);
+    if (m.attNote) h += co(typeof m.attNote === "string" ? m.attNote : "");
+    h += "</div>";
+  }
+  /* Appui-feu */
+  let fsH = null, fsR = null, fsN = null;
+  if (m.fs && m.fs.rows) { fsH = ["Agence", "Mun.", "Mod. combat", "Pioche FO Arty", "Pioche FO Mtr", "Pioche CO HQ", "Missions"]; fsR = m.fs.rows; fsN = m.fs.note; }
+  else if (m.fs && m.fs.r) { fsH = m.fs.h; fsR = m.fs.r; fsN = null; }
+  if (fsR) {
+    h += "<div class='chart'><h3>Appui-feu de la mission <span class='ref'>(prérempli)</span></h3>";
+    h += tbl(fsH, fsR);
+    if (fsN) h += co(fsN);
+    h += "<table class='tbl'><tr><th>Agence / munition (rangée)</th><th class='c'>Missions de tir utilisées</th></tr>";
+    fsR.forEach((r, i) => {
+      h += "<tr><td>" + (r[0] || "") + (r[1] ? " — " + r[1] : "") + "</td><td class='c'><input type='number' min='0' data-fsrow='" + i + "' value='" + (logState().fsUsed[i] || 0) + "' /></td></tr>";
+    });
+    h += "</table></div>";
+  }
+  return h;
+}
+
+function renderLog() {
+  const panel = document.getElementById("logPanel");
+  if (!campId || !LOG_TOE[campId]) {
+    panel.innerHTML = "<div class='callout'>Sélectionner une campagne ci-dessus pour générer le log de compagnie (TO&E de départ, attachements et appui-feu de la mission se préremplissent automatiquement).</div>";
+    return;
+  }
+  const t = LOG_TOE[campId];
+  const st = logState();
+  const m = currentMission();
+  let h = "";
+  h += "<div class='loghead'><b>" + t.label + " — Log de compagnie</b>";
+  h += "<label>Réseau TAC CO : <select data-fld='tac'><option" + (st.fields.tac === "radio" ? " selected" : "") + " value='radio'>" + t.tac[0] + "</option><option" + (st.fields.tac === "phone" ? " selected" : "") + " value='phone'>" + t.tac[1] + "</option></select></label>";
+  if (t.options) h += "<label>Option compagnie (CSR 2) : <select data-fld='opt'><option value='1'" + (st.fields.opt !== "2" ? " selected" : "") + ">81mm Mtr Sec</option><option value='2'" + (st.fields.opt === "2" ? " selected" : "") + ">4e peloton</option></select></label>";
+  h += "<label>Mission : <input data-fld='mission' value=\"" + (m ? String(m.name).replace(/"/g, "&quot;") : "") + "\" size='28' /></label>";
+  h += "<label>Tours : <input data-fld='turns' value=\"" + (st.fields.turns || "") + "\" size='4' /></label>";
+  h += "<label>PE gagnés : <input data-fld='exp' value=\"" + (st.fields.exp || "") + "\" size='4' /></label>";
+  h += "</div>";
+  if (t.note) h += "<div class='callout'>" + t.note + "</div>";
+  if (t.vehicle) h += "<div class='callout'>" + t.vehicle + "</div>";
+
+  /* TO&E */
+  h += "<div class='chart logtable'><h3>TO&E de la compagnie <span class='ref'>(éditable : expérience, pas actuels, munitions, notes de reconstitution)</span></h3>";
+  h += "<div class='src'>Expérience dans la case du haut ; cases basses = reconstitution entre missions / tentatives (logsheet GMT). Éditer directement après chaque mission.</div>";
+  h += "<table class='tbl'><tr><th>Unité</th><th>Description</th><th>Exp.</th><th class='c'>Pas actuels</th><th>Mun./actifs</th><th>Notes (reconstitution, statuts)</th></tr>";
+  t.groups.forEach(g => {
+    h += "<tr class='sect'><td colspan='6'>" + g[0] + "</td></tr>";
+    g[1].forEach(u => {
+      const id = u[0];
+      if (!st.units[id]) st.units[id] = { exp: u[2], steps: u[3], ammo: u[4], note: "" };
+      const c = st.units[id];
+      const dead = (parseInt(c.steps, 10) || 0) === 0;
+      h += "<tr" + (dead ? " class='st0'" : "") + ">" +
+        "<td><b>" + id + "</b></td><td>" + u[1] + "</td>" +
+        "<td>" + expSel(c.exp).replace("<select", "<select data-uid='" + id + "'") + "</td>" +
+        "<td class='c'><input type='number' min='0' max='" + u[3] + "' value='" + c.steps + "' data-uid='" + id + "' data-f='steps' /></td>" +
+        "<td><input value=\"" + String(c.ammo || "").replace(/"/g, "&quot;") + "\" size='12' data-uid='" + id + "' data-f='ammo' /></td>" +
+        "<td><input value=\"" + String(c.note || "").replace(/"/g, "&quot;") + "\" size='30' data-uid='" + id + "' data-f='note' /></td></tr>";
+    });
+  });
+  h += "</table></div>";
+
+  /* Option vietnam */
+  if (t.options) {
+    const o = t.options[st.fields.opt || "1"];
+    h += "<div class='chart logtable'><h3>" + o[0] + "</h3><table class='tbl'><tr><th>Unité</th><th>Description</th><th>Exp.</th><th class='c'>Pas actuels</th><th>Mun./actifs</th><th>Notes</th></tr>";
+    o[1].forEach(u => {
+      const id = u[0];
+      if (!st.units[id]) st.units[id] = { exp: u[2], steps: u[3], ammo: u[4], note: "" };
+      const c = st.units[id];
+      h += "<tr><td><b>" + id + "</b></td><td>" + u[1] + "</td><td>" + expSel(c.exp).replace("<select", "<select data-uid='" + id + "'") + "</td>" +
+        "<td class='c'><input type='number' min='0' max='" + u[3] + "' value='" + c.steps + "' data-uid='" + id + "' data-f='steps' /></td>" +
+        "<td><input value=\"" + String(c.ammo || "").replace(/"/g, "&quot;") + "\" size='12' data-uid='" + id + "' data-f='ammo' /></td>" +
+        "<td><input value=\"" + String(c.note || "").replace(/"/g, "&quot;") + "\" size='30' data-uid='" + id + "' data-f='note' /></td></tr>";
+    });
+    h += "</table></div>";
+  }
+
+  /* Données de mission préremplies */
+  h += logMissionTables(m);
+
+  /* Pyrotechniques */
+  h += "<div class='chart logtable'><h3>Pyrotechniques <span class='ref'>(signal → action, Mission Log)</span></h3>";
+  const pyro = st.fields.pyro || {};
+  ["Fumée rouge","Fumée verte","Fumée jaune","Fumée violette","Red Star Parachute","Green Star Parachute","Red Star Cluster","Green Star Cluster"].forEach(s => {
+    h += "<div style='margin:4px 0;font-size:12px'><b>" + s + "</b> : <input data-pyro=\"" + s + "\" value=\"" + String(pyro[s] || "").replace(/"/g, "&quot;") + "\" size='40' placeholder='action convenue' /></div>";
+  });
+  h += "</div>";
+
+  /* Boutons */
+  h += "<div class='logbtns'>";
+  h += "<button id='logArch'>Archiver cette mission dans l'historique</button>";
+  h += "<button id='logExp'>Exporter (JSON)</button>";
+  h += "<button id='logImp'>Importer (JSON)</button>";
+  h += "<button id='logPrn'>Imprimer</button>";
+  h += "<button id='logRst' class='warn'>Remettre le log à zéro</button>";
+  h += "<input type='file' id='logFile' accept='.json' style='display:none' />";
+  h += "</div>";
+
+  /* Historique inter-missions */
+  h += "<div class='loghist'><h3 style='font-size:13.5px;color:#2f3a1f;border-bottom:2px solid #8a6d1f;padding-bottom:2px;margin:0 0 8px'>Historique inter-missions</h3>";
+  if (!st.hist.length) h += "<div class='loghint'>Après chaque mission : ajuster les unités ci-dessus (expérience, pas, reconstitution), puis archiver. Sélectionner la mission suivante : ses attachements et son appui-feu se préremplissent, l'état de la compagnie est conservé.</div>";
+  else {
+    h += "<ul>";
+    st.hist.forEach((x, i) => {
+      h += "<li><b>" + (x.name || "Mission") + "</b> — tours : " + (x.turns || "?") + " ; PE : " + (x.exp || "?") +
+        (x.notes ? " ; notes : " + x.notes : "") +
+        " <button class='logdel' data-i='" + i + "' style='font-size:10.5px;padding:1px 6px;cursor:pointer'>suppr.</button></li>";
+    });
+    h += "</ul>";
+  }
+  h += "</div>";
+
+  panel.innerHTML = h;
+  logSave(st);
+}
+
+/* Événements du log */
+document.getElementById("logPanel").addEventListener("change", function (e) {
+  const t = e.target;
+  if (!campId) return;
+  const st = logState();
+  if (t.dataset.uid) {
+    const u = st.units[t.dataset.uid];
+    if (u) { u[t.dataset.f] = t.value; logSave(st); }
+  } else if (t.dataset.fld) {
+    st.fields[t.dataset.fld] = t.value;
+    logSave(st);
+    if (t.dataset.fld === "opt") renderLog();
+  } else if (t.dataset.fsrow !== undefined) {
+    st.fsUsed[t.dataset.fsrow] = parseInt(t.value || "0", 10) || 0;
+    logSave(st);
+  } else if (t.dataset.pyro) {
+    st.fields.pyro = st.fields.pyro || {};
+    st.fields.pyro[t.dataset.pyro] = t.value;
+    logSave(st);
+  }
+});
+document.getElementById("logPanel").addEventListener("click", function (e) {
+  const t = e.target.closest("button");
+  if (!t || !campId) return;
+  const st = logState();
+  if (t.id === "logArch") {
+    st.hist.push({ name: st.fields.mission || (currentMission() ? currentMission().name : "?"), turns: st.fields.turns || "", exp: st.fields.exp || "", notes: "", date: new Date().toISOString().slice(0, 10) });
+    st.fields.turns = ""; st.fields.exp = ""; st.fsUsed = {};
+    logSave(st); renderLog();
+  } else if (t.id === "logExp") {
+    const blob = new Blob([JSON.stringify(st, null, 1)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "fof-log-" + campId + ".json";
+    a.click();
+  } else if (t.id === "logImp") {
+    document.getElementById("logFile").click();
+  } else if (t.id === "logPrn") {
+    window.print();
+  } else if (t.id === "logRst") {
+    if (confirm("Remettre à zéro le log de cette campagne (TO&E de départ) ?")) {
+      localStorage.removeItem(logKey()); renderLog();
+    }
+  } else if (t.classList.contains("logdel")) {
+    st.hist.splice(parseInt(t.dataset.i, 10), 1);
+    logSave(st); renderLog();
+  }
+});
+document.getElementById("logPanel").addEventListener("change", function (e) {
+  if (e.target.id === "logFile" && e.target.files && e.target.files[0]) {
+    const fr = new FileReader();
+    fr.onload = function () {
+      try { localStorage.setItem(logKey(), JSON.stringify(JSON.parse(fr.result))); renderLog(); }
+      catch (err) { alert("Fichier JSON invalide."); }
+    };
+    fr.readAsText(e.target.files[0]);
+    e.target.value = "";
+  }
+});
+document.getElementById("chkLog").addEventListener("change", function () {
+  const on = this.checked;
+  document.querySelector(".layout").style.display = on ? "none" : "";
+  document.querySelector(".banner").style.display = on ? "none" : "";
+  document.getElementById("logPanel").style.display = on ? "block" : "none";
+  if (on) renderLog();
+});
 
 show("p31");
 </script>
