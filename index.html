@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>The 7th Citadel : grille de la carte du monde</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#141a10;--panel:#1e2617;--panel2:#26301d;--ink:#e8e4d4;--mut:#9aa383;--acc:#c8a24a;--red:#c96a4a}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{padding:16px;text-align:center}
+h1{font-size:20px;margin:0 0 4px;letter-spacing:.06em}
+header p{color:var(--mut);font-size:13px;margin:4px 0 0;line-height:1.5}
+.bar{display:flex;gap:10px;justify-items:center;align-items:center;flex-wrap:wrap;margin:0 0 14px;justify-content:center}
+.zbtn{font-size:15px;padding:5px 12px}
+button{font-size:14px;background:var(--acc);color:#1b1608;border:none;border-radius:6px;padding:7px 14px;cursor:pointer;font-family:inherit}
+button:hover{filter:brightness(1.1)}
+button.warn{background:var(--red);color:#1b0d08}
+#count{color:var(--mut);font-size:13px}
+.wrap{flex:1;min-height:0;position:relative;overflow:hidden;cursor:grab;user-select:none}
+.wrap.drag{cursor:grabbing}
+#grid{display:grid;grid-template-columns:repeat(20,var(--cs,60px));gap:2px;background:#0d1208;padding:4px;border-radius:8px;width:max-content;transform-origin:0 0;will-change:transform}
+.cell{position:relative;width:var(--cs,60px);height:var(--cs,60px);background:var(--panel);border-radius:2px;cursor:pointer;overflow:hidden}
+.cell:hover{outline:2px solid var(--acc);outline-offset:-2px}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.cell .del{position:absolute;top:0;right:0;background:rgba(20,26,16,.85);color:var(--red);font-size:11px;line-height:16px;width:16px;height:16px;text-align:center;border-radius:0 0 0 3px;display:none;font-family:Arial,sans-serif}
+.cell:hover .del{display:block}
+#tip{position:fixed;z-index:50;background:var(--panel);border:1px solid #3a4529;border-radius:8px;padding:10px 12px;max-width:340px;display:none;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#tip .num{color:var(--acc);font-size:12px;letter-spacing:.06em;margin-bottom:6px}
+#tip .tr{margin:0 0 8px}
+#tip .lg{display:inline-block;font-size:10px;letter-spacing:.12em;background:#33401f;color:var(--acc);border-radius:3px;padding:1px 6px;margin-bottom:3px}
+#tip p{margin:0;font-size:12.5px;line-height:1.45;color:#cfc9ae;font-family:'Segoe UI',Arial,sans-serif;white-space:pre-wrap}
+#modal{position:fixed;inset:0;background:rgba(10,14,7,.6);display:none;z-index:60;align-items:center;justify-content:center}
+#mbox{background:var(--panel);border:1px solid #3a4529;border-radius:10px;padding:18px;width:min(430px,92vw);max-height:88vh;overflow:auto}
+#mbox h3{margin:0 0 12px;color:var(--acc);font-size:16px}
+#mbox label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px;letter-spacing:.04em}
+select,input{font-size:15px;background:var(--panel2);color:var(--ink);border:1px solid #3a4529;border-radius:6px;padding:7px;font-family:inherit;width:100%}
+input.num{width:110px;text-align:center}
+.mrow{display:flex;gap:8px;margin-top:14px}
+.mrow button{flex:1}
+#mprev{margin-top:12px;text-align:center}
+#mprev img{max-width:180px;border-radius:6px}
+.saved{position:fixed;right:16px;bottom:16px;background:#33401f;color:var(--acc);font-size:12px;padding:6px 12px;border-radius:6px;opacity:0;transition:opacity .4s;font-family:'Segoe UI',Arial,sans-serif;z-index:70}
+.saved.show{opacity:1}
+footer{max-width:1000px;margin:10px auto 40px;padding:0 16px;color:#6a7355;font-size:12px;line-height:1.5;text-align:center}
+.small{color:var(--mut);font-size:12px;line-height:1.5}
+</style></head><body>
+<header>
+<h1>THE 7TH CITADEL &mdash; GRILLE DE LA CARTE DU MONDE</h1>
+<p>Molette de la souris : zoom (centr&eacute; sous le curseur). Glissez la grille pour vous d&eacute;placer. Cliquez sur une case vide pour poser une carte Aventure ou une carte Exploration (c&ocirc;t&eacute; dos).
+Survol d&rsquo;une carte pos&eacute;e : traductions fran&ccedil;aise et italienne de la face visible.
+Clic sur une carte pos&eacute;e : retournez-la (recto/verso). Clic droit : retirez-la.</p>
+</header>
+<div class="bar">
+<span id="count"></span>
+<button class="warn" onclick="clearAll()">Vider la grille</button>
+</div>
+<div class="wrap"><div id="grid"></div></div>
+<div id="tip"></div>
+<div id="modal" onclick="if(event.target===this)closeM()"><div id="mbox">
+<h3 id="mtitle"></h3>
+<label>Type de carte</label>
+<select id="mtype" onchange="mTypeChange()">
+<option value="A">Carte Aventure (par num&eacute;ro 000&ndash;600)</option>
+<option value="Z">Carte Exploration (par zone 0&ndash;11)</option>
+</select>
+<div id="madv">
+<label>Num&eacute;ro de la carte Aventure</label>
+<input class="num" id="mnum" maxlength="3" inputmode="numeric" placeholder="ex : 199" oninput="mPrev()">
+</div>
+<div id="mzon" style="display:none">
+<label>Zone</label>
+<select id="mzone" onchange="mZoneFill()"></select>
+<label>Carte de la zone &mdash; ou laissez le hasard choisir</label>
+<div style="display:flex;gap:8px">
+<select id="mcard" onchange="mPrev()" style="flex:1"></select>
+<button type="button" onclick="mRandom()" style="white-space:nowrap">Al&eacute;atoire</button>
+</div>
+</div>
+<div id="mprev"></div>
+<div class="mrow">
+<button onclick="place()">Poser la carte</button>
+<button onclick="closeM()" style="background:#2a3520;color:var(--mut)">Annuler</button>
+</div>
+<p class="small">La carte est pos&eacute;e c&ocirc;t&eacute; dos ; cliquez-la ensuite pour la retourner.</p>
+</div></div>
+<div class="saved" id="savedTip">Sauvegard&eacute;</div>
+<footer>Outil amateur bas&eacute; sur The 7th Citadel (Serious Poulp). Traductions FR/IT via OCR : en cas de doute, le texte original des cartes fait foi.</footer>
+<script src="grille-data/grille-data-000.js"></script>
+<script src="grille-data/grille-data-001.js"></script>
+<script src="grille-data/grille-data-002.js"></script>
+<script src="grille-data/grille-data-003.js"></script>
+<script src="grille-data/grille-data-004.js"></script>
+<script src="grille-data/grille-data-005.js"></script>
+<script src="grille-data/grille-data-006.js"></script>
+<script src="grille-data/grille-data-007.js"></script>
+<script src="grille-data/grille-data-008.js"></script>
+<script src="grille-data/grille-data-009.js"></script>
+<script src="grille-data/grille-data-010.js"></script>
+<script src="grille-data/grille-data-011.js"></script>
+<script src="grille-data/grille-data-012.js"></script>
+<script src="grille-data/grille-data-013.js"></script>
+<script src="grille-data/grille-data-014.js"></script>
+<script src="grille-data/grille-data-015.js"></script>
+<script src="grille-data/grille-data-016.js"></script>
+<script src="grille-data/grille-data-017.js"></script>
+<script src="grille-data/grille-data-018.js"></script>
+<script src="grille-data/grille-data-019.js"></script>
+<script src="grille-data/grille-data-020.js"></script>
+<script src="grille-data/grille-data-021.js"></script>
+<script src="grille-data/grille-data-022.js"></script>
+<script src="grille-data/grille-data-023.js"></script>
+<script src="grille-data/grille-data-024.js"></script>
+<script src="grille-data/grille-data-025.js"></script>
+<script src="grille-data/grille-data-026.js"></script>
+<script src="grille-data/grille-data-027.js"></script>
+<script src="grille-data/grille-data-028.js"></script>
+<script src="grille-data/grille-data-029.js"></script>
+<script src="grille-data/grille-data-030.js"></script>
+<script src="grille-data/grille-data-031.js"></script>
+<script src="grille-data/grille-data-032.js"></script>
+<script src="grille-data/grille-data-033.js"></script>
+<script src="grille-data/grille-data-034.js"></script>
+<script src="grille-data/grille-data-035.js"></script>
+<script src="grille-data/grille-data-036.js"></script>
+<script src="grille-data/grille-data-037.js"></script>
+<script src="grille-data/grille-data-038.js"></script>
+<script src="grille-data/grille-data-039.js"></script>
+<script src="grille-data/grille-data-040.js"></script>
+<script>
+if (typeof IMG === 'undefined' || typeof ADV === 'undefined' || typeof ZONES === 'undefined'){
+  document.body.innerHTML = '<div style="font:16px sans-serif;max-width:600px;margin:80px auto;">Donn\u00e9es de la grille introuvables ou incompl\u00e8tes. Placez le dossier grille-data/ (ou le fichier grille-data.js) dans le m\u00eame dossier que ce fichier HTML, puis rouvrez cette page.</div>';
+  throw new Error('donn\u00e9es manquantes');
+}
+const SKEY = 'citadel-grille-v1';
+function loadS(){ try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e){ return {}; } }
+let S = loadS();
+S.grid = S.grid || {};
+
+function saveS(){
+  try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch(e){}
+  const t = document.getElementById('savedTip'); t.className='saved show';
+  setTimeout(()=>{ t.className='saved'; }, 900);
+}
+
+// ---------------------------------------------------------------- vue : pan (drag) + zoom (molette) via transform
+// Principe : #grid garde sa taille de base et recoit
+// transform: translate(tx,ty) scale(s) avec s = cs/BASE.
+// Un point p de la grille (unite de base) apparait a l'ecran en tx + p*s.
+// Le drag deplace tx/ty ; le zoom re-ancre exactement le point sous le curseur.
+// Aucune dependance au scroll : fonctionne meme si la grille tient dans l'ecran.
+const BASE = 60;
+let cs = S.cs || 60;                                  // taille de case virtuelle, 32..560
+let tx = (typeof S.tx === 'number' && isFinite(S.tx)) ? S.tx : null;
+let ty = (typeof S.ty === 'number' && isFinite(S.ty)) ? S.ty : null;
+const wrap = document.querySelector('.wrap');
+const gridEl = document.getElementById('grid');
+
+function clampN(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+function clampT(){
+  const vw = wrap.clientWidth, vh = wrap.clientHeight;
+  const cw = gridEl.offsetWidth * (cs / BASE), ch = gridEl.offsetHeight * (cs / BASE);
+  const slack = 40;
+  if (cw > vw){ tx = clampN(tx, vw - cw - slack, slack); } else { tx = clampN(tx, 0, vw - cw); }
+  if (ch > vh){ ty = clampN(ty, vh - ch - slack, slack); } else { ty = clampN(ty, 0, vh - ch); }
+}
+function applyView(){
+  clampT();
+  gridEl.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + (cs / BASE) + ')';
+  S.cs = cs; S.tx = tx; S.ty = ty;
+}
+wrap.addEventListener('wheel', function(e){
+  e.preventDefault();
+  const old = cs;
+  const f = e.deltaY < 0 ? 1.25 : 1 / 1.25;
+  cs = Math.max(32, Math.min(560, Math.round(cs * f)));
+  if (cs === old) return;
+  const r = wrap.getBoundingClientRect();
+  const k = cs / old;
+  const gx = e.clientX - r.left - tx;   // delta ecran entre curseur et origine de la grille
+  const gy = e.clientY - r.top - ty;
+  tx = e.clientX - r.left - gx * k;     // le point sous le curseur y reste colle
+  ty = e.clientY - r.top - gy * k;
+  applyView();
+  saveS();
+}, {passive: false});
+
+let dragOn = false, dragMoved = false, dx0 = 0, dy0 = 0, tx0 = 0, ty0 = 0;
+wrap.addEventListener('mousedown', function(e){
+  if (e.button !== 0) return;
+  dragOn = true; dragMoved = false;
+  dx0 = e.clientX; dy0 = e.clientY;
+  tx0 = tx; ty0 = ty;
+  wrap.className = 'wrap drag';
+});
+window.addEventListener('mousemove', function(e){
+  if (!dragOn) return;
+  const dx = e.clientX - dx0, dy = e.clientY - dy0;
+  if (Math.abs(dx) + Math.abs(dy) > 5) dragMoved = true;
+  tx = tx0 + dx;
+  ty = ty0 + dy;
+  applyView();
+});
+window.addEventListener('mouseup', function(){
+  if (!dragOn) return;
+  dragOn = false;
+  wrap.className = 'wrap';
+  saveS();
+  setTimeout(function(){ dragMoved = false; }, 100);
+});
+window.addEventListener('resize', applyView);
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function trTxt(t){ return t ? esc(t) : '—'; }
+
+function cardInfo(cell){
+  // renvoie {face:'b'|'f', img, fr, it, label}
+  if (!cell) return null;
+  if (cell.t === 'A'){
+    const c = ADV[cell.num];
+    if (!c) return null;
+    if (cell.face === 'f') return {img:c.f, fr:c.frf, it:c.itf, label:'Aventure '+cell.num+' — recto'};
+    return {img:c.b, fr:c.frb, it:c.itb, label:'Aventure '+cell.num+' — verso'};
+  }
+  const z = ZONES[cell.zn];
+  if (!z) return null;
+  if (cell.face === 'f'){
+    const cd = z.cards[cell.ci];
+    if (!cd) return null;
+    return {img:cd.f, fr:cd.fr, it:cd.it, label:'Zone '+cell.zn+(cd.num?' ('+cd.num+')':'')+' carte '+(cell.ci+1)+' — recto'};
+  }
+  return {img:z.back, fr:'', it:'', label:'Zone '+cell.zn+' carte '+(cell.ci+1)+' — verso'};
+}
+
+function render(){
+  const g = document.getElementById('grid');
+  let h = '';
+  for (let i=0;i<400;i++){
+    const cell = S.grid[i];
+    let inner = '';
+    if (cell){
+      const ci = cardInfo(cell);
+      if (ci) inner = '<img src="'+IMG[ci.img]+'" alt="">';
+      inner += '<span class="del" onclick="event.preventDefault();removeCard('+i+')" title="retirer">&#10005;</span>';
+    }
+    h += '<div class="cell" id="c'+i+'" onclick="clickCell('+i+')" oncontextmenu="rclick(event,'+i+')" onmouseenter="hov(event,'+i+')" onmousemove="movTip(event)" onmouseleave="hideTip()">'+inner+'</div>';
+  }
+  g.innerHTML = h;
+  let n = 0; Object.keys(S.grid).forEach(k=>{ n++; });
+  document.getElementById('count').textContent = n + ' carte' + (n>1?'s':'') + ' pos&eacute;e' + (n>1?'s':'') + ' sur 400 cases';
+}
+
+function clickCell(i){
+  if (dragMoved) return;
+  const cell = S.grid[i];
+  if (cell){
+    cell.face = cell.face === 'b' ? 'f' : 'b';
+    saveS(); render(); hideTip();
+  } else {
+    openM(i);
+  }
+}
+function rclick(e,i){
+  e.preventDefault();
+  removeCard(i);
+}
+function removeCard(i){
+  delete S.grid[i];
+  saveS(); render(); hideTip();
+}
+function clearAll(){
+  if (!confirm('Retirer toutes les cartes de la grille ?')) return;
+  S.grid = {}; saveS(); render();
+}
+
+// ---------------------------------------------------------------- infobulle
+function hov(e,i){
+  const cell = S.grid[i];
+  const tip = document.getElementById('tip');
+  if (!cell){ tip.style.display='none'; return; }
+  const ci = cardInfo(cell);
+  if (!ci){ tip.style.display='none'; return; }
+  let h = '<div class="num">'+esc(ci.label)+'</div>';
+  h += '<div class="tr"><span class="lg">FR</span><p>'+trTxt(ci.fr)+'</p></div>';
+  h += '<div class="tr"><span class="lg">IT</span><p>'+trTxt(ci.it)+'</p></div>';
+  if (!ci.fr && !ci.it) h += '<p>Aucune traduction disponible pour cette face.</p>';
+  tip.innerHTML = h;
+  tip.style.display='block';
+  movTip(e);
+}
+function movTip(e){
+  const tip = document.getElementById('tip');
+  if (tip.style.display !== 'block') return;
+  let x = e.clientX + 16, y = e.clientY + 16;
+  const r = tip.getBoundingClientRect();
+  if (x + r.width > window.innerWidth - 8) x = Math.max(8, window.innerWidth - r.width - 8);
+  if (y + r.height > window.innerHeight - 8) y = Math.max(8, window.innerHeight - r.height - 8);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hideTip(){ document.getElementById('tip').style.display='none'; }
+
+// ---------------------------------------------------------------- modal
+let mCell = null;
+function openM(i){
+  mCell = i;
+  document.getElementById('mtitle').textContent = 'Poser une carte — case ' + (i % 20 + 1) + ' / ' + (Math.floor(i / 20) + 1);
+  const zs = document.getElementById('mzone');
+  zs.innerHTML = '';
+  Object.keys(ZONES).forEach(z=>{
+    const o = document.createElement('option'); o.value = z; o.textContent = 'Zone ' + z;
+    zs.appendChild(o);
+  });
+  mZoneFill();
+  document.getElementById('mnum').value = '';
+  document.getElementById('mtype').value = 'A';
+  mTypeChange();
+  document.getElementById('modal').style.display = 'flex';
+}
+function closeM(){ document.getElementById('modal').style.display = 'none'; mCell = null; }
+function mTypeChange(){
+  const t = document.getElementById('mtype').value;
+  document.getElementById('madv').style.display = t === 'A' ? '' : 'none';
+  document.getElementById('mzon').style.display = t === 'Z' ? '' : 'none';
+  mPrev();
+}
+function mZoneFill(){
+  const z = document.getElementById('mzone').value || '0';
+  const sel = document.getElementById('mcard');
+  sel.innerHTML = '';
+  ZONES[z].cards.forEach((cd,idx)=>{
+    const o = document.createElement('option'); o.value = idx;
+    o.textContent = 'Carte ' + (idx+1) + (cd.num ? ' (' + cd.num + ')' : '');
+    sel.appendChild(o);
+  });
+  mPrev();
+}
+function mRandom(){
+  const z = document.getElementById('mzone').value || '0';
+  const sel = document.getElementById('mcard');
+  const used = {};
+  Object.keys(S.grid).forEach(k=>{
+    const c = S.grid[k];
+    if (c && c.t === 'Z' && c.zn === z) used[c.ci] = true;
+  });
+  let pool = [];
+  ZONES[z].cards.forEach((cd,idx)=>{ if (!used[idx]) pool.push(idx); });
+  if (pool.length === 0) pool = ZONES[z].cards.map((cd,idx)=>idx);
+  sel.value = String(pool[Math.floor(Math.random() * pool.length)]);
+  mPrev();
+}
+function mPrev(){
+  const t = document.getElementById('mtype').value;
+  const pv = document.getElementById('mprev');
+  let img = null, ok = false;
+  if (t === 'A'){
+    let n = document.getElementById('mnum').value.replace(/\D/g,'');
+    n = n.padStart(3,'0');
+    const c = ADV[n];
+    if (c){ img = IMG[c.b]; ok = true; }
+  } else {
+    const z = document.getElementById('mzone').value || '0';
+    const ci = document.getElementById('mcard').value;
+    const cd = ZONES[z] && ZONES[z].cards[ci];
+    if (cd){ img = IMG[cd.f]; ok = true; }
+  }
+  pv.innerHTML = ok ? '<img src="'+img+'" alt="aperçu">' : '<p class="small">Saisissez un num&eacute;ro valide ou choisissez une carte.</p>';
+}
+function place(){
+  const t = document.getElementById('mtype').value;
+  let cell = null;
+  if (t === 'A'){
+    let n = document.getElementById('mnum').value.replace(/\D/g,'');
+    n = n.padStart(3,'0');
+    if (!ADV[n]){ alert('Carte Aventure inexistante : ' + n); return; }
+    cell = {t:'A', num:n, face:'b'};
+  } else {
+    const z = document.getElementById('mzone').value || '0';
+    const ci = parseInt(document.getElementById('mcard').value,10);
+    if (!ZONES[z] || !ZONES[z].cards[ci]){ alert('Carte Exploration invalide.'); return; }
+    cell = {t:'Z', zn:z, ci:ci, face:'b'};
+  }
+  S.grid[mCell] = cell;
+  saveS(); render(); closeM();
+}
+
+render();
+(function initView(){
+  if (tx === null || ty === null){
+    // premier chargement : grille centree si elle tient, sinon coin haut-gauche
+    const vw = wrap.clientWidth, vh = wrap.clientHeight;
+    const cw = gridEl.offsetWidth * (cs / BASE), ch = gridEl.offsetHeight * (cs / BASE);
+    tx = cw <= vw ? (vw - cw) / 2 : 0;
+    ty = ch <= vh ? (vh - ch) / 2 : 0;
+  }
+  applyView();
+})();
+</script>
+</body></html>
