@@ -83,11 +83,51 @@ Clic sur une carte pos&eacute;e : retournez-la (recto/verso). Clic droit : retir
 </div></div>
 <div class="saved" id="savedTip">Sauvegard&eacute;</div>
 <footer>Outil amateur bas&eacute; sur The 7th Citadel (Serious Poulp). Traductions FR/IT via OCR : en cas de doute, le texte original des cartes fait foi.</footer>
-<script src="grille-data.js"></script>
+<script src="grille-data/grille-data-000.js"></script>
+<script src="grille-data/grille-data-001.js"></script>
+<script src="grille-data/grille-data-002.js"></script>
+<script src="grille-data/grille-data-003.js"></script>
+<script src="grille-data/grille-data-004.js"></script>
+<script src="grille-data/grille-data-005.js"></script>
+<script src="grille-data/grille-data-006.js"></script>
+<script src="grille-data/grille-data-007.js"></script>
+<script src="grille-data/grille-data-008.js"></script>
+<script src="grille-data/grille-data-009.js"></script>
+<script src="grille-data/grille-data-010.js"></script>
+<script src="grille-data/grille-data-011.js"></script>
+<script src="grille-data/grille-data-012.js"></script>
+<script src="grille-data/grille-data-013.js"></script>
+<script src="grille-data/grille-data-014.js"></script>
+<script src="grille-data/grille-data-015.js"></script>
+<script src="grille-data/grille-data-016.js"></script>
+<script src="grille-data/grille-data-017.js"></script>
+<script src="grille-data/grille-data-018.js"></script>
+<script src="grille-data/grille-data-019.js"></script>
+<script src="grille-data/grille-data-020.js"></script>
+<script src="grille-data/grille-data-021.js"></script>
+<script src="grille-data/grille-data-022.js"></script>
+<script src="grille-data/grille-data-023.js"></script>
+<script src="grille-data/grille-data-024.js"></script>
+<script src="grille-data/grille-data-025.js"></script>
+<script src="grille-data/grille-data-026.js"></script>
+<script src="grille-data/grille-data-027.js"></script>
+<script src="grille-data/grille-data-028.js"></script>
+<script src="grille-data/grille-data-029.js"></script>
+<script src="grille-data/grille-data-030.js"></script>
+<script src="grille-data/grille-data-031.js"></script>
+<script src="grille-data/grille-data-032.js"></script>
+<script src="grille-data/grille-data-033.js"></script>
+<script src="grille-data/grille-data-034.js"></script>
+<script src="grille-data/grille-data-035.js"></script>
+<script src="grille-data/grille-data-036.js"></script>
+<script src="grille-data/grille-data-037.js"></script>
+<script src="grille-data/grille-data-038.js"></script>
+<script src="grille-data/grille-data-039.js"></script>
+<script src="grille-data/grille-data-040.js"></script>
 <script>
-if (typeof IMG === 'undefined'){
-  document.body.innerHTML = '<div style="font:16px sans-serif;max-width:600px;margin:80px auto;">Fichier <b>grille-data.js</b> introuvable. Placez-le dans le m\u00eame dossier que ce fichier HTML, puis rouvrez cette page.</div>';
-  throw new Error('grille-data.js manquant');
+if (typeof IMG === 'undefined' || typeof ADV === 'undefined' || typeof ZONES === 'undefined'){
+  document.body.innerHTML = '<div style="font:16px sans-serif;max-width:600px;margin:80px auto;">Donn\u00e9es de la grille introuvables ou incompl\u00e8tes. Placez le dossier grille-data/ (ou le fichier grille-data.js) dans le m\u00eame dossier que ce fichier HTML, puis rouvrez cette page.</div>';
+  throw new Error('donn\u00e9es manquantes');
 }
 const SKEY = 'citadel-grille-v1';
 function loadS(){ try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e){ return {}; } }
