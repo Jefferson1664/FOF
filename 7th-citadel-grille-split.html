@@ -22,7 +22,8 @@ button.warn{background:var(--red);color:#1b0d08}
 .cell img{width:100%;height:100%;object-fit:cover;display:block}
 .cell .del{position:absolute;top:0;right:0;background:rgba(20,26,16,.85);color:var(--red);font-size:11px;line-height:16px;width:16px;height:16px;text-align:center;border-radius:0 0 0 3px;display:none;font-family:Arial,sans-serif}
 .cell:hover .del{display:block}
-#tip{position:fixed;z-index:50;background:var(--panel);border:1px solid #3a4529;border-radius:8px;padding:10px 12px;max-width:340px;display:none;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#tip{position:fixed;z-index:50;background:var(--panel);border:1px solid #3a4529;border-radius:8px;padding:10px 12px;max-width:400px;display:none;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#tip img.card{display:block;width:360px;max-width:calc(100vw - 24px);height:auto;border-radius:5px;margin:0 0 8px;background:#0d1208}
 #tip .num{color:var(--acc);font-size:12px;letter-spacing:.06em;margin-bottom:6px}
 #tip .tr{margin:0 0 8px}
 #tip .lg{display:inline-block;font-size:10px;letter-spacing:.12em;background:#33401f;color:var(--acc);border-radius:3px;padding:1px 6px;margin-bottom:3px}
@@ -44,8 +45,8 @@ footer{max-width:1000px;margin:10px auto 40px;padding:0 16px;color:#6a7355;font-
 </style></head><body>
 <header>
 <h1>THE 7TH CITADEL &mdash; GRILLE DE LA CARTE DU MONDE</h1>
-<p>Molette de la souris : zoom (centr&eacute; sous le curseur). Glissez la grille pour vous d&eacute;placer. Cliquez sur une case vide pour poser une carte Aventure ou une carte Exploration (c&ocirc;t&eacute; dos).
-Survol d&rsquo;une carte pos&eacute;e : traductions fran&ccedil;aise et italienne de la face visible.
+<p>Glissez la grille pour vous d&eacute;placer. Cliquez sur une case vide pour poser une carte Aventure ou une carte Exploration (c&ocirc;t&eacute; dos).
+Survol d&rsquo;une carte pos&eacute;e : affichage en haute qualit&eacute; de la face visible, avec ses traductions fran&ccedil;aise et italienne.
 Clic sur une carte pos&eacute;e : retournez-la (recto/verso). Clic droit : retirez-la.</p>
 </header>
 <div class="bar">
@@ -167,14 +168,14 @@ function saveS(){
   setTimeout(()=>{ t.className='saved'; }, 900);
 }
 
-// ---------------------------------------------------------------- vue : pan (drag) + zoom (molette) via transform
+// ---------------------------------------------------------------- vue : pan (drag) via transform
 // Principe : #grid garde sa taille de base et recoit
 // transform: translate(tx,ty) scale(s) avec s = cs/BASE.
-// Un point p de la grille (unite de base) apparait a l'ecran en tx + p*s.
-// Le drag deplace tx/ty ; le zoom re-ancre exactement le point sous le curseur.
+// Le drag deplace tx/ty ; le zoom molette est desactive,
+// la carte s'affiche en haute qualite au survol (infobulle).
 // Aucune dependance au scroll : fonctionne meme si la grille tient dans l'ecran.
 const BASE = 60;
-let cs = S.cs || 60;                                  // taille de case virtuelle, 32..560
+let cs = S.cs || 60;                                  // taille de case virtuelle
 let tx = (typeof S.tx === 'number' && isFinite(S.tx)) ? S.tx : null;
 let ty = (typeof S.ty === 'number' && isFinite(S.ty)) ? S.ty : null;
 const wrap = document.querySelector('.wrap');
@@ -193,22 +194,6 @@ function applyView(){
   gridEl.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + (cs / BASE) + ')';
   S.cs = cs; S.tx = tx; S.ty = ty;
 }
-wrap.addEventListener('wheel', function(e){
-  e.preventDefault();
-  const old = cs;
-  const f = e.deltaY < 0 ? 1.25 : 1 / 1.25;
-  cs = Math.max(32, Math.min(560, Math.round(cs * f)));
-  if (cs === old) return;
-  const r = wrap.getBoundingClientRect();
-  const k = cs / old;
-  const gx = e.clientX - r.left - tx;   // delta ecran entre curseur et origine de la grille
-  const gy = e.clientY - r.top - ty;
-  tx = e.clientX - r.left - gx * k;     // le point sous le curseur y reste colle
-  ty = e.clientY - r.top - gy * k;
-  applyView();
-  saveS();
-}, {passive: false});
-
 let dragOn = false, dragMoved = false, dx0 = 0, dy0 = 0, tx0 = 0, ty0 = 0;
 wrap.addEventListener('mousedown', function(e){
   if (e.button !== 0) return;
@@ -304,6 +289,7 @@ function hov(e,i){
   const ci = cardInfo(cell);
   if (!ci){ tip.style.display='none'; return; }
   let h = '<div class="num">'+esc(ci.label)+'</div>';
+  if (ci.img && IMG[ci.img]) h += '<img class="card" src="'+IMG[ci.img]+'" alt="">';
   h += '<div class="tr"><span class="lg">FR</span><p>'+trTxt(ci.fr)+'</p></div>';
   h += '<div class="tr"><span class="lg">IT</span><p>'+trTxt(ci.it)+'</p></div>';
   if (!ci.fr && !ci.it) h += '<p>Aucune traduction disponible pour cette face.</p>';
