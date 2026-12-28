@@ -219,6 +219,16 @@ Clic : poser sur case vide / retourner une carte. Croix ou clic droit : bannir, 
 <script src="grille-data/grille-data-065.js"></script>
 <script src="grille-data/grille-data-066.js"></script>
 <script src="grille-data/grille-data-067.js"></script>
+<script src="grille-data/variants-data/variants-data-000.js"></script>
+<script src="grille-data/variants-data/variants-data-001.js"></script>
+<script src="grille-data/variants-data/variants-data-002.js"></script>
+<script src="grille-data/variants-data/variants-data-003.js"></script>
+<script src="grille-data/variants-data/variants-data-004.js"></script>
+<script src="grille-data/variants-data/variants-data-005.js"></script>
+<script src="grille-data/variants-data/variants-data-006.js"></script>
+<script src="grille-data/variants-data/variants-data-007.js"></script>
+<script src="grille-data/variants-data/variants-data-008.js"></script>
+<script src="grille-data/variants-data/variants-adv.js"></script>
 <script src="campagne/campagne-data.js"></script>
 <script>
 if (typeof IMG === 'undefined' || typeof ADV === 'undefined' || typeof ZONES === 'undefined'){
@@ -311,15 +321,29 @@ window.addEventListener('mouseup', function(){
 window.addEventListener('resize', applyView);
 
 // ---------------------------------------------------------------- cartes
+function varOf(cell){
+  // index de variante (0 = representant, 1.. = ADV[num].vars[vi-1]) selon l'exemplaire pose
+  const c = ADV[cell.num];
+  if (!c || !c.vars || !c.vars.length) return 0;
+  const vi = (c.vc || [])[cell.cp || 0];
+  return (vi > 0 && c.vars[vi - 1]) ? vi : 0;
+}
+function nVars(num){
+  const c = ADV[num];
+  return (c && c.vars && c.vars.length) ? c.vars.length + 1 : 1;
+}
 function cardInfo(cell){
   if (!cell) return null;
   if (cell.t === 'A'){
     const c = ADV[cell.num];
     if (!c) return null;
     const nc = c.nc || 1;
+    const vi = varOf(cell);
+    const src = vi ? c.vars[vi - 1] : c;
+    const vTag = (nVars(cell.num) > 1) ? ' — variante ' + String.fromCharCode(65 + vi) : '';
     const ex = (nc > 1) ? ' — exemplaire ' + ((cell.cp || 0) + 1) + '/' + nc : '';
-    if (cell.face === 'f') return {img:c.f, fr:c.frf, it:c.itf, label:'Aventure '+cell.num+ex+' — recto'};
-    return {img:c.b, fr:c.frb, it:c.itb, label:'Aventure '+cell.num+ex+' — verso'};
+    if (cell.face === 'f') return {img:(vi ? src.f : c.f), fr:src.frf, it:src.itf, label:'Aventure '+cell.num+vTag+ex+' — recto'};
+    return {img:(vi ? src.b : c.b), fr:src.frb, it:src.itb, label:'Aventure '+cell.num+vTag+ex+' — verso'};
   }
   const z = ZONES[cell.zn];
   if (!z) return null;
@@ -500,14 +524,20 @@ function mPrev(){
         for (let k = 0; k < nc; k++){ if (!S.disc['A' + n + '#' + k]){ mCopy = k; break; } }
       }
       let h = '<p class="small">' + nc + ' exemplaires portent ce numéro — cliquez sur un dos pour choisir :</p><div class="copies">';
+      const nV = nVars(n);
       for (let k = 0; k < nc; k++){
         const off = S.disc['A' + n + '#' + k];
+        const vi = (c.vc || [])[k] || 0;
+        const img = vi ? IMG[c.vars[vi - 1].b] : IMG[c.b];
+        const badge = (nV > 1 ? String.fromCharCode(65 + vi) + '·' : '') + (k+1);
         h += '<button type="button" class="cp' + (k === mCopy ? ' sel' : '') + (off ? ' off' : '') + '"' +
-             (off ? '' : ' onclick="pickCopy(' + k + ')"') + '><span class="b">' + (k+1) + (off ? ' ✕' : '') + '</span><img src="' + IMG[c.b] + '" alt="exemplaire ' + (k+1) + '"></button>';
+             (off ? '' : ' onclick="pickCopy(' + k + ')"') + '><span class="b">' + badge + (off ? ' ✕' : '') + '</span><img src="' + img + '" alt="exemplaire ' + (k+1) + '"></button>';
       }
       h += '</div>';
       if (S.disc['A' + n + '#' + mCopy]){ pv.innerHTML = h + '<p class="small">Tous les exemplaires de ce numéro sont défaussés pour ce scénario.</p>'; return; }
-      pv.innerHTML = h + '<img src="' + IMG[c.b] + '" alt="aperçu" style="max-width:180px;border-radius:6px;display:block;margin:8px auto 0">';
+      const viSel = (c.vc || [])[mCopy] || 0;
+      const imgSel = viSel ? IMG[c.vars[viSel - 1].b] : IMG[c.b];
+      pv.innerHTML = h + '<img src="' + imgSel + '" alt="aperçu" style="max-width:180px;border-radius:6px;display:block;margin:8px auto 0">';
       return;
     }
     if (S.disc['A' + n + '#0']){ pv.innerHTML = '<p class="small">Cette carte est défaussée pour le scénario en cours.</p>'; return; }
