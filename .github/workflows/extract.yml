@@ -18,45 +18,48 @@ jobs:
           node-version: '20'
       - name: Extract
         run: |
-          node - <<'EOF'
+          cat > extract.js <<'JSEOF'
           const fs = require('fs');
           const vm = require('vm');
-          const sandbox = {};
-          let all = '';
-          const files = fs.readdirSync('grille-data').filter(f => f.endsWith('.js')).sort();
-          for (const f of files) all += fs.readFileSync('grille-data/' + f, 'utf8') + '
-';
-          vm.runInContext(all, vm.createContext(sandbox), { timeout: 300000 });
-          fs.mkdirSync('extract', { recursive: true });
-          fs.writeFileSync('extract/adv.json', JSON.stringify(sandbox.ADV));
-          fs.writeFileSync('extract/zones.json', JSON.stringify(sandbox.ZONES));
-          const ids = new Set();
-          for (const z of Object.values(sandbox.ZONES)) {
-            if (z.back) ids.add(z.back);
-            for (const c of (z.cards || [])) if (c.f) ids.add(c.f);
+          const log = (m) => fs.appendFileSync('debug.log', m + '\n');
+          try {
+            const files = fs.readdirSync('grille-data').filter(f => f.endsWith('.js')).sort();
+            log('files: ' + files.length);
+            const sandbox = {};
+            let all = '';
+            for (const f of files) { all += fs.readFileSync('grille-data/' + f, 'utf8') + '\n'; log('read ' + f); }
+            vm.runInContext(all, vm.createContext(sandbox), { timeout: 300000 });
+            log('eval done. IMG=' + Object.keys(sandbox.IMG).length + ' ADV=' + Object.keys(sandbox.ADV).length + ' ZONES=' + Object.keys(sandbox.ZONES).length);
+            fs.mkdirSync('extract', { recursive: true });
+            fs.writeFileSync('extract/adv.json', JSON.stringify(sandbox.ADV));
+            fs.writeFileSync('extract/zones.json', JSON.stringify(sandbox.ZONES));
+            const ids = new Set();
+            for (const z of Object.values(sandbox.ZONES)) {
+              if (z.back) ids.add(z.back);
+              for (const c of (z.cards || [])) if (c.f) ids.add(c.f);
+            }
+            const kept = [...ids].filter(id => sandbox.IMG[id]).sort((a,b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
+            fs.writeFileSync('extract/zone-ids.json', JSON.stringify(kept));
+            let part = 1, buf = 'var ZIMG = {};\n';
+            for (const id of kept) {
+              const line = 'ZIMG["' + id + '"]=' + JSON.stringify(sandbox.IMG[id]) + ';\n';
+              if (buf.length + line.length > 900000) { fs.writeFileSync('extract/zone-img-' + String(part).padStart(2,'0') + '.js', buf); part++; buf = 'var ZIMG = {};\n'; }
+              buf += line;
+            }
+            if (buf !== 'var ZIMG = {};\n') fs.writeFileSync('extract/zone-img-' + String(part).padStart(2,'0') + '.js', buf);
+            log('zone imgs: ' + kept.length + ' parts: ' + part);
+          } catch (e) {
+            log('ERROR: ' + (e && e.stack || e));
           }
-          const zoneIds = [...ids].sort((a,b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
-          const kept = zoneIds.filter(id => sandbox.IMG[id]);
-          fs.writeFileSync('extract/zone-ids.json', JSON.stringify(kept));
-          let part = 0, buf = '';
-          const flush = () => { if (buf !== 'var ZIMG = {};
-') fs.writeFileSync('extract/zone-img-' + String(part).padStart(2,'0') + '.js', buf); };
-          part = 1; buf = 'var ZIMG = {};
-';
-          for (const id of kept) {
-            const line = 'ZIMG["' + id + '"]=' + JSON.stringify(sandbox.IMG[id]) + ';
-';
-            if (buf.length + line.length > 900000) { flush(); part++; buf = 'var ZIMG = {};
-'; }
-            buf += line;
-          }
-          flush();
-          console.log('ADV:', Object.keys(sandbox.ADV).length, 'ZONES:', Object.keys(sandbox.ZONES).length, 'zone imgs:', kept.length, 'parts:', part);
-          EOF
-      - name: Commit
+          JSEOF
+          node extract.js
+          ls -la extract/ >> debug.log 2>&1 || true
+      - name: Commit results
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p extract
+          cp debug.log extract/debug.log
           git add extract/
-          git commit -m "extract: adv/zones/zone-img data" || echo "nothing to commit"
-          git push
+          git commit -m "extract: attempt" && git push || echo "no changes to push"
