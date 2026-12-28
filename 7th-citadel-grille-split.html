@@ -513,8 +513,9 @@ function renderScenario(){
   // le premier spoileur commence a l'epilogue / conclusion ; tout ce qui suit est spoile
   let spoilFrom = secs.findIndex(s => /pilog|onclus/i.test(s.h));
   if (spoilFrom < 0) spoilFrom = secs.length;
-  let h = '<h2>' + esc(sc.n + '. ' + (sc.title[L] || sc.title.en)) + '</h2>' +
-          '<p class="camp">' + esc((camp.name[L] || camp.name.en)) + ' — ' + esc(L === 'fr' ? 'scénario' : 'scenario') + ' ' + sc.n + '</p><hr class="scen-sep">';
+  const scWord = (L === 'it') ? 'Scenario' : 'Scénario';
+  let h = '<h2>' + scWord + ' ' + sc.n + ' — ' + esc(sc.title[L] || sc.title.en) + '</h2>' +
+          '<p class="camp">' + esc((camp.name[L] || camp.name.en)) + ' — ' + esc(L === 'fr' ? 'Scénario' : 'Scenario') + ' ' + sc.n + ' / ' + camp.scenarios.length + '</p><hr class="scen-sep">';
   secs.forEach((s, idx)=>{
     const body = md2html(((s.h && idx >= spoilFrom) ? '' : (s.h ? '## ' + s.h + '\n' : '')) + s.body.join('\n'));
     if (idx >= spoilFrom){
@@ -558,7 +559,7 @@ function openBoot(step){
       const c = CAMPAIGNS[cid];
       list += '<button onclick="S.camp=\'' + cid + '\';saveS(true);bootScen()">' + esc(c.name[S.lang] || c.name.en) + '</button>';
     });
-    box.innerHTML = '<button class="back ghost" onclick="openBoot()">← Retour</button><h2>Choisissez la campagne</h2><div class="camplist">' + list + '</div>';
+    box.innerHTML = '<button class="back ghost" onclick="openBoot()">← Retour</button><h2>Choisissez la menace</h2><div class="camplist">' + list + '</div>';
   } else if (step === 'scen'){
     const camp = CAMPAIGNS[S.camp];
     let list = '';
