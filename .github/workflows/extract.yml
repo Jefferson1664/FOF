@@ -21,35 +21,33 @@ jobs:
           node - <<'EOF'
           const fs = require('fs');
           const vm = require('vm');
-          const ctx = { IMG: undefined, ADV: undefined, ZONES: undefined };
           const sandbox = {};
           let all = '';
           const files = fs.readdirSync('grille-data').filter(f => f.endsWith('.js')).sort();
           for (const f of files) all += fs.readFileSync('grille-data/' + f, 'utf8') + '
 ';
-          vm.runInContext(all, vm.createContext(sandbox), { timeout: 60000 });
+          vm.runInContext(all, vm.createContext(sandbox), { timeout: 300000 });
           fs.mkdirSync('extract', { recursive: true });
           fs.writeFileSync('extract/adv.json', JSON.stringify(sandbox.ADV));
           fs.writeFileSync('extract/zones.json', JSON.stringify(sandbox.ZONES));
           const ids = new Set();
           for (const z of Object.values(sandbox.ZONES)) {
-            ids.add(z.back);
-            for (const c of (z.cards || [])) ids.add(c.f);
+            if (z.back) ids.add(z.back);
+            for (const c of (z.cards || [])) if (c.f) ids.add(c.f);
           }
-          const zoneIds = [...ids].filter(Boolean).sort((a,b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
+          const zoneIds = [...ids].sort((a,b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
           const kept = zoneIds.filter(id => sandbox.IMG[id]);
           fs.writeFileSync('extract/zone-ids.json', JSON.stringify(kept));
-          // write zone IMG entries into parts < 900 KB
           let part = 0, buf = '';
-          const newPart = () => { part++; buf = 'var ZIMG = {};
-'; };
           const flush = () => { if (buf !== 'var ZIMG = {};
 ') fs.writeFileSync('extract/zone-img-' + String(part).padStart(2,'0') + '.js', buf); };
-          newPart();
+          part = 1; buf = 'var ZIMG = {};
+';
           for (const id of kept) {
             const line = 'ZIMG["' + id + '"]=' + JSON.stringify(sandbox.IMG[id]) + ';
 ';
-            if (buf.length + line.length > 900000) { flush(); newPart(); }
+            if (buf.length + line.length > 900000) { flush(); part++; buf = 'var ZIMG = {};
+'; }
             buf += line;
           }
           flush();
