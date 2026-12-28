@@ -61,6 +61,22 @@ input.num{width:110px;text-align:center}
 .saved{position:fixed;right:16px;bottom:16px;background:#33401f;color:var(--acc);font-size:12px;padding:6px 12px;border-radius:6px;opacity:0;transition:opacity .4s;font-family:'Segoe UI',Arial,sans-serif;z-index:70}
 .saved.show{opacity:1}
 .small{color:var(--mut);font-size:12px;line-height:1.5}
+/* ---- menu retirer une carte ---- */
+#amenu{position:fixed;inset:0;background:rgba(10,14,7,.6);display:none;z-index:65;align-items:center;justify-content:center}
+#abox{background:var(--panel);border:1px solid #3a4529;border-radius:10px;padding:18px;width:min(420px,92vw);max-height:88vh;overflow:auto}
+#abox h3{margin:0 0 4px;color:var(--acc);font-size:15px}
+#abox .sub{color:var(--mut);font-size:12px;margin:0 0 12px}
+#abox .acts button{display:block;width:100%;margin:0 0 8px;text-align:left;font-size:14px;padding:9px 12px}
+#abox .acts button[disabled]{opacity:.4;cursor:default;filter:none}
+#abox .acts .d{display:block;color:var(--mut);font-size:11px;font-weight:normal;letter-spacing:.02em}
+/* ---- choix d'exemplaire (meme numero) ---- */
+.copies{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.copies .cp{width:88px;cursor:pointer;border:2px solid transparent;border-radius:6px;position:relative;padding:0;background:none}
+.copies .cp img{width:100%;display:block;border-radius:4px}
+.copies .cp.sel{border-color:var(--acc)}
+.copies .cp.off{opacity:.35;cursor:not-allowed}
+.copies .cp .b{position:absolute;top:2px;left:2px;background:rgba(20,26,16,.85);color:var(--mut);font-size:10px;padding:0 4px;border-radius:3px;font-family:Arial,sans-serif}
+.copies .cp.off .b{color:var(--red)}
 /* ---- ecran d'accueil ---- */
 #boot{position:fixed;inset:0;z-index:80;background:rgba(10,14,7,.92);display:flex;align-items:center;justify-content:center}
 .bootbox{background:var(--panel);border:1px solid #3a4529;border-radius:12px;padding:26px 30px;width:min(560px,94vw);max-height:92vh;overflow:auto;text-align:center}
@@ -80,7 +96,7 @@ input.num{width:110px;text-align:center}
 <h1>THE 7TH CITADEL &mdash; CAMPAGNES &amp; GRILLE DE LA CARTE DU MONDE</h1>
 <p>Molette : zoom centr&eacute; sous le curseur. Glissez la grille pour la d&eacute;placer.
 Survol d&rsquo;une carte pos&eacute;e : affichage en haute qualit&eacute; et traduction dans la langue choisie.
-Clic : poser sur case vide / retourner une carte. Clic droit : retirer.</p>
+Clic : poser sur case vide / retourner une carte. Croix ou clic droit : bannir, d&eacute;fausser ou ranger.</p>
 <div class="bar">
 <span id="count"></span>
 <button id="bSave" onclick="exportSave()">Sauvegarder (JSON)</button>
@@ -121,6 +137,18 @@ Clic : poser sur case vide / retourner une carte. Clic droit : retirer.</p>
 <p class="small">La carte est pos&eacute;e c&ocirc;t&eacute; dos ; cliquez-la ensuite pour la retourner.</p>
 </div></div>
 <div class="saved" id="savedTip">Sauvegard&eacute;</div>
+<div id="amenu" onclick="if(event.target===this)closeA()"><div id="abox">
+<h3 id="atitle">Retirer la carte</h3>
+<p class="sub" id="asub"></p>
+<div class="acts">
+<button onclick="actRemove('ban')">Bannir<span class="d">Supprim&eacute;e de l&rsquo;ensemble des cartes du jeu, pour la dur&eacute;e de la campagne en cours</span></button>
+<button onclick="actRemove('disc')">D&eacute;fausser<span class="d">Supprim&eacute;e pour le sc&eacute;nario en cours</span></button>
+<button onclick="actRemove('store')">Ranger<span class="d">La carte retourne dans le paquet de cartes</span></button>
+<button disabled>Objet<span class="d">&Agrave; programmer plus tard</span></button>
+<button disabled>Qu&ecirc;te<span class="d">&Agrave; programmer plus tard</span></button>
+<button onclick="closeA()" style="background:#2a3520;color:var(--mut);text-align:center">Annuler</button>
+</div>
+</div></div>
 <div id="boot"><div class="bootbox" id="bootbox"></div></div>
 <footer style="display:none"></footer>
 <script src="grille-data/grille-data-000.js"></script>
@@ -210,7 +238,12 @@ function saveS(silent){
 }
 let S = loadS();
 S.grid = S.grid || {};
+S.banned = S.banned || {};   // carte bannie : cles 'A<num>' ou 'Z<zn>-<ci>', pour la campagne
+S.disc = S.disc || {};       // carte defaussee : cles 'A<num>#<cp>' ou 'Z<zn>-<ci>', pour le scenario
 if (!S.lang) S.lang = 'fr';
+
+function typeKey(cell){ return cell.t === 'A' ? 'A' + cell.num : 'Z' + cell.zn + '-' + cell.ci; }
+function copyKey(cell){ return cell.t === 'A' ? 'A' + cell.num + '#' + (cell.cp || 0) : 'Z' + cell.zn + '-' + cell.ci; }
 
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function trTxt(t){ return t ? esc(t) : '—'; }
@@ -283,8 +316,10 @@ function cardInfo(cell){
   if (cell.t === 'A'){
     const c = ADV[cell.num];
     if (!c) return null;
-    if (cell.face === 'f') return {img:c.f, fr:c.frf, it:c.itf, label:'Aventure '+cell.num+' — recto'};
-    return {img:c.b, fr:c.frb, it:c.itb, label:'Aventure '+cell.num+' — verso'};
+    const nc = c.nc || 1;
+    const ex = (nc > 1) ? ' — exemplaire ' + ((cell.cp || 0) + 1) + '/' + nc : '';
+    if (cell.face === 'f') return {img:c.f, fr:c.frf, it:c.itf, label:'Aventure '+cell.num+ex+' — recto'};
+    return {img:c.b, fr:c.frb, it:c.itb, label:'Aventure '+cell.num+ex+' — verso'};
   }
   const z = ZONES[cell.zn];
   if (!z) return null;
@@ -305,7 +340,7 @@ function render(){
     if (cell){
       const ci = cardInfo(cell);
       if (ci && ci.img && IMG[ci.img]) inner = '<img src="'+IMG[ci.img]+'" alt="">';
-      inner += '<span class="del" onclick="event.preventDefault();removeCard('+i+')" title="retirer">&#10005;</span>';
+      inner += '<span class="del" onclick="event.preventDefault();event.stopPropagation();openRemove('+i+')" title="retirer">&#10005;</span>';
     }
     h += '<div class="cell" id="c'+i+'" onclick="clickCell('+i+')" oncontextmenu="rclick(event,'+i+')" onmouseenter="hov(event,'+i+')" onmousemove="movTip(event)" onmouseleave="hideTip()">'+inner+'</div>';
   }
@@ -324,8 +359,33 @@ function clickCell(i){
     openM(i);
   }
 }
-function rclick(e,i){ e.preventDefault(); removeCard(i); }
+function rclick(e,i){ e.preventDefault(); openRemove(i); }
 function removeCard(i){ delete S.grid[i]; saveS(true); render(); hideTip(); }
+
+// ------------------------------------------------ menu retirer : bannir / defausser / ranger
+let rCell = null;
+function openRemove(i){
+  const cell = S.grid[i];
+  if (!cell) return;
+  rCell = i;
+  const ci = cardInfo(cell);
+  document.getElementById('atitle').textContent = 'Retirer : ' + (ci ? ci.label : 'carte');
+  document.getElementById('asub').textContent = 'Que faites-vous de cette carte ?';
+  document.getElementById('amenu').style.display = 'flex';
+  hideTip();
+}
+function closeA(){ document.getElementById('amenu').style.display = 'none'; rCell = null; }
+function actRemove(kind){
+  if (rCell === null) return;
+  const cell = S.grid[rCell];
+  if (cell){
+    if (kind === 'ban') S.banned[typeKey(cell)] = true;
+    else if (kind === 'disc') S.disc[copyKey(cell)] = true;
+    // 'store' : rien a marquer, la carte retourne au paquet
+    delete S.grid[rCell];
+  }
+  saveS(false); render(); hideTip(); closeA();
+}
 function clearAll(){
   if (!confirm('Retirer toutes les cartes de la grille ?')) return;
   S.grid = {}; saveS(true); render();
@@ -371,6 +431,7 @@ function openM(i){
   });
   mZoneFill();
   document.getElementById('mnum').value = '';
+  mCopy = 0;
   document.getElementById('mtype').value = 'A';
   mTypeChange();
   document.getElementById('modal').style.display = 'flex';
@@ -396,30 +457,67 @@ function mZoneFill(){
 function mRandom(){
   const z = document.getElementById('mzone').value || '0';
   const sel = document.getElementById('mcard');
-  const used = {};
-  Object.keys(S.grid).forEach(k=>{
-    const c = S.grid[k];
-    if (c && c.t === 'Z' && c.zn === z) used[c.ci] = true;
-  });
   let pool = [];
-  ZONES[z].cards.forEach((cd,idx)=>{ if (!used[idx]) pool.push(idx); });
+  ZONES[z].cards.forEach((cd,idx)=>{
+    if (S.banned['Z' + z + '-' + idx]) return;
+    if (S.disc['Z' + z + '-' + idx]) return;
+    let used = false;
+    Object.keys(S.grid).forEach(k=>{
+      const c = S.grid[k];
+      if (c && c.t === 'Z' && c.zn === z && c.ci === idx) used = true;
+    });
+    if (!used) pool.push(idx);
+  });
   if (pool.length === 0) pool = ZONES[z].cards.map((cd,idx)=>idx);
   sel.value = String(pool[Math.floor(Math.random() * pool.length)]);
   mPrev();
+}
+let mCopy = 0;
+function pickCopy(k){
+  const n = advNumInput();
+  if (S.disc['A' + n + '#' + k]) return;
+  mCopy = k;
+  mPrev();
+}
+function advNumInput(){
+  let n = document.getElementById('mnum').value.replace(/\D/g,'');
+  return n.padStart(3,'0');
 }
 function mPrev(){
   const t = document.getElementById('mtype').value;
   const pv = document.getElementById('mprev');
   let img = null, ok = false;
   if (t === 'A'){
-    let n = document.getElementById('mnum').value.replace(/\D/g,'');
-    n = n.padStart(3,'0');
+    const n = advNumInput();
     const c = ADV[n];
-    if (c){ img = IMG[c.b]; ok = true; }
+    if (!c){ pv.innerHTML = '<p class="small">Saisissez un numéro valide ou choisissez une carte.</p>'; return; }
+    if (S.banned['A' + n]){ pv.innerHTML = '<p class="small">Cette carte est bannie pour la campagne en cours.</p>'; return; }
+    const nc = c.nc || 1;
+    // toutes les cartes portant ce numero : un dos par exemplaire, cliquer pour choisir
+    if (nc > 1){
+      if (mCopy >= nc || S.disc['A' + n + '#' + mCopy]){
+        mCopy = 0;
+        for (let k = 0; k < nc; k++){ if (!S.disc['A' + n + '#' + k]){ mCopy = k; break; } }
+      }
+      let h = '<p class="small">' + nc + ' exemplaires portent ce numéro — cliquez sur un dos pour choisir :</p><div class="copies">';
+      for (let k = 0; k < nc; k++){
+        const off = S.disc['A' + n + '#' + k];
+        h += '<button type="button" class="cp' + (k === mCopy ? ' sel' : '') + (off ? ' off' : '') + '"' +
+             (off ? '' : ' onclick="pickCopy(' + k + ')"') + '><span class="b">' + (k+1) + (off ? ' ✕' : '') + '</span><img src="' + IMG[c.b] + '" alt="exemplaire ' + (k+1) + '"></button>';
+      }
+      h += '</div>';
+      if (S.disc['A' + n + '#' + mCopy]){ pv.innerHTML = h + '<p class="small">Tous les exemplaires de ce numéro sont défaussés pour ce scénario.</p>'; return; }
+      pv.innerHTML = h + '<img src="' + IMG[c.b] + '" alt="aperçu" style="max-width:180px;border-radius:6px;display:block;margin:8px auto 0">';
+      return;
+    }
+    if (S.disc['A' + n + '#0']){ pv.innerHTML = '<p class="small">Cette carte est défaussée pour le scénario en cours.</p>'; return; }
+    img = IMG[c.b]; ok = true;
   } else {
     const z = document.getElementById('mzone').value || '0';
     const ci = document.getElementById('mcard').value;
     const cd = ZONES[z] && ZONES[z].cards[ci];
+    if (S.banned['Z' + z + '-' + ci]){ pv.innerHTML = '<p class="small">Cette carte est bannie pour la campagne en cours.</p>'; return; }
+    if (S.disc['Z' + z + '-' + ci]){ pv.innerHTML = '<p class="small">Cette carte est défaussée pour le scénario en cours.</p>'; return; }
     if (cd){ img = IMG[cd.f]; ok = true; }
   }
   pv.innerHTML = ok ? '<img src="'+img+'" alt="aperçu">' : '<p class="small">Saisissez un numéro valide ou choisissez une carte.</p>';
@@ -428,18 +526,23 @@ function place(){
   const t = document.getElementById('mtype').value;
   let cell = null;
   if (t === 'A'){
-    let n = document.getElementById('mnum').value.replace(/\D/g,'');
-    n = n.padStart(3,'0');
+    const n = advNumInput();
     if (!ADV[n]){ alert('Carte Aventure inexistante : ' + n); return; }
-    cell = {t:'A', num:n, face:'b'};
+    if (S.banned['A' + n]){ alert('Cette carte est bannie pour la campagne en cours.'); return; }
+    const nc = ADV[n].nc || 1;
+    if (S.disc['A' + n + '#' + mCopy]){ alert('Cet exemplaire est défaussé pour le scénario en cours.'); return; }
+    cell = {t:'A', num:n, face:'b', cp:mCopy};
+    if (nc === 1) delete cell.cp;
   } else {
     const z = document.getElementById('mzone').value || '0';
     const ci = parseInt(document.getElementById('mcard').value,10);
     if (!ZONES[z] || !ZONES[z].cards[ci]){ alert('Carte Exploration invalide.'); return; }
+    if (S.banned['Z' + z + '-' + ci]){ alert('Cette carte est bannie pour la campagne en cours.'); return; }
+    if (S.disc['Z' + z + '-' + ci]){ alert('Cette carte est défaussée pour le scénario en cours.'); return; }
     cell = {t:'Z', zn:z, ci:ci, face:'b'};
   }
   S.grid[mCell] = cell;
-  saveS(true); render(); closeM();
+  saveS(true); render(); closeM(); mCopy = 0;
 }
 
 // ---------------------------------------------------------------- markdown mini-rendu du scenario
@@ -557,7 +660,7 @@ function openBoot(step){
     let list = '';
     Object.keys(CAMPAIGNS).forEach(cid=>{
       const c = CAMPAIGNS[cid];
-      list += '<button onclick="S.camp=\'' + cid + '\';saveS(true);bootScen()">' + esc(c.name[S.lang] || c.name.en) + '</button>';
+      list += '<button onclick="S.camp=\'' + cid + '\';S.banned={};S.disc={};saveS(true);bootScen()">' + esc(c.name[S.lang] || c.name.en) + '</button>';
     });
     box.innerHTML = '<button class="back ghost" onclick="openBoot()">← Retour</button><h2>Choisissez la menace</h2><div class="camplist">' + list + '</div>';
   } else if (step === 'scen'){
@@ -578,6 +681,7 @@ function bootCamp(){ if (!HAS_CAMP){ alert('Données de campagne introuvables.')
 function bootScen(){ openBoot('scen'); }
 function startScen(sid){
   S.scen = sid;
+  S.disc = {}; // la defausse est remise au paquet a chaque nouveau scenario
   if (!S.keepGrid){ /* la grille est conservee volontairement d'une partie a l'autre */ }
   saveS(true);
   document.getElementById('boot').style.display = 'none';
@@ -594,6 +698,7 @@ function exportSave(){
     app: '7th-citadel-grille', v: 2,
     date: new Date().toISOString(),
     lang: S.lang, camp: S.camp || null, scen: S.scen || null,
+    banned: S.banned, disc: S.disc,
     grid: S.grid, cs: cs, tx: tx, ty: ty
   };
   const blob = new Blob([JSON.stringify(data)], {type: 'application/json'});
@@ -613,6 +718,7 @@ function importSave(input){
       S.grid = d.grid || {};
       if (d.lang === 'fr' || d.lang === 'it') S.lang = d.lang;
       S.camp = d.camp || null; S.scen = d.scen || null;
+      S.banned = d.banned || {}; S.disc = d.disc || {};
       cs = (typeof d.cs === 'number') ? d.cs : 60;
       tx = (typeof d.tx === 'number') ? d.tx : null;
       ty = (typeof d.ty === 'number') ? d.ty : null;
