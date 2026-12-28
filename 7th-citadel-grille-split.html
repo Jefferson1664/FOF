@@ -1,19 +1,39 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<title>The 7th Citadel : grille de la carte du monde</title>
+<title>The 7th Citadel : campagnes &amp; grille de la carte du monde</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{--bg:#141a10;--panel:#1e2617;--panel2:#26301d;--ink:#e8e4d4;--mut:#9aa383;--acc:#c8a24a;--red:#c96a4a}
 *{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column;overflow:hidden}
-header{padding:16px;text-align:center}
-h1{font-size:20px;margin:0 0 4px;letter-spacing:.06em}
-header p{color:var(--mut);font-size:13px;margin:4px 0 0;line-height:1.5}
-.bar{display:flex;gap:10px;justify-items:center;align-items:center;flex-wrap:wrap;margin:0 0 14px;justify-content:center}
-.zbtn{font-size:15px;padding:5px 12px}
-button{font-size:14px;background:var(--acc);color:#1b1608;border:none;border-radius:6px;padding:7px 14px;cursor:pointer;font-family:inherit}
+header{padding:10px 16px;text-align:center;border-bottom:1px solid #2a3520}
+h1{font-size:17px;margin:0 0 2px;letter-spacing:.06em}
+header p{color:var(--mut);font-size:12px;margin:2px 0 0;line-height:1.4}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 0;justify-content:center}
+button{font-size:13px;background:var(--acc);color:#1b1608;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-family:inherit}
 button:hover{filter:brightness(1.1)}
 button.warn{background:var(--red);color:#1b0d08}
-#count{color:var(--mut);font-size:13px}
+button.ghost{background:#2a3520;color:var(--mut)}
+#count{color:var(--mut);font-size:12px}
+#app{flex:1;min-height:0;display:flex}
+#left{width:420px;min-width:300px;max-width:34vw;background:var(--panel);border-right:1px solid #2a3520;overflow-y:auto;padding:14px 16px 40px}
+#left h2{color:var(--acc);font-size:15px;margin:0 0 2px}
+#left .camp{color:var(--mut);font-size:12px;letter-spacing:.04em;margin:0 0 12px}
+.scen-sep{border:none;border-top:1px solid #3a4529;margin:14px 0}
+.mdsec h4{color:var(--acc);font-size:13.5px;letter-spacing:.05em;margin:14px 0 6px;text-transform:uppercase}
+.mdsec h5{color:#d8c98a;font-size:13px;margin:10px 0 5px}
+.mdsec p{font-size:13px;line-height:1.55;margin:0 0 9px;color:#d5cfb4;white-space:pre-wrap}
+.mdsec li{font-size:13px;line-height:1.5;color:#d5cfb4;margin:0 0 4px}
+.mdsec ul{margin:0 0 9px;padding-left:18px}
+.mdsec .cardref{background:#33401f;color:var(--acc);border-radius:3px;padding:0 4px;font-weight:bold}
+details.spoiler{border:1px solid #4a3a20;border-radius:6px;margin:10px 0;background:#221b0e}
+details.spoiler>summary{cursor:pointer;padding:8px 10px;color:var(--red);font-size:12.5px;letter-spacing:.04em;list-style:none}
+details.spoiler>summary::before{content:'⚠ '}
+details.spoiler>summary:hover{color:#e08a6a}
+details.spoiler[open]>summary{border-bottom:1px solid #4a3a20}
+details.spoiler .mdsec{padding:4px 12px 10px}
+.consignes{margin-top:18px;border:1px dashed #4a5535;border-radius:8px;padding:10px 12px}
+.consignes h4{color:var(--mut);font-size:12px;letter-spacing:.08em;margin:0 0 6px;text-transform:uppercase}
+.consignes p{color:#6a7355;font-size:12px;margin:0;font-style:italic}
 .wrap{flex:1;min-height:0;position:relative;overflow:hidden;cursor:grab;user-select:none}
 .wrap.drag{cursor:grabbing}
 #grid{display:grid;grid-template-columns:repeat(20,var(--cs,60px));gap:2px;background:#0d1208;padding:4px;border-radius:8px;width:max-content;transform-origin:0 0;will-change:transform}
@@ -22,8 +42,8 @@ button.warn{background:var(--red);color:#1b0d08}
 .cell img{width:100%;height:100%;object-fit:cover;display:block}
 .cell .del{position:absolute;top:0;right:0;background:rgba(20,26,16,.85);color:var(--red);font-size:11px;line-height:16px;width:16px;height:16px;text-align:center;border-radius:0 0 0 3px;display:none;font-family:Arial,sans-serif}
 .cell:hover .del{display:block}
-#tip{position:fixed;z-index:50;background:var(--panel);border:1px solid #3a4529;border-radius:8px;padding:10px 12px;max-width:400px;display:none;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-#tip img.card{display:block;width:360px;max-width:calc(100vw - 24px);height:auto;border-radius:5px;margin:0 0 8px;background:#0d1208}
+#tip{position:fixed;z-index:50;background:var(--panel);border:1px solid #3a4529;border-radius:8px;padding:10px 12px;max-width:600px;display:none;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#tip img.card{display:block;width:540px;max-width:calc(100vw - 24px);height:auto;border-radius:5px;margin:0 0 8px;background:#0d1208}
 #tip .num{color:var(--acc);font-size:12px;letter-spacing:.06em;margin-bottom:6px}
 #tip .tr{margin:0 0 8px}
 #tip .lg{display:inline-block;font-size:10px;letter-spacing:.12em;background:#33401f;color:var(--acc);border-radius:3px;padding:1px 6px;margin-bottom:3px}
@@ -40,20 +60,38 @@ input.num{width:110px;text-align:center}
 #mprev img{max-width:180px;border-radius:6px}
 .saved{position:fixed;right:16px;bottom:16px;background:#33401f;color:var(--acc);font-size:12px;padding:6px 12px;border-radius:6px;opacity:0;transition:opacity .4s;font-family:'Segoe UI',Arial,sans-serif;z-index:70}
 .saved.show{opacity:1}
-footer{max-width:1000px;margin:10px auto 40px;padding:0 16px;color:#6a7355;font-size:12px;line-height:1.5;text-align:center}
 .small{color:var(--mut);font-size:12px;line-height:1.5}
+/* ---- ecran d'accueil ---- */
+#boot{position:fixed;inset:0;z-index:80;background:rgba(10,14,7,.92);display:flex;align-items:center;justify-content:center}
+.bootbox{background:var(--panel);border:1px solid #3a4529;border-radius:12px;padding:26px 30px;width:min(560px,94vw);max-height:92vh;overflow:auto;text-align:center}
+.bootbox h2{color:var(--acc);letter-spacing:.08em;font-size:18px;margin:0 0 4px}
+.bootbox .sub{color:var(--mut);font-size:12.5px;margin:0 0 18px}
+.langrow{display:flex;gap:18px;justify-content:center;margin:0 0 20px}
+.langrow label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;color:var(--ink)}
+.langrow input{width:auto;accent-color:var(--acc)}
+.bigbtn{display:block;width:100%;font-size:15px;padding:12px;margin:0 0 10px;text-align:center}
+.camplist button{display:block;width:100%;font-size:14px;padding:11px;margin:0 0 8px;text-align:left}
+.scenlist button{display:block;width:100%;font-size:13.5px;padding:9px 11px;margin:0 0 6px;text-align:left}
+.scenlist button:hover{filter:brightness(1.15)}
+.scenlist .n{display:inline-block;min-width:22px;color:var(--acc);font-weight:bold}
+.back{margin:6px 0 14px}
 </style></head><body>
 <header>
-<h1>THE 7TH CITADEL &mdash; GRILLE DE LA CARTE DU MONDE</h1>
-<p>Glissez la grille pour vous d&eacute;placer. Cliquez sur une case vide pour poser une carte Aventure ou une carte Exploration (c&ocirc;t&eacute; dos).
-Survol d&rsquo;une carte pos&eacute;e : affichage en haute qualit&eacute; de la face visible, avec ses traductions fran&ccedil;aise et italienne.
-Clic sur une carte pos&eacute;e : retournez-la (recto/verso). Clic droit : retirez-la.</p>
-</header>
+<h1>THE 7TH CITADEL &mdash; CAMPAGNES &amp; GRILLE DE LA CARTE DU MONDE</h1>
+<p>Molette : zoom centr&eacute; sous le curseur. Glissez la grille pour la d&eacute;placer.
+Survol d&rsquo;une carte pos&eacute;e : affichage en haute qualit&eacute; et traduction dans la langue choisie.
+Clic : poser sur case vide / retourner une carte. Clic droit : retirer.</p>
 <div class="bar">
 <span id="count"></span>
+<button id="bSave" onclick="exportSave()">Sauvegarder (JSON)</button>
+<button class="ghost" onclick="openBoot()">Menu / Nouvelle partie</button>
 <button class="warn" onclick="clearAll()">Vider la grille</button>
 </div>
+</header>
+<div id="app">
+<div id="left"></div>
 <div class="wrap"><div id="grid"></div></div>
+</div>
 <div id="tip"></div>
 <div id="modal" onclick="if(event.target===this)closeM()"><div id="mbox">
 <h3 id="mtitle"></h3>
@@ -83,7 +121,8 @@ Clic sur une carte pos&eacute;e : retournez-la (recto/verso). Clic droit : retir
 <p class="small">La carte est pos&eacute;e c&ocirc;t&eacute; dos ; cliquez-la ensuite pour la retourner.</p>
 </div></div>
 <div class="saved" id="savedTip">Sauvegard&eacute;</div>
-<footer>Outil amateur bas&eacute; sur The 7th Citadel (Serious Poulp). Traductions FR/IT via OCR : en cas de doute, le texte original des cartes fait foi.</footer>
+<div id="boot"><div class="bootbox" id="bootbox"></div></div>
+<footer style="display:none"></footer>
 <script src="grille-data/grille-data-000.js"></script>
 <script src="grille-data/grille-data-001.js"></script>
 <script src="grille-data/grille-data-002.js"></script>
@@ -104,7 +143,7 @@ Clic sur une carte pos&eacute;e : retournez-la (recto/verso). Clic droit : retir
 <script src="grille-data/grille-data-017.js"></script>
 <script src="grille-data/grille-data-018.js"></script>
 <script src="grille-data/grille-data-019.js"></script>
-<script src="grille-data/grille-data-020.js"></script>
+<script src="grille-data/grille-data/grille-data-020.js"></script>
 <script src="grille-data/grille-data-021.js"></script>
 <script src="grille-data/grille-data-022.js"></script>
 <script src="grille-data/grille-data-023.js"></script>
@@ -124,7 +163,7 @@ Clic sur une carte pos&eacute;e : retournez-la (recto/verso). Clic droit : retir
 <script src="grille-data/grille-data-037.js"></script>
 <script src="grille-data/grille-data-038.js"></script>
 <script src="grille-data/grille-data-039.js"></script>
-<script src="grille-data/grille-data-040.js"></script>
+<script src="grille-data/grille-data/grille-data-040.js"></script>
 <script src="grille-data/grille-data-041.js"></script>
 <script src="grille-data/grille-data-042.js"></script>
 <script src="grille-data/grille-data-043.js"></script>
@@ -152,30 +191,33 @@ Clic sur une carte pos&eacute;e : retournez-la (recto/verso). Clic droit : retir
 <script src="grille-data/grille-data-065.js"></script>
 <script src="grille-data/grille-data-066.js"></script>
 <script src="grille-data/grille-data-067.js"></script>
+<script src="campagne/campagne-data.js"></script>
 <script>
 if (typeof IMG === 'undefined' || typeof ADV === 'undefined' || typeof ZONES === 'undefined'){
-  document.body.innerHTML = '<div style="font:16px sans-serif;max-width:600px;margin:80px auto;">Donn\u00e9es de la grille introuvables ou incompl\u00e8tes. Placez le dossier grille-data/ (ou le fichier grille-data.js) dans le m\u00eame dossier que ce fichier HTML, puis rouvrez cette page.</div>';
+  document.body.innerHTML = '<div style="font:16px sans-serif;max-width:600px;margin:80px auto;">Donn\u00e9es de la grille introuvables ou incompl\u00e8tes. Placez le dossier grille-data/ dans le m\u00eame dossier que ce fichier HTML, puis rouvrez cette page.</div>';
   throw new Error('donn\u00e9es manquantes');
 }
-const SKEY = 'citadel-grille-v1';
-function loadS(){ try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e){ return {}; } }
-let S = loadS();
-S.grid = S.grid || {};
+const HAS_CAMP = (typeof CAMPAIGNS !== 'undefined');
 
-function saveS(){
+// ---------------------------------------------------------------- etat
+const SKEY = 'citadel-grille-v2';
+function loadS(){ try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e){ return {}; } }
+function saveS(silent){
   try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch(e){}
+  if (silent) return;
   const t = document.getElementById('savedTip'); t.className='saved show';
   setTimeout(()=>{ t.className='saved'; }, 900);
 }
+let S = loadS();
+S.grid = S.grid || {};
+if (!S.lang) S.lang = 'fr';
 
-// ---------------------------------------------------------------- vue : pan (drag) via transform
-// Principe : #grid garde sa taille de base et recoit
-// transform: translate(tx,ty) scale(s) avec s = cs/BASE.
-// Le drag deplace tx/ty ; le zoom molette est desactive,
-// la carte s'affiche en haute qualite au survol (infobulle).
-// Aucune dependance au scroll : fonctionne meme si la grille tient dans l'ecran.
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function trTxt(t){ return t ? esc(t) : '—'; }
+
+// ---------------------------------------------------------------- vue : pan (drag) + zoom (molette)
 const BASE = 60;
-let cs = S.cs || 60;                                  // taille de case virtuelle
+let cs = S.cs || 60;
 let tx = (typeof S.tx === 'number' && isFinite(S.tx)) ? S.tx : null;
 let ty = (typeof S.ty === 'number' && isFinite(S.ty)) ? S.ty : null;
 const wrap = document.querySelector('.wrap');
@@ -194,6 +236,22 @@ function applyView(){
   gridEl.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + (cs / BASE) + ')';
   S.cs = cs; S.tx = tx; S.ty = ty;
 }
+wrap.addEventListener('wheel', function(e){
+  e.preventDefault();
+  const old = cs;
+  const f = e.deltaY < 0 ? 1.25 : 1 / 1.25;
+  cs = Math.max(32, Math.min(560, Math.round(cs * f)));
+  if (cs === old) return;
+  const r = wrap.getBoundingClientRect();
+  const k = cs / old;
+  const gx = e.clientX - r.left - tx;
+  const gy = e.clientY - r.top - ty;
+  tx = e.clientX - r.left - gx * k;
+  ty = e.clientY - r.top - gy * k;
+  applyView();
+  saveS(true);
+}, {passive: false});
+
 let dragOn = false, dragMoved = false, dx0 = 0, dy0 = 0, tx0 = 0, ty0 = 0;
 wrap.addEventListener('mousedown', function(e){
   if (e.button !== 0) return;
@@ -214,15 +272,13 @@ window.addEventListener('mouseup', function(){
   if (!dragOn) return;
   dragOn = false;
   wrap.className = 'wrap';
-  saveS();
+  saveS(true);
   setTimeout(function(){ dragMoved = false; }, 100);
 });
 window.addEventListener('resize', applyView);
-function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function trTxt(t){ return t ? esc(t) : '—'; }
 
+// ---------------------------------------------------------------- cartes
 function cardInfo(cell){
-  // renvoie {face:'b'|'f', img, fr, it, label}
   if (!cell) return null;
   if (cell.t === 'A'){
     const c = ADV[cell.num];
@@ -248,14 +304,14 @@ function render(){
     let inner = '';
     if (cell){
       const ci = cardInfo(cell);
-      if (ci) inner = '<img src="'+IMG[ci.img]+'" alt="">';
+      if (ci && ci.img && IMG[ci.img]) inner = '<img src="'+IMG[ci.img]+'" alt="">';
       inner += '<span class="del" onclick="event.preventDefault();removeCard('+i+')" title="retirer">&#10005;</span>';
     }
     h += '<div class="cell" id="c'+i+'" onclick="clickCell('+i+')" oncontextmenu="rclick(event,'+i+')" onmouseenter="hov(event,'+i+')" onmousemove="movTip(event)" onmouseleave="hideTip()">'+inner+'</div>';
   }
   g.innerHTML = h;
   let n = 0; Object.keys(S.grid).forEach(k=>{ n++; });
-  document.getElementById('count').textContent = n + ' carte' + (n>1?'s':'') + ' pos&eacute;e' + (n>1?'s':'') + ' sur 400 cases';
+  document.getElementById('count').textContent = n + ' carte' + (n>1?'s':'') + ' posée' + (n>1?'s':'') + ' sur 400 cases';
 }
 
 function clickCell(i){
@@ -263,25 +319,19 @@ function clickCell(i){
   const cell = S.grid[i];
   if (cell){
     cell.face = cell.face === 'b' ? 'f' : 'b';
-    saveS(); render(); hideTip();
+    saveS(true); render(); hideTip();
   } else {
     openM(i);
   }
 }
-function rclick(e,i){
-  e.preventDefault();
-  removeCard(i);
-}
-function removeCard(i){
-  delete S.grid[i];
-  saveS(); render(); hideTip();
-}
+function rclick(e,i){ e.preventDefault(); removeCard(i); }
+function removeCard(i){ delete S.grid[i]; saveS(true); render(); hideTip(); }
 function clearAll(){
   if (!confirm('Retirer toutes les cartes de la grille ?')) return;
-  S.grid = {}; saveS(); render();
+  S.grid = {}; saveS(true); render();
 }
 
-// ---------------------------------------------------------------- infobulle
+// ---------------------------------------------------------------- infobulle : carte HD + traduction dans la langue choisie
 function hov(e,i){
   const cell = S.grid[i];
   const tip = document.getElementById('tip');
@@ -290,9 +340,9 @@ function hov(e,i){
   if (!ci){ tip.style.display='none'; return; }
   let h = '<div class="num">'+esc(ci.label)+'</div>';
   if (ci.img && IMG[ci.img]) h += '<img class="card" src="'+IMG[ci.img]+'" alt="">';
-  h += '<div class="tr"><span class="lg">FR</span><p>'+trTxt(ci.fr)+'</p></div>';
-  h += '<div class="tr"><span class="lg">IT</span><p>'+trTxt(ci.it)+'</p></div>';
-  if (!ci.fr && !ci.it) h += '<p>Aucune traduction disponible pour cette face.</p>';
+  const t = S.lang === 'it' ? ci.it : ci.fr;
+  if (t) h += '<div class="tr"><span class="lg">'+esc(S.lang.toUpperCase())+'</span><p>'+trTxt(t)+'</p></div>';
+  else h += '<p>Aucune traduction disponible pour cette face dans la langue choisie.</p>';
   tip.innerHTML = h;
   tip.style.display='block';
   movTip(e);
@@ -372,7 +422,7 @@ function mPrev(){
     const cd = ZONES[z] && ZONES[z].cards[ci];
     if (cd){ img = IMG[cd.f]; ok = true; }
   }
-  pv.innerHTML = ok ? '<img src="'+img+'" alt="aperçu">' : '<p class="small">Saisissez un num&eacute;ro valide ou choisissez une carte.</p>';
+  pv.innerHTML = ok ? '<img src="'+img+'" alt="aperçu">' : '<p class="small">Saisissez un numéro valide ou choisissez une carte.</p>';
 }
 function place(){
   const t = document.getElementById('mtype').value;
@@ -389,13 +439,198 @@ function place(){
     cell = {t:'Z', zn:z, ci:ci, face:'b'};
   }
   S.grid[mCell] = cell;
-  saveS(); render(); closeM();
+  saveS(true); render(); closeM();
 }
 
+// ---------------------------------------------------------------- markdown mini-rendu du scenario
+function mdInline(s){
+  s = esc(s);
+  s = s.replace(/\\\((clubsuit|diamond|heart|spade)\\\)/g, function(m, k){
+    return {clubsuit:'♣', diamond:'♦', heart:'♥', spade:'♠'}[k];
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  s = s.replace(/\*([^*]+)\*/g, '<i>$1</i>');
+  s = s.replace(/(?<![\d])(\d{3})(?![\d])/g, '<span class="cardref">$1</span>');
+  return s;
+}
+function md2html(md){
+  const lines = md.split('\n');
+  let h = '', para = [], list = [];
+  function flushPara(){ if (para.length){ h += '<p>'+mdInline(para.join(' '))+'</p>'; para = []; } }
+  function flushList(){ if (list.length){ h += '<ul>'+list.map(x=>'<li>'+mdInline(x)+'</li>').join('')+'</ul>'; list = []; } }
+  for (const ln of lines){
+    const t = ln.trim();
+    if (!t){ flushPara(); flushList(); continue; }
+    let m;
+    if ((m = t.match(/^(#{1,3})\s+(.*)$/))){
+      flushPara(); flushList();
+      const lvl = m[1].length;
+      h += (lvl === 1 ? '<h4>' : lvl === 2 ? '<h5>' : '<h5>') + mdInline(m[2]) + (lvl === 1 ? '</h4>' : '</h5>');
+    } else if (t[0] === '-'){
+      flushPara();
+      list.push(t.replace(/^-\s*/, ''));
+    } else if (t[0] === '#' && t.length < 3){
+      continue; // artefact OCR
+    } else {
+      flushList();
+      para.push(t);
+    }
+  }
+  flushPara(); flushList();
+  return h;
+}
+// decoupe en sections : chaque titre commence une section
+function sectionsOf(md){
+  const lines = md.split('\n');
+  const secs = [];
+  let cur = {h:'', body:[]};
+  for (const ln of lines){
+    const m = ln.match(/^(#{1,3})\s+(.*)$/);
+    if (m){
+      if (cur.h || cur.body.join('').trim()) secs.push(cur);
+      cur = {h: m[2].replace(/[*_]/g,'').trim(), body: []};
+    } else {
+      cur.body.push(ln);
+    }
+  }
+  if (cur.h || cur.body.join('').trim()) secs.push(cur);
+  return secs;
+}
+function renderScenario(){
+  const left = document.getElementById('left');
+  if (!HAS_CAMP || !S.camp || !CAMPAIGNS[S.camp] || !S.scen){
+    left.innerHTML = '<h2>Aucun scénario sélectionné</h2><p class="camp">Ouvrez le menu pour choisir une campagne et un scénario.</p>' +
+      '<button class="bigbtn" onclick="openBoot()">Choisir un scénario</button>' +
+      consignesHtml();
+    return;
+  }
+  const camp = CAMPAIGNS[S.camp];
+  const sc = camp.scenarios.find(s=>s.id===S.scen);
+  if (!sc){ S.scen = null; return renderScenario(); }
+  const L = S.lang;
+  const md = sc.pages.map(p => (p[L] || p.en || '')).join('\n\n');
+  const secs = sectionsOf(md);
+  // le premier spoileur commence a l'epilogue / conclusion ; tout ce qui suit est spoile
+  let spoilFrom = secs.findIndex(s => /pilog|onclus/i.test(s.h));
+  if (spoilFrom < 0) spoilFrom = secs.length;
+  let h = '<h2>' + esc(sc.n + '. ' + (sc.title[L] || sc.title.en)) + '</h2>' +
+          '<p class="camp">' + esc((camp.name[L] || camp.name.en)) + ' — ' + esc(L === 'fr' ? 'scénario' : 'scenario') + ' ' + sc.n + '</p><hr class="scen-sep">';
+  secs.forEach((s, idx)=>{
+    const body = md2html(((s.h && idx >= spoilFrom) ? '' : (s.h ? '## ' + s.h + '\n' : '')) + s.body.join('\n'));
+    if (idx >= spoilFrom){
+      h += '<details class="spoiler"><summary>' + esc(s.h || 'Suite') + ' — spoiler</summary><div class="mdsec">' + body + '</div></details>';
+    } else {
+      h += '<div class="mdsec">' + body + '</div>';
+    }
+  });
+  // epilogue de campagne (spoiler)
+  if (camp.endings && camp.endings.pages){
+    const emd = camp.endings.pages.map(p => (p[L] || p.en || '')).join('\n\n');
+    h += '<hr class="scen-sep"><details class="spoiler"><summary>' + esc(camp.endings.title[L] || camp.endings.title.en) + ' — spoiler</summary><div class="mdsec">' + md2html(emd) + '</div></details>';
+  }
+  h += consignesHtml();
+  left.innerHTML = h;
+}
+function consignesHtml(){
+  return '<div class="consignes"><h4>Consignes</h4><p>Colonne réservée à d&rsquo;autres consignes à venir.</p></div>';
+}
+
+// ---------------------------------------------------------------- ecran d'accueil : nouvelle partie / partie sauvegardee + langue
+function openBoot(step){
+  const boot = document.getElementById('boot');
+  const box = document.getElementById('bootbox');
+  boot.style.display = 'flex';
+  const langChecked = (v) => (S.lang === v ? ' checked' : '');
+  if (!step){
+    const hasSave = Object.keys(S.grid).length > 0 || S.scen;
+    box.innerHTML = '<h2>THE 7TH CITADEL</h2><p class="sub">Outil amateur basé sur The 7th Citadel (Serious Poulp).</p>' +
+      '<div class="langrow">' +
+      '<label><input type="radio" name="blang" value="fr"' + langChecked('fr') + '>Français</label>' +
+      '<label><input type="radio" name="blang" value="it"' + langChecked('it') + '>Italiano</label>' +
+      '</div>' +
+      (hasSave ? '<button class="bigbtn" onclick="bootLang();resumeGame()">Reprendre la partie en cours</button>' : '') +
+      '<button class="bigbtn" onclick="bootLang();bootCamp()">Nouvelle partie</button>' +
+      '<button class="bigbtn ghost" onclick="bootLang();document.getElementById(\'bfile\').click()">Charger une partie sauvegardée (JSON)</button>' +
+      '<input type="file" id="bfile" accept=".json,application/json" style="display:none" onchange="importSave(this)">';
+  } else if (step === 'camp'){
+    let list = '';
+    Object.keys(CAMPAIGNS).forEach(cid=>{
+      const c = CAMPAIGNS[cid];
+      list += '<button onclick="S.camp=\'' + cid + '\';saveS(true);bootScen()">' + esc(c.name[S.lang] || c.name.en) + '</button>';
+    });
+    box.innerHTML = '<button class="back ghost" onclick="openBoot()">← Retour</button><h2>Choisissez la campagne</h2><div class="camplist">' + list + '</div>';
+  } else if (step === 'scen'){
+    const camp = CAMPAIGNS[S.camp];
+    let list = '';
+    camp.scenarios.forEach(s=>{
+      list += '<button onclick="startScen(\'' + s.id + '\')"><span class="n">' + s.n + '</span> ' + esc(s.title[S.lang] || s.title.en) + '</button>';
+    });
+    box.innerHTML = '<button class="back ghost" onclick="bootCamp()">← ' + esc(camp.name[S.lang] || camp.name.en) + '</button><h2>Choisissez le scénario</h2><div class="scenlist">' + list + '</div>';
+  }
+}
+function bootLang(){
+  const r = document.querySelector('input[name="blang"]:checked');
+  if (r){ S.lang = r.value; saveS(true); }
+}
+function bootCamp(){ if (!HAS_CAMP){ alert('Données de campagne introuvables.'); return; } openBoot('camp'); }
+function bootScen(){ openBoot('scen'); }
+function startScen(sid){
+  S.scen = sid;
+  if (!S.keepGrid){ /* la grille est conservee volontairement d'une partie a l'autre */ }
+  saveS(true);
+  document.getElementById('boot').style.display = 'none';
+  render(); renderScenario();
+}
+function resumeGame(){
+  document.getElementById('boot').style.display = 'none';
+  render(); renderScenario();
+}
+
+// ---------------------------------------------------------------- sauvegarde / chargement JSON
+function exportSave(){
+  const data = {
+    app: '7th-citadel-grille', v: 2,
+    date: new Date().toISOString(),
+    lang: S.lang, camp: S.camp || null, scen: S.scen || null,
+    grid: S.grid, cs: cs, tx: tx, ty: ty
+  };
+  const blob = new Blob([JSON.stringify(data)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '7th-citadel-partie-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function importSave(input){
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = function(){
+    try {
+      const d = JSON.parse(rd.result);
+      if (!d || d.app !== '7th-citadel-grille') throw new Error('format');
+      S.grid = d.grid || {};
+      if (d.lang === 'fr' || d.lang === 'it') S.lang = d.lang;
+      S.camp = d.camp || null; S.scen = d.scen || null;
+      cs = (typeof d.cs === 'number') ? d.cs : 60;
+      tx = (typeof d.tx === 'number') ? d.tx : null;
+      ty = (typeof d.ty === 'number') ? d.ty : null;
+      saveS(true);
+      document.getElementById('boot').style.display = 'none';
+      render(); renderScenario(); applyView();
+      saveS(false);
+    } catch(e){
+      alert('Fichier de sauvegarde invalide.');
+    }
+  };
+  rd.readAsText(f);
+  input.value = '';
+}
+
+// ---------------------------------------------------------------- demarrage
 render();
+renderScenario();
 (function initView(){
   if (tx === null || ty === null){
-    // premier chargement : grille centree si elle tient, sinon coin haut-gauche
     const vw = wrap.clientWidth, vh = wrap.clientHeight;
     const cw = gridEl.offsetWidth * (cs / BASE), ch = gridEl.offsetHeight * (cs / BASE);
     tx = cw <= vw ? (vw - cw) / 2 : 0;
@@ -403,5 +638,6 @@ render();
   }
   applyView();
 })();
+openBoot();
 </script>
 </body></html>
