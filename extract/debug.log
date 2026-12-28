@@ -1,0 +1,60 @@
+files: 41
+read grille-data-000.js
+read grille-data-001.js
+read grille-data-002.js
+read grille-data-003.js
+read grille-data-004.js
+read grille-data-005.js
+read grille-data-006.js
+read grille-data-007.js
+read grille-data-008.js
+read grille-data-009.js
+read grille-data-010.js
+read grille-data-011.js
+read grille-data-012.js
+read grille-data-013.js
+read grille-data-014.js
+read grille-data-015.js
+read grille-data-016.js
+read grille-data-017.js
+read grille-data-018.js
+read grille-data-019.js
+read grille-data-020.js
+read grille-data-021.js
+read grille-data-022.js
+read grille-data-023.js
+read grille-data-024.js
+read grille-data-025.js
+read grille-data-026.js
+read grille-data-027.js
+read grille-data-028.js
+read grille-data-029.js
+read grille-data-030.js
+read grille-data-031.js
+read grille-data-032.js
+read grille-data-033.js
+read grille-data-034.js
+read grille-data-035.js
+read grille-data-036.js
+read grille-data-037.js
+read grille-data-038.js
+read grille-data-039.js
+read grille-data-040.js
+eval done. IMG=1585 ADV=485 ZONES=12
+zone imgs: 162 parts: 10
+total 9088
+drwxr-xr-x 2 runner runner   4096 Dec 28 07:46 .
+drwxr-xr-x 6 runner runner   4096 Dec 28 07:46 ..
+-rw-r--r-- 1 runner runner 470476 Dec 28 07:46 adv.json
+-rw-r--r-- 1 runner runner   1297 Dec 28 07:46 zone-ids.json
+-rw-r--r-- 1 runner runner 867556 Dec 28 07:46 zone-img-01.js
+-rw-r--r-- 1 runner runner 863019 Dec 28 07:46 zone-img-02.js
+-rw-r--r-- 1 runner runner 857785 Dec 28 07:46 zone-img-03.js
+-rw-r--r-- 1 runner runner 892779 Dec 28 07:46 zone-img-04.js
+-rw-r--r-- 1 runner runner 851791 Dec 28 07:46 zone-img-05.js
+-rw-r--r-- 1 runner runner 862710 Dec 28 07:46 zone-img-06.js
+-rw-r--r-- 1 runner runner 896807 Dec 28 07:46 zone-img-07.js
+-rw-r--r-- 1 runner runner 851526 Dec 28 07:46 zone-img-08.js
+-rw-r--r-- 1 runner runner 881207 Dec 28 07:46 zone-img-09.js
+-rw-r--r-- 1 runner runner 833096 Dec 28 07:46 zone-img-10.js
+-rw-r--r-- 1 runner runner 150890 Dec 28 07:46 zones.json
