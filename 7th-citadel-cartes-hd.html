@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>The 7th Citadel : visionneuse des cartes (HD)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#141a10;--panel:#1e2617;--ink:#e8e4d4;--mut:#9aa383;--acc:#c8a24a}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:var(--bg);color:var(--ink);min-height:100vh}
+header{padding:14px;text-align:center}
+h1{font-size:20px;margin:0 0 4px;letter-spacing:.06em}
+.bar{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+button{font-size:14px;background:var(--acc);color:#1b1608;border:none;border-radius:6px;padding:7px 14px;cursor:pointer;font-family:inherit}
+button:hover{filter:brightness(1.1)}
+input,select{background:var(--panel);color:var(--ink);border:1px solid #3a4529;border-radius:6px;padding:7px 10px;font-size:14px;font-family:inherit}
+#msg{color:var(--mut);font-size:13px;min-height:18px}
+.tabs{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
+.tabs button{background:var(--panel);color:var(--ink)}
+.tabs button.on{background:var(--acc);color:#1b1608}
+.card{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;padding:10px}
+.face{max-width:420px;text-align:center}
+.face img{width:100%;max-width:420px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.55);display:block}
+.face .cap{color:var(--mut);font-size:11px;letter-spacing:.18em;margin:8px 0 8px}
+.tr{text-align:left;margin-top:8px}
+.tr .lg{display:inline-block;font-size:10px;letter-spacing:.12em;background:#33401f;color:var(--acc);border-radius:3px;padding:1px 6px;margin:4px 4px 3px 0}
+.tr p{margin:0;font-size:13px;line-height:1.5;color:#cfc9ae;white-space:pre-wrap;font-family:'Segoe UI',Arial,sans-serif}
+#nav{display:flex;gap:8px;justify-content:center;align-items:center;margin:8px;flex-wrap:wrap}
+#ztitle{color:var(--acc);letter-spacing:.06em;font-size:15px;margin:10px;text-align:center}
+</style></head><body>
+<header>
+<h1>The 7th Citadel &mdash; Visionneuse HD</h1>
+<div class="tabs">
+<button id="tabA" class="on" onclick="setTab('A')">Cartes Aventure</button>
+<button id="tabZ" onclick="setTab('Z')">Cartes Zone</button>
+</div>
+<div id="paneA">
+<div class="bar">
+<input id="num" value="000" placeholder="Num&eacute;ro 000&ndash;600" size="12">eacute;ro 000&ndash;600" size="12">
+<button onclick="showNum()">Afficher</button>
+<button onclick="prev();">&lsaquo; Pr&eacute;c&eacute;dent</button>
+<button onclick="next()">Suivant &rsaquo;</button>
+</div>
+</div>
+<div id="paneZ" style="display:none">
+<div class="bar">
+<select id="zsel"></select>
+<button onclick="zPrev()">&lsaquo;</button>
+<span id="zpos"></span>
+<button onclick="zNext()">&rsaquo;</button>
+</div>
+</div>
+<div id="msg"></div>
+<div id="ztitle"></div>
+<div class="card" id="cardArea"></div>
+</header>
+<script src="grille-data/grille-data-000.js"></script>
+<script src="grille-data/grille-data-001.js"></script>
+<script src="grille-data/grille-data-002.js"></script>
+<script src="grille-data/grille-data-003.js"></script>
+<script src="grille-data/grille-data-004.js"></script>
+<script src="grille-data/grille-data-005.js"></script>
+<script src="grille-data/grille-data-006.js"></script>
+<script src="grille-data/grille-data-007.js"></script>
+<script src="grille-data/grille-data-008.js"></script>
+<script src="grille-data/grille-data-009.js"></script>
+<script src="grille-data/grille-data-010.js"></script>
+<script src="grille-data/grille-data-011.js"></script>
+<script src="grille-data/grille-data-012.js"></script>
+<script src="grille-data/grille-data-013.js"></script>
+<script src="grille-data/grille-data-014.js"></script>
+<script src="grille-data/grille-data-015.js"></script>
+<script src="grille-data/grille-data-016.js"></script>
+<script src="grille-data/grille-data-017.js"></script>
+<script src="grille-data/grille-data-018.js"></script>
+<script src="grille-data/grille-data-019.js"></script>
+<script src="grille-data/grille-data-020.js"></script>
+<script src="grille-data/grille-data-021.js"></script>
+<script src="grille-data/grille-data-022.js"></script>
+<script src="grille-data/grille-data-023.js"></script>
+<script src="grille-data/grille-data-024.js"></script>
+<script src="grille-data/grille-data-025.js"></script>
+<script src="grille-data/grille-data-026.js"></script>
+<script src="grille-data/grille-data-027.js"></script>
+<script src="grille-data/grille-data-028.js"></script>
+<script src="grille-data/grille-data-029.js"></script>
+<script src="grille-data/grille-data-030.js"></script>
+<script src="grille-data/grille-data-031.js"></script>
+<script src="grille-data/grille-data-032.js"></script>
+<script src="grille-data/grille-data-033.js"></script>
+<script src="grille-data/grille-data-034.js"></script>
+<script src="grille-data/grille-data-035.js"></script>
+<script src="grille-data/grille-data-036.js"></script>
+<script src="grille-data/grille-data-037.js"></script>
+<script src="grille-data/grille-data-038.js"></script>
+<script src="grille-data/grille-data-039.js"></script>
+<script src="grille-data/grille-data-040.js"></script>
+<script src="grille-data/grille-data-041.js"></script>
+<script src="grille-data/grille-data-042.js"></script>
+<script src="grille-data/grille-data-043.js"></script>
+<script src="grille-data/grille-data-044.js"></script>
+<script src="grille-data/grille-data-045.js"></script>
+<script src="grille-data/grille-data-046.js"></script>
+<script src="grille-data/grille-data-047.js"></script>
+<script src="grille-data/grille-data-048.js"></script>
+<script src="grille-data/grille-data-049.js"></script>
+<script src="grille-data/grille-data-050.js"></script>
+<script src="grille-data/grille-data-051.js"></script>
+<script src="grille-data/grille-data-052.js"></script>
+<script src="grille-data/grille-data-053.js"></script>
+<script src="grille-data/grille-data-054.js"></script>
+<script src="grille-data/grille-data-055.js"></script>
+<script src="grille-data/grille-data-056.js"></script>
+<script src="grille-data/grille-data-057.js"></script>
+<script src="grille-data/grille-data-058.js"></script>
+<script src="grille-data/grille-data-059.js"></script>
+<script src="grille-data/grille-data-060.js"></script>
+<script src="grille-data/grille-data-061.js"></script>
+<script src="grille-data/grille-data-062.js"></script>
+<script src="grille-data/grille-data-063.js"></script>
+<script src="grille-data/grille-data-064.js"></script>
+<script src="grille-data/grille-data-065.js"></script>
+<script src="grille-data/grille-data-066.js"></script>
+<script src="grille-data/grille-data-067.js"></script>
+<script>
+if (typeof IMG === 'undefined' || typeof ADV === 'undefined' || typeof ZONES === 'undefined') {
+  document.body.innerHTML = '<p style="text-align:center;padding:30px">grille-data.js introuvable : placez les fichiers grille-data/ dans le m&ecirc;me dossier que cette page.</p>';
+  throw new Error('data missing');
+}
+var cur = '000';
+function esc(s){var d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
+function faceBlock(img, cap, fr, it){
+  if(!img) return '';
+  return '<div class="face"><div class="cap">'+cap+'</div><img src="'+img+'"><div class="tr"><span class="lg">FR</span><p>'+esc(fr)+'</p><span class="lg">IT</span><p>'+esc(it)+'</p></div></div>';
+}
+function showNum(){
+  var v = document.getElementById('num').value.replace(/\D/g,'');
+  document.getElementById('msg').textContent='';
+  if(!v){ document.getElementById('cardArea').innerHTML=''; return; }
+  var n = String(parseInt(v,10)).padStart(3,'0');
+  var a = ADV[n];
+  if(!a){ document.getElementById('msg').textContent='Carte inexistante.'; document.getElementById('cardArea').innerHTML=''; return; }
+  cur = n;
+  document.getElementById('num').value = n;
+  var html = faceBlock(IMG[a.b], 'VERSO', a.frb, a.itb) + faceBlock(IMG[a.f], 'RECTO', a.frf, a.itf);
+  if(!a.f) html = faceBlock(IMG[a.b], 'VERSO', a.frb, a.itb) + '<div class="face"><div class="cap">RECTO</div><p style="color:var(--mut)">Recto haute d&eacute;finition &agrave; venir.</p></div>';
+  document.getElementById('cardArea').innerHTML = html;
+}
+function sortedNums(){ return Object.keys(ADV).sort(); }
+function step(d){
+  var ks = sortedNums(); var i = ks.indexOf(cur);
+  if(i<0) i=0;
+  i = (i+d+ks.length)%ks.length;
+  cur = ks[i];
+  document.getElementById('num').value = cur;
+  showNum();
+}
+function prev(){step(-1)} function next(){step(1)}
+var zcur = 0, zidx = 0;
+function fillZones(){
+  var s = document.getElementById('zsel');
+  s.innerHTML = '';
+  for (var z in ZONES){ var o=document.createElement('option'); o.value=z; o.textContent='Zone '+z; s.appendChild(o); }
+}
+function showZone(){
+  var z = ZONES[String(zcur)];
+  if(!z){ document.getElementById('msg').textContent='Zone inexistante.'; return; }
+  document.getElementById('msg').textContent='';
+  var c = z.cards[zidx] || null;
+  document.getElementById('zpos').textContent = (zidx+1) + ' / ' + z.cards.length;
+  var t = 'Zone ' + zcur + (c && c.num ? ' &mdash; ' + c.num : '');
+  document.getElementById('ztitle').innerHTML = t;
+  var html = faceBlock(IMG[z.back], 'DOS DE ZONE', '', '') ;
+  if(c) html += faceBlock(IMG[c.f], 'RECTO', c.fr, c.it);
+  document.getElementById('cardArea').innerHTML = html;
+}
+function zPrev(){ var n=ZONES[String(zcur)].cards.length; zidx=(zidx-1+n)%n; showZone(); }
+function zNext(){ var n=ZONES[String(zcur)].cards.length; zidx=(zidx+1)%n; showZone(); }
+function setTab(t){
+  document.getElementById('tabA').className = t==='A' ? 'on' : '';
+  document.getElementById('tabZ').className = t==='Z' ? 'on' : '';
+  document.getElementById('paneA').style.display = t==='A' ? '' : 'none';
+  document.getElementById('paneZ').style.display = t==='Z' ? '' : 'none';
+  document.getElementById('cardArea').innerHTML='';
+  document.getElementById('ztitle').textContent='';
+  if(t==='Z') showZone(); else { document.getElementById('num').value=cur; showNum(); }
+}
+document.getElementById('num').addEventListener('keydown', function(e){ if(e.key==='Enter') showNum(); });
+document.getElementById('zsel').addEventListener('change', function(e){ zcur = parseInt(e.target.value,10); zidx=0; showZone(); });
+fillZones();
+showNum();
+</script></body></html>
