@@ -563,8 +563,9 @@ function openBoot(step){
   } else if (step === 'scen'){
     const camp = CAMPAIGNS[S.camp];
     let list = '';
+    const sw = (S.lang === 'it') ? 'Scenario' : 'Scénario';
     camp.scenarios.forEach(s=>{
-      list += '<button onclick="startScen(\'' + s.id + '\')"><span class="n">' + s.n + '</span> ' + esc(s.title[S.lang] || s.title.en) + '</button>';
+      list += '<button onclick="startScen(\'' + s.id + '\')">' + esc(sw + ' ' + s.n + ' — ' + (s.title[S.lang] || s.title.en)) + '</button>';
     });
     box.innerHTML = '<button class="back ghost" onclick="bootCamp()">← ' + esc(camp.name[S.lang] || camp.name.en) + '</button><h2>Choisissez le scénario</h2><div class="scenlist">' + list + '</div>';
   }
