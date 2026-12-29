@@ -62,7 +62,7 @@ input.num{width:110px;text-align:center}
 .saved.show{opacity:1}
 .small{color:var(--mut);font-size:12px;line-height:1.5}
 /* ---- menu retirer une carte ---- */
-#amenu{position:fixed;inset:0;background:rgba(10,14,7,.6);display:none;z-index:65;align-items:center;justify-content:center}
+#amenu,#dmenu{position:fixed;inset:0;background:rgba(10,14,7,.6);display:none;z-index:65;align-items:center;justify-content:center}
 #abox{background:var(--panel);border:1px solid #3a4529;border-radius:10px;padding:18px;width:min(420px,92vw);max-height:88vh;overflow:auto}
 #abox h3{margin:0 0 4px;color:var(--acc);font-size:15px}
 #abox .sub{color:var(--mut);font-size:12px;margin:0 0 12px}
@@ -168,6 +168,15 @@ Colonnes de gauche : Main (comp&eacute;tences, 4 emplacements), Inventaire (obje
 <button onclick="actRemove('obj')">Objet<span class="d">Plac&eacute;e dans la colonne Inventaire</span></button>
 <button onclick="actRemove('quest')">Qu&ecirc;te<span class="d">Plac&eacute;e dans la colonne Qu&ecirc;te</span></button>
 <button onclick="closeA()" style="background:#2a3520;color:var(--mut);text-align:center">Annuler</button>
+</div>
+</div></div>
+<div id="dmenu" onclick="if(event.target===this)closeD()"><div id="abox">
+<h3 id="dtitle">Supprimer la carte</h3>
+<p class="sub" id="dsub"></p>
+<div class="acts">
+<button onclick="actSide('ban')">Bannir<span class="d">Supprim&eacute;e de l&rsquo;ensemble des cartes du jeu, pour la dur&eacute;e de la campagne en cours</span></button>
+<button onclick="actSide('disc')">D&eacute;fausser<span class="d">Supprim&eacute;e pour le sc&eacute;nario en cours</span></button>
+<button onclick="closeD()" style="background:#2a3520;color:var(--mut);text-align:center">Annuler</button>
 </div>
 </div></div>
 <div id="smodal" onclick="if(event.target===this)closeS()"><div id="sbox">
@@ -421,7 +430,7 @@ function sideCardHtml(cell, list, idx){
   const img = (ci && ci.img && IMG[ci.img]) ? IMG[ci.img] : '';
   return '<div class="slot" onmouseenter="hovSide(event,\'' + list + '\',' + idx + ')" onmousemove="movTip(event)" onmouseleave="hideTip()">'
     + (img ? '<img src="' + img + '" alt="">' : '')
-    + '<span class="x" onclick="event.stopPropagation();sideRemove(\'' + list + '\',' + idx + ')" title="remettre dans le paquet">&#10005;</span></div>';
+    + '<span class="x" onclick="event.stopPropagation();openSideMenu(\'' + list + '\',' + idx + ')" title="supprimer">&#10005;</span></div>';
 }
 function renderSide(){
   // Main : 4 emplacements, dos generique si vide, recto si competence
@@ -434,7 +443,7 @@ function renderSide(){
       const nm = sk ? (sk.name[S.lang] || sk.name.en || sk.name.fr || '') : 'Compétence';
       h += '<div class="slot" onmouseenter="hovSkill(event,' + i + ')" onmousemove="movTip(event)" onmouseleave="hideTip()">'
         + (img ? '<img src="' + img + '" alt="">' : '')
-        + '<span class="x" onclick="event.stopPropagation();clearHandSlot(' + i + ')" title="retirer de la main">&#10005;</span>'
+        + '<span class="x" onclick="event.stopPropagation();openSideMenu(\'hand\',' + i + ')" title="supprimer">&#10005;</span>'
         + '<div class="nm">' + esc(nm) + '</div></div>';
     } else {
       h += '<div class="slot empty" onclick="openSkillPicker(' + i + ')" title="Ajouter une carte Compétence">'
@@ -451,12 +460,44 @@ function renderSide(){
     ? S.quest.map((c, i) => sideCardHtml(c, 'quest', i)).join('')
     : '<p class="small">Declarez une carte "Quête" via la croix.</p>';
 }
-function sideRemove(list, idx){
-  const arr = list === 'inv' ? S.inv : S.quest;
-  if (!arr[idx]) return;
-  if (!confirm('Retirer cette carte et la remettre dans le paquet ?')) return;
-  arr.splice(idx, 1);
-  saveS(true); render(); hideTip();
+// suppression depuis une colonne : deux choix, bannir ou defausser
+let dTarget = null; // {list:'inv'|'quest'|'hand', idx}
+function openSideMenu(list, idx){
+  const arr = list === 'inv' ? S.inv : (list === 'quest' ? S.quest : S.hand);
+  const cell = arr[idx];
+  if (!cell) return;
+  dTarget = {list: list, idx: idx};
+  let label = '';
+  if (list === 'hand'){
+    const sk = skillList().find(s => s.id === cell.id);
+    label = sk ? (sk.name[S.lang] || sk.name.en || sk.name.fr || 'Compétence') : 'Compétence';
+  } else {
+    const ci = cardInfo(cell, 'f');
+    label = ci ? ci.label : 'carte';
+  }
+  document.getElementById('dtitle').textContent = 'Supprimer : ' + label;
+  document.getElementById('dsub').textContent = 'Que faites-vous de cette carte ?';
+  document.getElementById('dmenu').style.display = 'flex';
+  hideTip();
+}
+function closeD(){ document.getElementById('dmenu').style.display = 'none'; dTarget = null; }
+function actSide(kind){
+  if (!dTarget) return;
+  const arr = dTarget.list === 'inv' ? S.inv : (dTarget.list === 'quest' ? S.quest : S.hand);
+  const cell = arr[dTarget.idx];
+  if (cell){
+    if (dTarget.list === 'hand'){
+      // competence : cle 'S<id>'
+      if (kind === 'ban') S.banned['S' + cell.id] = true;
+      else S.disc['S' + cell.id] = true;
+      arr[dTarget.idx] = null;
+    } else {
+      if (kind === 'ban') S.banned[typeKey(cell)] = true;
+      else S.disc[copyKey(cell)] = true;
+      arr.splice(dTarget.idx, 1);
+    }
+  }
+  saveS(false); render(); hideTip(); closeD();
 }
 function hovSide(e, list, idx){
   const arr = list === 'inv' ? S.inv : S.quest;
@@ -464,15 +505,20 @@ function hovSide(e, list, idx){
 }
 // Main : choix d'une competence sur emplacement vide
 let sSlot = null;
+let sSkills = [];
 function openSkillPicker(i){
   sSlot = i;
   document.getElementById('stitle').textContent = 'Main — emplacement ' + (i + 1);
-  const skills = skillList();
+  // les competences bannies ou defausssees ne sont plus proposables
+  sSkills = skillList().filter(s => !S.banned['S' + s.id] && !S.disc['S' + s.id]);
+  const skills = sSkills;
   const box = document.getElementById('slist');
   if (!skills.length){
-    box.innerHTML = '<p class="small">Aucune carte Compétence chargée pour le moment. '
-      + 'Téléverse les planches Compétences dans la bibliothèque du projet et elles seront intégrées '
-      + '(recto, verso et traductions). En attendant, les emplacements affichent le dos générique.</p>';
+    box.innerHTML = skillList().length
+      ? '<p class="small">Toutes les compétences sont bannies ou défaussées pour le moment.</p>'
+      : '<p class="small">Aucune carte Compétence chargée pour le moment. '
+        + 'Téléverse les planches Compétences dans la bibliothèque du projet et elles seront intégrées '
+        + '(recto, verso et traductions). En attendant, les emplacements affichent le dos générique.</p>';
   } else {
     box.innerHTML = skills.map((s, k) => {
       const img = (s.f && IMG[s.f]) ? IMG[s.f] : skillBack();
@@ -487,11 +533,10 @@ function openSkillPicker(i){
 }
 function closeS(){ document.getElementById('smodal').style.display = 'none'; sSlot = null; }
 function pickSkill(k){
-  const sk = skillList()[k];
+  const sk = sSkills[k];
   if (sk && sSlot !== null){ S.hand[sSlot] = {id: sk.id}; saveS(true); render(); }
   closeS();
 }
-function clearHandSlot(i){ S.hand[i] = null; saveS(true); render(); hideTip(); }
 function hovSkill(e, i){
   const c = S.hand[i];
   const tip = document.getElementById('tip');
