@@ -626,7 +626,7 @@ function skillBack(){
 }
 function skillName(sk){
   if (!sk) return 'Action';
-  return sk.name[S.lang] || sk.name.en || sk.name.fr || ((sk.catLabel || 'Action') + ' — ' + (sk.ref || sk.id));
+  return sk.name[S.lang] || sk.name.en || sk.name.fr || ((sk.catLabel || 'Action') + ' · ' + (sk.ref || sk.id));
 }
 function skillFace(cell){ return cell && cell.face === 'b' ? 'b' : 'f'; }
 function skillImage(sk, face){
@@ -734,7 +734,7 @@ function filterSkillCategory(){
   renderSkillPicker();
 }
 function renderSkillPicker(){
-  document.getElementById('stitle').textContent = 'Action — emplacement ' + (sSlot + 1);
+  document.getElementById('stitle').textContent = 'Action : emplacement ' + (sSlot + 1);
   const cats = skillCats();
   const sel = document.getElementById('scategory');
   sel.innerHTML = cats.map(c => '<option value="' + esc(c.id) + '"' + (c.id === sCategory ? ' selected' : '') + '>' + esc(c.label) + '</option>').join('');
@@ -780,7 +780,7 @@ function hovSkill(e, i){
   const face = skillFace(c);
   const nm = skillName(sk);
   const img = skillImage(sk, face);
-  let h = '<div class="num">' + esc(nm) + ' — ' + (face === 'f' ? 'recto' : 'verso') + '</div>';
+  let h = '<div class="num">' + esc(nm) + ' : ' + (face === 'f' ? 'recto' : 'verso') + '</div>';
   if (img) h += '<img class="card" src="' + img + '" alt="">';
   const t = sk ? (S.lang === 'it' ? sk.it : sk.fr) : '';
   if (t) h += '<div class="tr"><span class="lg">' + esc(S.lang.toUpperCase()) + '</span><p>' + trTxt(t) + '</p></div>';
