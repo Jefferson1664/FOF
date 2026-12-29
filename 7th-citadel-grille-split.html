@@ -34,16 +34,18 @@ details.spoiler .mdsec{padding:4px 12px 10px}
 .consignes{margin-top:18px;border:1px dashed #4a5535;border-radius:8px;padding:10px 12px}
 .consignes h4{color:var(--mut);font-size:12px;letter-spacing:.08em;margin:0 0 6px;text-transform:uppercase}
 .consignes p{color:#6a7355;font-size:12px;margin:0;font-style:italic}
-.wrap{flex:1;min-height:0;position:relative;overflow:hidden;cursor:grab;user-select:none}
+.wrap{flex:1;min-height:0;position:relative;overflow:hidden;cursor:grab;user-select:none;touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .wrap.drag{cursor:grabbing}
 #grid{display:grid;grid-template-columns:repeat(20,var(--cs,60px));gap:2px;background:#0d1208;padding:4px;border-radius:8px;width:max-content;transform-origin:0 0;will-change:transform}
 .cell{position:relative;width:var(--cs,60px);height:var(--cs,60px);background:var(--panel);border-radius:2px;cursor:pointer;overflow:hidden}
 .cell:hover{outline:2px solid var(--acc);outline-offset:-2px}
-.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.cell img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none}
 .cell .del{position:absolute;top:0;right:0;background:rgba(20,26,16,.85);color:var(--red);font-size:11px;line-height:16px;width:16px;height:16px;text-align:center;border-radius:0 0 0 3px;display:none;font-family:Arial,sans-serif}
 .cell:hover .del{display:block}
 #tip{position:fixed;z-index:50;background:var(--panel);border:1px solid #3a4529;border-radius:8px;padding:10px 12px;max-width:600px;display:none;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 #tip img.card{display:block;width:432px;max-width:calc(100vw - 24px);height:auto;border-radius:5px;margin:0 0 8px;background:#0d1208}
+#tip.touch-preview{z-index:75;left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(600px,calc(100vw - 32px));max-width:none;max-height:92vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.75)}
+#tip.touch-preview img.card{width:min(540px,calc(100vw - 64px));max-width:none;max-height:62vh;object-fit:contain;margin-left:auto;margin-right:auto}
 #tip .num{color:var(--acc);font-size:12px;letter-spacing:.06em;margin-bottom:6px}
 #tip .tr{margin:0 0 8px}
 #tip .lg{display:inline-block;font-size:10px;letter-spacing:.12em;background:#33401f;color:var(--acc);border-radius:3px;padding:1px 6px;margin-bottom:3px}
@@ -126,6 +128,7 @@ input.num{width:110px;text-align:center}
 <header>
 <h1>THE 7TH CITADEL &mdash; CAMPAGNES &amp; GRILLE DE LA CARTE DU MONDE</h1>
 <p>Molette : zoom centr&eacute; sous le curseur. Glissez la grille pour la d&eacute;placer.
+iPad : glissez &agrave; un doigt pour d&eacute;placer, pincez avec deux doigts pour zoomer. Maintenez le doigt sur une carte pour l&rsquo;agrandir.
 Survol d&rsquo;une carte pos&eacute;e : affichage en haute qualit&eacute; et traduction dans la langue choisie.
 Clic : poser sur case vide / retourner une carte. Croix ou clic droit : bannir, d&eacute;fausser, ranger, objet ou qu&ecirc;te.
 Colonnes de gauche : Main (comp&eacute;tences, 4 emplacements), Inventaire (objets) et Qu&ecirc;te.</p>
@@ -392,28 +395,143 @@ wrap.addEventListener('wheel', function(e){
   saveS(true);
 }, {passive: false});
 
-let dragOn = false, dragMoved = false, dx0 = 0, dy0 = 0, tx0 = 0, ty0 = 0;
-wrap.addEventListener('mousedown', function(e){
-  if (e.button !== 0) return;
-  dragOn = true; dragMoved = false;
-  dx0 = e.clientX; dy0 = e.clientY;
-  tx0 = tx; ty0 = ty;
+let dragMoved = false;
+let suppressClickUntil = 0;
+const activePointers = new Map();
+let pinchState = null;
+let longPressTimer = null;
+let longPressActive = false;
+let touchGestureActive = false;
+
+function cancelLongPress(){
+  if (longPressTimer !== null){ clearTimeout(longPressTimer); longPressTimer = null; }
+}
+function clearTouchPreview(){
+  if (!longPressActive) return;
+  longPressActive = false;
+  hideTip();
+}
+function pointerPair(){
+  const pts = Array.from(activePointers.values());
+  return [pts[0], pts[1]];
+}
+function pointerMidpoint(a, b){
+  return {x:(a.clientX + b.clientX) / 2, y:(a.clientY + b.clientY) / 2};
+}
+function beginPinch(){
+  cancelLongPress();
+  clearTouchPreview();
+  const pair = pointerPair();
+  if (!pair[0] || !pair[1]) return;
+  const mid = pointerMidpoint(pair[0], pair[1]);
+  const r = wrap.getBoundingClientRect();
+  pinchState = {
+    distance:Math.max(1, Math.hypot(pair[0].clientX - pair[1].clientX, pair[0].clientY - pair[1].clientY)),
+    cs:cs,
+    gx:(mid.x - r.left - tx) / (cs / BASE),
+    gy:(mid.y - r.top - ty) / (cs / BASE)
+  };
+  dragMoved = true;
+  suppressClickUntil = Date.now() + 500;
   wrap.className = 'wrap drag';
+}
+wrap.addEventListener('pointerdown', function(e){
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (e.pointerType !== 'mouse'){ touchGestureActive = true; hideTip(); }
+  clearTouchPreview();
+  activePointers.set(e.pointerId, {
+    clientX:e.clientX, clientY:e.clientY,
+    startX:e.clientX, startY:e.clientY,
+    tx0:tx, ty0:ty, pointerType:e.pointerType
+  });
+  if (activePointers.size === 2){ beginPinch(); return; }
+  if (activePointers.size > 2){ cancelLongPress(); pinchState = null; dragMoved = true; return; }
+  dragMoved = false;
+  suppressClickUntil = 0;
+  wrap.className = 'wrap drag';
+  const cellEl = e.target && e.target.closest ? e.target.closest('.cell') : null;
+  const match = cellEl ? /^c(\d+)$/.exec(cellEl.id) : null;
+  const index = match ? Number(match[1]) : null;
+  if (index !== null && S.grid[index] && e.pointerType !== 'mouse'){
+    cancelLongPress();
+    const pointerId = e.pointerId;
+    longPressTimer = setTimeout(function(){
+      longPressTimer = null;
+      const p = activePointers.get(pointerId);
+      if (!p || activePointers.size !== 1 || dragMoved || !S.grid[index]) return;
+      longPressActive = true;
+      dragMoved = true;
+      suppressClickUntil = Date.now() + 1200;
+      showTipFor(S.grid[index], {clientX:p.clientX, clientY:p.clientY});
+      document.getElementById('tip').classList.add('touch-preview');
+    }, 550);
+  }
 });
-window.addEventListener('mousemove', function(e){
-  if (!dragOn) return;
-  const dx = e.clientX - dx0, dy = e.clientY - dy0;
-  if (Math.abs(dx) + Math.abs(dy) > 5) dragMoved = true;
-  tx = tx0 + dx;
-  ty = ty0 + dy;
-  applyView();
-});
-window.addEventListener('mouseup', function(){
-  if (!dragOn) return;
-  dragOn = false;
-  wrap.className = 'wrap';
-  saveS(true);
-  setTimeout(function(){ dragMoved = false; }, 100);
+window.addEventListener('pointermove', function(e){
+  const p = activePointers.get(e.pointerId);
+  if (!p) return;
+  p.clientX = e.clientX; p.clientY = e.clientY;
+  if (activePointers.size >= 2){
+    if (!pinchState) beginPinch();
+    const pair = pointerPair();
+    if (!pair[0] || !pair[1] || !pinchState) return;
+    const mid = pointerMidpoint(pair[0], pair[1]);
+    const distance = Math.max(1, Math.hypot(pair[0].clientX - pair[1].clientX, pair[0].clientY - pair[1].clientY));
+    cs = Math.max(32, Math.min(560, Math.round(pinchState.cs * distance / pinchState.distance)));
+    const r = wrap.getBoundingClientRect();
+    tx = mid.x - r.left - pinchState.gx * (cs / BASE);
+    ty = mid.y - r.top - pinchState.gy * (cs / BASE);
+    applyView();
+    e.preventDefault();
+    return;
+  }
+  if (longPressActive) return;
+  const dx = e.clientX - p.startX, dy = e.clientY - p.startY;
+  const threshold = p.pointerType === 'mouse' ? 5 : 10;
+  if (Math.hypot(dx, dy) > threshold){
+    dragMoved = true;
+    cancelLongPress();
+    suppressClickUntil = Date.now() + 400;
+  }
+  if (dragMoved){
+    tx = p.tx0 + dx;
+    ty = p.ty0 + dy;
+    applyView();
+    e.preventDefault();
+  }
+}, {passive:false});
+function endPointer(e){
+  const p = activePointers.get(e.pointerId);
+  if (!p) return;
+  const wasLongPress = longPressActive;
+  cancelLongPress();
+  activePointers.delete(e.pointerId);
+  clearTouchPreview();
+  if (activePointers.size === 1){
+    const remaining = Array.from(activePointers.values())[0];
+    remaining.startX = remaining.clientX; remaining.startY = remaining.clientY;
+    remaining.tx0 = tx; remaining.ty0 = ty;
+    pinchState = null;
+    dragMoved = true;
+    suppressClickUntil = Date.now() + 400;
+    return;
+  }
+  if (activePointers.size === 0){
+    pinchState = null;
+    touchGestureActive = false;
+    wrap.className = 'wrap';
+    saveS(true);
+    if (dragMoved || wasLongPress) suppressClickUntil = Math.max(suppressClickUntil, Date.now() + 400);
+    setTimeout(function(){ dragMoved = false; }, 400);
+  } else {
+    pinchState = null;
+  }
+}
+window.addEventListener('pointerup', endPointer);
+window.addEventListener('pointercancel', endPointer);
+wrap.addEventListener('dragstart', function(e){ e.preventDefault(); });
+wrap.addEventListener('contextmenu', function(e){
+  if (touchGestureActive || longPressActive || Date.now() < suppressClickUntil) e.preventDefault();
 });
 window.addEventListener('resize', applyView);
 
@@ -595,6 +713,7 @@ function pickSkill(k){
   closeS();
 }
 function hovSkill(e, i){
+  if (touchGestureActive) return;
   const c = S.hand[i];
   const tip = document.getElementById('tip');
   if (!c){ tip.style.display = 'none'; return; }
@@ -618,7 +737,7 @@ function applyLeft(){
 }
 
 function clickCell(i){
-  if (dragMoved) return;
+  if (dragMoved || Date.now() < suppressClickUntil) return;
   const cell = S.grid[i];
   if (cell){
     cell.face = cell.face === 'b' ? 'f' : 'b';
@@ -627,7 +746,11 @@ function clickCell(i){
     openM(i);
   }
 }
-function rclick(e,i){ e.preventDefault(); openRemove(i); }
+function rclick(e,i){
+  e.preventDefault();
+  if (touchGestureActive || longPressActive || Date.now() < suppressClickUntil) return;
+  openRemove(i);
+}
 function removeCard(i){ delete S.grid[i]; saveS(true); render(); hideTip(); }
 
 // ------------------------------------------------ menu retirer : bannir / defausser / ranger
@@ -664,10 +787,13 @@ function clearAll(){
 // ---------------------------------------------------------------- infobulle : carte HD + traduction dans la langue choisie
 function hov(e,i){ showTipFor(S.grid[i], e); }
 function showTipFor(cell, e, forceFace){
+  if (touchGestureActive && !longPressActive) return;
   const tip = document.getElementById('tip');
-  if (!cell){ tip.style.display='none'; return; }
+  tip.classList.remove('touch-preview');
+  tip.style.transform = '';
+  if (!cell){ hideTip(); return; }
   const ci = cardInfo(cell, forceFace);
-  if (!ci){ tip.style.display='none'; return; }
+  if (!ci){ hideTip(); return; }
   let h = '<div class="num">'+esc(ci.label)+'</div>';
   if (ci.img && IMG[ci.img]) h += '<img class="card" src="'+IMG[ci.img]+'" alt="">';
   const t = S.lang === 'it' ? ci.it : ci.fr;
@@ -679,6 +805,7 @@ function showTipFor(cell, e, forceFace){
 }
 function movTip(e){
   const tip = document.getElementById('tip');
+  if (touchGestureActive || longPressActive || tip.classList.contains('touch-preview')) return;
   if (tip.style.display !== 'block') return;
   let x = e.clientX + 16, y = e.clientY + 16;
   const r = tip.getBoundingClientRect();
@@ -686,7 +813,12 @@ function movTip(e){
   if (y + r.height > window.innerHeight - 8) y = Math.max(8, window.innerHeight - r.height - 8);
   tip.style.left = x + 'px'; tip.style.top = y + 'px';
 }
-function hideTip(){ document.getElementById('tip').style.display='none'; }
+function hideTip(){
+  const tip = document.getElementById('tip');
+  tip.style.display = 'none';
+  tip.classList.remove('touch-preview');
+  tip.style.transform = '';
+}
 
 // ---------------------------------------------------------------- modal
 let mCell = null;
