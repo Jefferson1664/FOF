@@ -93,7 +93,7 @@ input.num{width:110px;text-align:center}
 .scenlist button:hover{filter:brightness(1.15)}
 .scenlist .n{display:inline-block;min-width:22px;color:var(--acc);font-weight:bold}
 .back{margin:6px 0 14px}
-/* ---- colonnes laterales : Main / Inventaire / Quete ---- */
+/* ---- colonnes laterales : Action / Inventaire / Quete ---- */
 .sidecol{width:136px;min-width:104px;background:var(--panel);border-right:1px solid #2a3520;padding:10px 8px;display:flex;flex-direction:column;min-height:0}
 .sidecol h4{color:var(--acc);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px;text-align:center}
 .colscroll{overflow-y:auto;flex:1;min-height:0;padding-right:2px}
@@ -104,11 +104,18 @@ input.num{width:110px;text-align:center}
 .slot .x{position:absolute;top:0;right:0;background:rgba(20,26,16,.85);color:var(--red);font-size:11px;line-height:16px;width:16px;height:16px;text-align:center;border-radius:0 0 0 3px;display:none;font-family:Arial,sans-serif;cursor:pointer}
 .slot:hover .x{display:block}
 .slot .nm{font-size:10.5px;color:var(--mut);text-align:center;padding:3px 2px;line-height:1.3}
+.slot.actioncard>img{cursor:pointer}
+.slot .change{display:block;width:calc(100% - 8px);margin:0 4px 4px;padding:3px 2px;font-size:10px;line-height:1.3}
+@media(hover:none){.slot .x{display:block}}
 #smodal{position:fixed;inset:0;background:rgba(10,14,7,.6);display:none;z-index:66;align-items:center;justify-content:center}
-#sbox{background:var(--panel);border:1px solid #3a4529;border-radius:10px;padding:18px;width:min(430px,92vw);max-height:88vh;overflow:auto}
+#sbox{background:var(--panel);border:1px solid #3a4529;border-radius:10px;padding:18px;width:min(760px,94vw);max-height:88vh;overflow:auto}
 #sbox h3{margin:0 0 12px;color:var(--acc);font-size:16px}
-#sbox .sk{display:flex;gap:10px;align-items:center;width:100%;margin:0 0 8px;text-align:left;font-size:13.5px;padding:8px}
-#sbox .sk img{width:56px;border-radius:4px}
+#slist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+#slist .emptymsg{grid-column:1/-1}
+#sbox .sk{display:block;width:100%;margin:0;text-align:center;font-size:11px;padding:6px;line-height:1.3}
+#sbox .sk img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:4px;margin-bottom:4px}
+#sbox .sk span{display:block;color:var(--ink)}
+@media(max-width:600px){#slist{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* ---- livre des dialogues : version originale ---- */
 #dialogueModal{position:fixed;inset:0;background:rgba(10,14,7,.88);display:none;z-index:100;align-items:center;justify-content:center;padding:16px}
@@ -131,7 +138,7 @@ input.num{width:110px;text-align:center}
 iPad : glissez &agrave; un doigt pour d&eacute;placer, pincez avec deux doigts pour zoomer. Maintenez le doigt sur une carte pour l&rsquo;agrandir.
 Survol d&rsquo;une carte pos&eacute;e : affichage en haute qualit&eacute; et traduction dans la langue choisie.
 Clic : poser sur case vide / retourner une carte. Croix ou clic droit : bannir, d&eacute;fausser, ranger, objet ou qu&ecirc;te.
-Colonnes de gauche : Main (comp&eacute;tences, 4 emplacements), Inventaire (objets) et Qu&ecirc;te.</p>
+Colonnes de gauche : Action (4 emplacements), Inventaire (objets) et Qu&ecirc;te.<br>Dans Action : cliquez une carte pour la retourner, ou sur Changer pour choisir une autre cat&eacute;gorie.</p>
 <div class="bar">
 <span id="count"></span>
 <button class="ghost" id="bDialogues" onclick="openDialogues()">Livre des dialogues (original)</button>
@@ -142,7 +149,7 @@ Colonnes de gauche : Main (comp&eacute;tences, 4 emplacements), Inventaire (obje
 </div>
 </header>
 <div id="app">
-<div class="sidecol"><h4>Main</h4><div id="handSlots" class="colscroll"></div></div>
+<div class="sidecol"><h4>Action</h4><div id="handSlots" class="colscroll"></div></div>
 <div class="sidecol"><h4>Inventaire</h4><div id="invList" class="colscroll"></div></div>
 <div class="sidecol"><h4>Qu&ecirc;te</h4><div id="questList" class="colscroll"></div></div>
 <div id="left"></div>
@@ -199,7 +206,9 @@ Colonnes de gauche : Main (comp&eacute;tences, 4 emplacements), Inventaire (obje
 </div>
 </div></div>
 <div id="smodal" onclick="if(event.target===this)closeS()"><div id="sbox">
-<h3 id="stitle">Main</h3>
+<h3 id="stitle">Action</h3>
+<label for="scategory">Cat&eacute;gorie d&rsquo;action</label>
+<select id="scategory" onchange="filterSkillCategory()"></select>
 <div id="slist"></div>
 <button onclick="closeS()" style="background:#2a3520;color:var(--mut);width:100%;margin-top:6px">Annuler</button>
 </div></div>
@@ -324,6 +333,20 @@ Colonnes de gauche : Main (comp&eacute;tences, 4 emplacements), Inventaire (obje
 <script src="grille-data/backs-251-299/backs-251-299-001.js"></script>
 <script src="grille-data/backs-251-299/backs-251-299-002.js"></script>
 <script src="grille-data/backs-251-299/adv.js"></script>
+<script src="grille-data/actions/actions-data-000.js"></script>
+<script src="grille-data/actions/actions-data-001.js"></script>
+<script src="grille-data/actions/actions-data-002.js"></script>
+<script src="grille-data/actions/actions-data-003.js"></script>
+<script src="grille-data/actions/actions-data-004.js"></script>
+<script src="grille-data/actions/actions-data-005.js"></script>
+<script src="grille-data/actions/actions-data-006.js"></script>
+<script src="grille-data/actions/actions-data-007.js"></script>
+<script src="grille-data/actions/actions-data-008.js"></script>
+<script src="grille-data/actions/actions-data-009.js"></script>
+<script src="grille-data/actions/actions-data-010.js"></script>
+<script src="grille-data/actions/actions-data-011.js"></script>
+<script src="grille-data/actions/actions-data-012.js"></script>
+<script src="grille-data/actions/actions-data-013.js"></script>
 <script src="grille-data/skills-data.js"></script>
 <script src="campagne/campagne-data.js"></script>
 <script>
@@ -348,7 +371,7 @@ S.banned = S.banned || {};   // carte bannie : cles 'A<num>' ou 'Z<zn>-<ci>', po
 S.disc = S.disc || {};       // carte defaussee : cles 'A<num>#<cp>' ou 'Z<zn>-<ci>', pour le scenario
 S.inv = S.inv || [];         // cartes declarees "Objet" (colonne Inventaire)
 S.quest = S.quest || [];     // cartes declarees "Quete" (colonne Quete)
-S.hand = S.hand || [null, null, null, null]; // Main : 4 emplacements de cartes Competence
+S.hand = S.hand || [null, null, null, null]; // Action : 4 emplacements de cartes Action
 if (S.hand.length < 4) while (S.hand.length < 4) S.hand.push(null);
 if (!S.lang) S.lang = 'fr';
 
@@ -595,10 +618,20 @@ function render(){
   renderSide();
 }
 
-// ------------------------------------------------ colonnes Main / Inventaire / Quete
+// ------------------------------------------------ colonnes Action / Inventaire / Quete
 function skillList(){ return (typeof SKILLS !== 'undefined' && SKILLS) ? SKILLS : []; }
+function skillCats(){ return (typeof SKILL_CATS !== 'undefined' && SKILL_CATS) ? SKILL_CATS : []; }
 function skillBack(){
   return (typeof SKILL_BACK !== 'undefined' && SKILL_BACK) ? SKILL_BACK : '';
+}
+function skillName(sk){
+  if (!sk) return 'Action';
+  return sk.name[S.lang] || sk.name.en || sk.name.fr || ((sk.catLabel || 'Action') + ' — ' + (sk.ref || sk.id));
+}
+function skillFace(cell){ return cell && cell.face === 'b' ? 'b' : 'f'; }
+function skillImage(sk, face){
+  const id = sk ? sk[face === 'b' ? 'b' : 'f'] : null;
+  return id && IMG[id] ? IMG[id] : skillBack();
 }
 function sideCardHtml(cell, list, idx){
   const ci = cardInfo(cell, 'f'); // colonnes : recto visible
@@ -608,22 +641,25 @@ function sideCardHtml(cell, list, idx){
     + '<span class="x" onclick="event.stopPropagation();openSideMenu(\'' + list + '\',' + idx + ')" title="supprimer">&#10005;</span></div>';
 }
 function renderSide(){
-  // Main : 4 emplacements, dos generique si vide, recto si competence
+  // Action : 4 emplacements, dos commun si vide, recto par defaut si remplie
   let h = '';
   for (let i = 0; i < 4; i++){
     const c = S.hand[i];
     if (c){
       const sk = skillList().find(s => s.id === c.id);
-      const img = (sk && sk.f && IMG[sk.f]) ? IMG[sk.f] : skillBack();
-      const nm = sk ? (sk.name[S.lang] || sk.name.en || sk.name.fr || '') : 'Compétence';
-      h += '<div class="slot" onmouseenter="hovSkill(event,' + i + ')" onmousemove="movTip(event)" onmouseleave="hideTip()">'
-        + (img ? '<img src="' + img + '" alt="">' : '')
+      const face = skillFace(c);
+      const img = skillImage(sk, face);
+      const nm = skillName(sk);
+      const faceLabel = face === 'f' ? 'recto' : 'verso';
+      h += '<div class="slot actioncard" onmouseenter="hovSkill(event,' + i + ')" onmousemove="movTip(event)" onmouseleave="hideTip()">'
+        + (img ? '<img src="' + img + '" alt="" onclick="toggleSkillFace(' + i + ')" title="Afficher le ' + (face === 'f' ? 'verso' : 'recto') + '">' : '')
         + '<span class="x" onclick="event.stopPropagation();openSideMenu(\'hand\',' + i + ')" title="supprimer">&#10005;</span>'
-        + '<div class="nm">' + esc(nm) + '</div></div>';
+        + '<div class="nm">' + esc(nm) + ' · ' + faceLabel + '</div>'
+        + '<button type="button" class="change" onclick="openSkillPicker(' + i + ')">Changer</button></div>';
     } else {
-      h += '<div class="slot empty" onclick="openSkillPicker(' + i + ')" title="Ajouter une carte Compétence">'
+      h += '<div class="slot empty" onclick="openSkillPicker(' + i + ')" title="Ajouter une carte Action">'
         + (skillBack() ? '<img src="' + skillBack() + '" alt="">' : '')
-        + '</div>';
+        + '<div class="nm">Choisir une action</div></div>';
     }
   }
   document.getElementById('handSlots').innerHTML = h;
@@ -645,7 +681,7 @@ function openSideMenu(list, idx){
   let label = '';
   if (list === 'hand'){
     const sk = skillList().find(s => s.id === cell.id);
-    label = sk ? (sk.name[S.lang] || sk.name.en || sk.name.fr || 'Compétence') : 'Compétence';
+    label = skillName(sk);
   } else {
     const ci = cardInfo(cell, 'f');
     label = ci ? ci.label : 'carte';
@@ -662,7 +698,7 @@ function actSide(kind){
   const cell = arr[dTarget.idx];
   if (cell){
     if (dTarget.list === 'hand'){
-      // competence : cle 'S<id>'
+      // carte Action : cle 'S<id>'
       if (kind === 'ban') S.banned['S' + cell.id] = true;
       else S.disc['S' + cell.id] = true;
       arr[dTarget.idx] = null;
@@ -678,49 +714,73 @@ function hovSide(e, list, idx){
   const arr = list === 'inv' ? S.inv : S.quest;
   showTipFor(arr[idx], e, 'f'); // infobulle cote recto dans les colonnes
 }
-// Main : choix d'une competence sur emplacement vide
+// Action : choix par categorie, sans OCR, avec reperes ligne/colonne
 let sSlot = null;
 let sSkills = [];
+let sCategory = '';
 function openSkillPicker(i){
   sSlot = i;
-  document.getElementById('stitle').textContent = 'Main — emplacement ' + (i + 1);
-  // les competences bannies ou defausssees ne sont plus proposables
-  sSkills = skillList().filter(s => !S.banned['S' + s.id] && !S.disc['S' + s.id]);
-  const skills = sSkills;
-  const box = document.getElementById('slist');
-  if (!skills.length){
-    box.innerHTML = skillList().length
-      ? '<p class="small">Toutes les compétences sont bannies ou défaussées pour le moment.</p>'
-      : '<p class="small">Aucune carte Compétence chargée pour le moment. '
-        + 'Téléverse les planches Compétences dans la bibliothèque du projet et elles seront intégrées '
-        + '(recto, verso et traductions). En attendant, les emplacements affichent le dos générique.</p>';
-  } else {
-    box.innerHTML = skills.map((s, k) => {
-      const img = (s.f && IMG[s.f]) ? IMG[s.f] : skillBack();
-      const nm = s.name[S.lang] || s.name.en || s.name.fr || s.id;
-      return '<button class="sk" onclick="pickSkill(' + k + ')">'
-        + (img ? '<img src="' + img + '" alt="">' : '')
-        + '<span>' + esc(nm) + '</span></button>';
-    }).join('');
-  }
+  const current = S.hand[i];
+  const currentSkill = current ? skillList().find(s => s.id === current.id) : null;
+  const cats = skillCats();
+  sCategory = currentSkill ? currentSkill.cat : (cats.length ? cats[0].id : '');
+  renderSkillPicker();
   document.getElementById('smodal').style.display = 'flex';
   hideTip();
+}
+function filterSkillCategory(){
+  const sel = document.getElementById('scategory');
+  sCategory = sel ? sel.value : '';
+  renderSkillPicker();
+}
+function renderSkillPicker(){
+  document.getElementById('stitle').textContent = 'Action — emplacement ' + (sSlot + 1);
+  const cats = skillCats();
+  const sel = document.getElementById('scategory');
+  sel.innerHTML = cats.map(c => '<option value="' + esc(c.id) + '"' + (c.id === sCategory ? ' selected' : '') + '>' + esc(c.label) + '</option>').join('');
+  sel.value = sCategory;
+  sel.style.display = cats.length ? '' : 'none';
+  const available = skillList().filter(s => !S.banned['S' + s.id] && !S.disc['S' + s.id]);
+  sSkills = available.filter(s => !sCategory || s.cat === sCategory);
+  const box = document.getElementById('slist');
+  if (!skillList().length){
+    box.innerHTML = '<p class="small emptymsg">Aucune carte Action chargée.</p>';
+  } else if (!available.length){
+    box.innerHTML = '<p class="small emptymsg">Toutes les cartes Action sont bannies ou défaussées pour le moment.</p>';
+  } else if (!sSkills.length){
+    box.innerHTML = '<p class="small emptymsg">Aucune carte disponible dans cette catégorie.</p>';
+  } else {
+    box.innerHTML = sSkills.map((s, k) => {
+      const img = skillImage(s, 'f');
+      return '<button class="sk" onclick="pickSkill(' + k + ')">'
+        + (img ? '<img src="' + img + '" alt="">' : '')
+        + '<span>' + esc(skillName(s)) + '</span></button>';
+    }).join('');
+  }
 }
 function closeS(){ document.getElementById('smodal').style.display = 'none'; sSlot = null; }
 function pickSkill(k){
   const sk = sSkills[k];
-  if (sk && sSlot !== null){ S.hand[sSlot] = {id: sk.id}; saveS(true); render(); }
+  if (sk && sSlot !== null){ S.hand[sSlot] = {id:sk.id, face:'f'}; saveS(true); render(); }
   closeS();
+}
+function toggleSkillFace(i){
+  const c = S.hand[i];
+  if (!c) return;
+  c.face = skillFace(c) === 'f' ? 'b' : 'f';
+  saveS(true); render(); hideTip();
 }
 function hovSkill(e, i){
   if (touchGestureActive) return;
+  if (window.matchMedia && window.matchMedia('(hover:none)').matches) return;
   const c = S.hand[i];
   const tip = document.getElementById('tip');
   if (!c){ tip.style.display = 'none'; return; }
   const sk = skillList().find(s => s.id === c.id);
-  const nm = sk ? (sk.name[S.lang] || sk.name.en || sk.name.fr || '') : 'Compétence';
-  const img = (sk && sk.f && IMG[sk.f]) ? IMG[sk.f] : skillBack();
-  let h = '<div class="num">' + esc(nm) + '</div>';
+  const face = skillFace(c);
+  const nm = skillName(sk);
+  const img = skillImage(sk, face);
+  let h = '<div class="num">' + esc(nm) + ' — ' + (face === 'f' ? 'recto' : 'verso') + '</div>';
   if (img) h += '<img class="card" src="' + img + '" alt="">';
   const t = sk ? (S.lang === 'it' ? sk.it : sk.fr) : '';
   if (t) h += '<div class="tr"><span class="lg">' + esc(S.lang.toUpperCase()) + '</span><p>' + trTxt(t) + '</p></div>';
