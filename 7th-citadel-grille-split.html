@@ -363,8 +363,10 @@ function nVars(num){
   const c = ADV[num];
   return (c && c.vars && c.vars.length) ? c.vars.length + 1 : 1;
 }
-function cardInfo(cell){
+function cardInfo(cell, forceFace){
+  // forceFace : 'f' ou 'b' pour imposer une face (colonnes Inventaire/Quete/Main = recto)
   if (!cell) return null;
+  const face = forceFace || cell.face;
   if (cell.t === 'A'){
     const c = ADV[cell.num];
     if (!c) return null;
@@ -373,15 +375,19 @@ function cardInfo(cell){
     const src = vi ? c.vars[vi - 1] : c;
     const vTag = (nVars(cell.num) > 1) ? ' — variante ' + String.fromCharCode(65 + vi) : '';
     const ex = (nc > 1) ? ' — exemplaire ' + ((cell.cp || 0) + 1) + '/' + nc : '';
-    if (cell.face === 'f') return {img:(vi ? src.f : c.f), fr:src.frf, it:src.itf, label:'Aventure '+cell.num+vTag+ex+' — recto'};
+    if (face === 'f'){
+      const img = vi ? src.f : c.f;
+      // repli sur le verso si le recto est absent (planches bloquees)
+      if (img) return {img:img, fr:src.frf, it:src.itf, label:'Aventure '+cell.num+vTag+ex+' — recto'};
+    }
     return {img:(vi ? src.b : c.b), fr:src.frb, it:src.itb, label:'Aventure '+cell.num+vTag+ex+' — verso'};
   }
   const z = ZONES[cell.zn];
   if (!z) return null;
-  if (cell.face === 'f'){
+  if (face === 'f'){
     const cd = z.cards[cell.ci];
     if (!cd) return null;
-    return {img:cd.f, fr:cd.fr, it:cd.it, label:'Zone '+cell.zn+(cd.num?' ('+cd.num+')':'')+' carte '+(cell.ci+1)+' — recto'};
+    if (cd.f) return {img:cd.f, fr:cd.fr, it:cd.it, label:'Zone '+cell.zn+(cd.num?' ('+cd.num+')':'')+' carte '+(cell.ci+1)+' — recto'};
   }
   return {img:z.back, fr:'', it:'', label:'Zone '+cell.zn+' carte '+(cell.ci+1)+' — verso'};
 }
@@ -411,7 +417,7 @@ function skillBack(){
   return (typeof SKILL_BACK !== 'undefined' && SKILL_BACK) ? SKILL_BACK : '';
 }
 function sideCardHtml(cell, list, idx){
-  const ci = cardInfo(cell);
+  const ci = cardInfo(cell, 'f'); // colonnes : recto visible
   const img = (ci && ci.img && IMG[ci.img]) ? IMG[ci.img] : '';
   return '<div class="slot" onmouseenter="hovSide(event,\'' + list + '\',' + idx + ')" onmousemove="movTip(event)" onmouseleave="hideTip()">'
     + (img ? '<img src="' + img + '" alt="">' : '')
@@ -454,7 +460,7 @@ function sideRemove(list, idx){
 }
 function hovSide(e, list, idx){
   const arr = list === 'inv' ? S.inv : S.quest;
-  showTipFor(arr[idx], e);
+  showTipFor(arr[idx], e, 'f'); // infobulle cote recto dans les colonnes
 }
 // Main : choix d'une competence sur emplacement vide
 let sSlot = null;
@@ -555,10 +561,10 @@ function clearAll(){
 
 // ---------------------------------------------------------------- infobulle : carte HD + traduction dans la langue choisie
 function hov(e,i){ showTipFor(S.grid[i], e); }
-function showTipFor(cell, e){
+function showTipFor(cell, e, forceFace){
   const tip = document.getElementById('tip');
   if (!cell){ tip.style.display='none'; return; }
-  const ci = cardInfo(cell);
+  const ci = cardInfo(cell, forceFace);
   if (!ci){ tip.style.display='none'; return; }
   let h = '<div class="num">'+esc(ci.label)+'</div>';
   if (ci.img && IMG[ci.img]) h += '<img class="card" src="'+IMG[ci.img]+'" alt="">';
