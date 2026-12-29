@@ -107,6 +107,21 @@ input.num{width:110px;text-align:center}
 #sbox h3{margin:0 0 12px;color:var(--acc);font-size:16px}
 #sbox .sk{display:flex;gap:10px;align-items:center;width:100%;margin:0 0 8px;text-align:left;font-size:13.5px;padding:8px}
 #sbox .sk img{width:56px;border-radius:4px}
+
+/* ---- livre des dialogues : version originale ---- */
+#dialogueModal{position:fixed;inset:0;background:rgba(10,14,7,.88);display:none;z-index:100;align-items:center;justify-content:center;padding:16px}
+#dialogueBox{background:var(--panel);border:1px solid #3a4529;border-radius:10px;width:min(1200px,96vw);height:min(900px,94vh);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.65)}
+#dialogueHead{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #3a4529;flex-wrap:wrap}
+#dialogueHead h3{margin:0;color:var(--acc);font-size:16px}
+#dialogueHead p{margin:3px 0 0;color:var(--mut);font-size:12px}
+#dialogueActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dbtn{display:inline-block;font-size:13px;background:var(--acc);color:#1b1608;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-family:inherit;text-decoration:none;line-height:1.4}
+.dbtn.ghost{background:#2a3520;color:var(--ink)}
+.dbtn:hover{filter:brightness(1.1)}
+.dbtn[aria-disabled="true"]{opacity:.4;pointer-events:none}
+#dialogueStatus{flex:1;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center;color:var(--mut);font:14px/1.6 'Segoe UI',Arial,sans-serif;white-space:pre-wrap}
+#dialogueFrame{flex:1;min-height:0;width:100%;border:0;background:#fff}
+@media(max-width:700px){#dialogueModal{padding:6px}#dialogueBox{width:100%;height:98vh}#dialogueHead{align-items:flex-start}#dialogueActions{width:100%}}
 </style></head><body>
 <header>
 <h1>THE 7TH CITADEL &mdash; CAMPAGNES &amp; GRILLE DE LA CARTE DU MONDE</h1>
@@ -116,6 +131,7 @@ Clic : poser sur case vide / retourner une carte. Croix ou clic droit : bannir, 
 Colonnes de gauche : Main (comp&eacute;tences, 4 emplacements), Inventaire (objets) et Qu&ecirc;te.</p>
 <div class="bar">
 <span id="count"></span>
+<button class="ghost" id="bDialogues" onclick="openDialogues()">Livre des dialogues (original)</button>
 <button id="bSave" onclick="exportSave()">Sauvegarder (JSON)</button>
 <button class="ghost" onclick="openBoot()">Menu / Nouvelle partie</button>
 <button class="warn" onclick="clearAll()">Vider la grille</button>
@@ -184,6 +200,20 @@ Colonnes de gauche : Main (comp&eacute;tences, 4 emplacements), Inventaire (obje
 <div id="slist"></div>
 <button onclick="closeS()" style="background:#2a3520;color:var(--mut);width:100%;margin-top:6px">Annuler</button>
 </div></div>
+<div id="dialogueModal" role="dialog" aria-modal="true" aria-labelledby="dialogueTitle" aria-hidden="true" onclick="if(event.target===this)closeDialogues()">
+<div id="dialogueBox">
+<div id="dialogueHead">
+<div><h3 id="dialogueTitle">Livre des dialogues</h3><p>Version originale, sans traduction &mdash; 88 pages. Si l&rsquo;affichage int&eacute;gr&eacute; est bloqu&eacute;, utilisez &laquo; Nouvel onglet &raquo;.</p></div>
+<div id="dialogueActions">
+<a id="dialogueOpen" class="dbtn ghost" target="_blank" rel="noopener" aria-disabled="true" onclick="return !!this.getAttribute('href')">Nouvel onglet</a>
+<a id="dialogueDownload" class="dbtn ghost" download="Livre des dialogues.pdf" aria-disabled="true" onclick="return !!this.getAttribute('href')">PDF original</a>
+<button type="button" class="ghost" id="dialogueClose" onclick="closeDialogues()">Fermer</button>
+</div>
+</div>
+<div id="dialogueStatus" role="status">Chargement du document&hellip;</div>
+<iframe id="dialogueFrame" title="Livre des dialogues, version originale" style="display:none"></iframe>
+</div>
+</div>
 <div id="boot"><div class="bootbox" id="bootbox"></div></div>
 <footer style="display:none"></footer>
 <script src="grille-data/grille-data-000.js"></script>
@@ -957,6 +987,99 @@ function importSave(input){
   rd.readAsText(f);
   input.value = '';
 }
+
+
+// ---------------------------------------------------------------- livre des dialogues (VO)
+const DIALOGUE_CHUNK_COUNT = 36;
+const DIALOGUE_PDF_BYTES = 26815468;
+const DIALOGUE_PDF_PARTS = new Array(DIALOGUE_CHUNK_COUNT);
+let dialogueDataPromise = null;
+let dialogueUrl = null;
+let dialogueOpening = false;
+
+function loadDialogueData(){
+  if (dialogueDataPromise) return dialogueDataPromise;
+  dialogueDataPromise = Promise.all(Array.from({length: DIALOGUE_CHUNK_COUNT}, function(_, i){
+    return new Promise(function(resolve, reject){
+      const script = document.createElement('script');
+      script.src = 'dialogue-data/dialogue-data-' + String(i).padStart(3, '0') + '.js';
+      script.onload = function(){ resolve(); };
+      script.onerror = function(){ reject(new Error('Fragment dialogue ' + i + ' introuvable')); };
+      document.head.appendChild(script);
+    });
+  })).then(function(){
+    if (DIALOGUE_PDF_PARTS.some(function(part){ return typeof part !== 'string'; }))
+      throw new Error('Donnees du livre incompletes');
+  });
+  return dialogueDataPromise;
+}
+
+function makeDialogueBlob(){
+  const sizes = DIALOGUE_PDF_PARTS.map(function(part){
+    const padding = part.endsWith('==') ? 2 : (part.endsWith('=') ? 1 : 0);
+    return part.length / 4 * 3 - padding;
+  });
+  const total = sizes.reduce(function(a, b){ return a + b; }, 0);
+  if (total !== DIALOGUE_PDF_BYTES) throw new Error('Taille du PDF incorrecte: ' + total);
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  DIALOGUE_PDF_PARTS.forEach(function(part){
+    const binary = atob(part);
+    for (let i = 0; i < binary.length; i++) bytes[offset + i] = binary.charCodeAt(i);
+    offset += binary.length;
+  });
+  return new Blob([bytes], {type: 'application/pdf'});
+}
+
+async function openDialogues(){
+  const modal = document.getElementById('dialogueModal');
+  modal.style.display = 'flex';
+  modal.setAttribute('aria-hidden', 'false');
+  hideTip();
+  document.getElementById('dialogueClose').focus();
+  if (dialogueUrl || dialogueOpening) return;
+  dialogueOpening = true;
+  const status = document.getElementById('dialogueStatus');
+  const frame = document.getElementById('dialogueFrame');
+  status.style.display = 'flex';
+  status.textContent = 'Chargement du document original…';
+  frame.style.display = 'none';
+  try {
+    await loadDialogueData();
+    status.textContent = 'Préparation du document…';
+    await new Promise(function(resolve){ setTimeout(resolve, 30); });
+    dialogueUrl = URL.createObjectURL(makeDialogueBlob());
+    frame.src = dialogueUrl + '#view=FitH';
+    frame.style.display = 'block';
+    status.style.display = 'none';
+    const openLink = document.getElementById('dialogueOpen');
+    const downloadLink = document.getElementById('dialogueDownload');
+    openLink.href = dialogueUrl;
+    openLink.setAttribute('aria-disabled', 'false');
+    downloadLink.href = dialogueUrl;
+    downloadLink.setAttribute('aria-disabled', 'false');
+  } catch(e){
+    dialogueDataPromise = null;
+    status.textContent = 'Le livre n’a pas pu être chargé.\nVérifiez que le dossier dialogue-data/ accompagne ce fichier HTML, puis réessayez.';
+    console.error(e);
+  } finally {
+    dialogueOpening = false;
+  }
+}
+
+function closeDialogues(){
+  const modal = document.getElementById('dialogueModal');
+  modal.style.display = 'none';
+  modal.setAttribute('aria-hidden', 'true');
+  document.getElementById('bDialogues').focus();
+}
+
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape' && document.getElementById('dialogueModal').style.display === 'flex') closeDialogues();
+});
+window.addEventListener('beforeunload', function(){
+  if (dialogueUrl) URL.revokeObjectURL(dialogueUrl);
+});
 
 // ---------------------------------------------------------------- demarrage
 render();
