@@ -428,7 +428,7 @@ function skillBack(){
 function sideCardHtml(cell, list, idx){
   const ci = cardInfo(cell, 'f'); // colonnes : recto visible
   const img = (ci && ci.img && IMG[ci.img]) ? IMG[ci.img] : '';
-  return '<div class="slot" onmouseenter="hovSide(event,\'' + list + '\',' + idx + ')" onmousemove="movTip(event)" onmouseleave="hideTip()">'
+  return '<div class="slot" onmouseenter="hovSide(event,\'' + list + '\',' + idx + ')" onmousemove="movTip(event)" onmouseleave="hideTip()" oncontextmenu="event.preventDefault();openSideMenu(\'' + list + '\',' + idx + ')">'
     + (img ? '<img src="' + img + '" alt="">' : '')
     + '<span class="x" onclick="event.stopPropagation();openSideMenu(\'' + list + '\',' + idx + ')" title="supprimer">&#10005;</span></div>';
 }
