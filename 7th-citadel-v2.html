@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>The 7th Citadel — Assistant de jeu solo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#141a10; --panel:#1e2617; --panel2:#26301d; --ink:#e8e4d4;
+  --mut:#9aa383; --acc:#c8a24a; --red:#c96a4a; --blue:#4b96c8;
+  --green:#6a9a4a; --orange:#c97a4a; --border:#3a4529;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; font-family:Georgia,serif; background:var(--bg); color:var(--ink);
+  height:100vh; display:flex; flex-direction:column; overflow:hidden;
+}
+
+/* ---------- Header ---------- */
+header{
+  padding:10px 20px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  background:var(--panel);
+}
+header h1{font-size:18px; margin:0; letter-spacing:.06em; color:var(--acc)}
+header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
+#statusBadges{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.badge{
+  display:inline-block; font-size:12px; padding:4px 10px; border-radius:12px;
+  background:var(--panel2); border:1px solid var(--border); color:var(--ink);
+  font-family:'Segoe UI',Arial,sans-serif;
+}
+.badge.hp{background:#3a1a1a; border-color:#6a2a2a; color:#e89a8a}
+.badge.char{background:#2a3520; border-color:var(--acc); color:var(--acc)}
+
+/* ---------- Tab bar ---------- */
+#tabbar{
+  display:flex; gap:2px; padding:0 16px; background:var(--panel);
+  border-bottom:2px solid var(--border); overflow-x:auto; flex-shrink:0;
+}
+.tabbtn{
+  background:transparent; color:var(--mut); border:none; border-bottom:3px solid transparent;
+  padding:10px 18px; font-size:14px; cursor:pointer; font-family:inherit;
+  white-space:nowrap; transition:all .15s; letter-spacing:.03em;
+}
+.tabbtn:hover{color:var(--ink); background:var(--panel2)}
+.tabbtn.active{color:var(--acc); border-bottom-color:var(--acc); background:var(--panel2)}
+
+/* ---------- Tab content ---------- */
+#content{flex:1; min-height:0; overflow-y:auto; position:relative}
+.tabpane{display:none; padding:20px; max-width:1200px; margin:0 auto; height:100%}
+.tabpane.active{display:block}
+#tab-grille.active{display:flex; padding:0; max-width:none}
+
+/* ---------- Card slot (shared) ---------- */
+.cardslot{
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+}
+.cardslot .slotlabel{
+  font-size:10px; text-transform:uppercase; letter-spacing:.08em;
+  color:var(--mut); font-family:'Segoe UI',Arial,sans-serif; font-weight:600;
+}
+.slotbox{
+  position:relative; width:90px; height:90px; border-radius:8px;
+  border:2px solid var(--border); background:var(--panel2);
+  display:flex; align-items:center; justify-content:center; overflow:hidden;
+  transition:border-color .15s;
+}
+.slotbox.filled{border-color:var(--acc); cursor:pointer}
+.slotbox.filled:hover{border-color:#e8c86a}
+.slotbox.empty{border-style:dashed; cursor:pointer; opacity:.7}
+.slotbox.empty:hover{opacity:1; border-color:var(--acc)}
+.slotbox img{width:100%; height:100%; object-fit:cover; display:block}
+.slotbox .placeholder{
+  font-size:11px; color:var(--mut); text-align:center; padding:4px;
+  font-family:'Segoe UI',Arial,sans-serif; line-height:1.3;
+}
+.slotbox .cardname{
+  font-size:9px; color:var(--ink); text-align:center; padding:2px 4px;
+  line-height:1.2; max-height:100%; overflow:hidden;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  width:100%; height:100%;
+}
+.slotbox .cardnum{
+  font-size:9px; color:var(--acc); font-weight:bold; margin-bottom:2px;
+}
+.slotbox .countbadge{
+  position:absolute; top:-6px; right:-6px; background:var(--acc); color:#1b1608;
+  font-size:11px; font-weight:bold; min-width:22px; height:22px; border-radius:11px;
+  display:flex; align-items:center; justify-content:center; padding:0 5px;
+  font-family:'Segoe UI',Arial,sans-serif; box-shadow:0 2px 4px rgba(0,0,0,.4);
+}
+.slotbox .removebtn{
+  position:absolute; top:-6px; right:-6px; width:22px; height:22px; border-radius:50%;
+  background:var(--red); color:#fff; border:none; font-size:14px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; line-height:1;
+  font-family:Arial,sans-serif; box-shadow:0 2px 4px rgba(0,0,0,.4); z-index:2;
+}
+.slotbox .removebtn:hover{filter:brightness(1.2)}
+
+/* ---------- Personnage tab ---------- */
+#persoGrid{
+  display:grid; grid-template-columns:repeat(3, 140px); gap:16px;
+  justify-content:center; margin:20px 0;
+}
+.perso-cell{display:flex; flex-direction:column; align-items:center; gap:6px}
+.perso-cell .cellnum{
+  font-size:10px; color:var(--acc); font-weight:bold; font-family:'Segoe UI',Arial,sans-serif;
+}
+#charCard .slotbox{width:110px; height:110px; border-color:var(--acc)}
+#hpDisplay .slotbox{
+  width:110px; height:110px; border-color:#6a2a2a; background:#2a1515;
+  flex-direction:column; cursor:default;
+}
+#hpValue{font-size:36px; font-weight:bold; color:#e89a8a; line-height:1}
+#hpMax{font-size:12px; color:var(--mut)}
+#hpButtons{display:flex; flex-direction:column; gap:6px}
+#hpButtons button{
+  width:80px; height:36px; font-size:20px; font-weight:bold; border-radius:6px;
+  border:1px solid var(--border); cursor:pointer; font-family:inherit;
+}
+#hpPlus{background:#1a3a1a; color:#8aca6a; border-color:#3a6a3a}
+#hpPlus:hover{background:#2a4a2a}
+#hpMinus{background:#3a1a1a; color:#e88a6a; border-color:#6a3a3a}
+#hpMinus:hover{background:#4a2a2a}
+#restBtn .slotbox{
+  width:90px; height:90px; border-color:var(--blue); background:#1a2a3a;
+  cursor:pointer; flex-direction:column; gap:4px;
+}
+#restBtn .slotbox:hover{background:#2a3a4a; border-color:#6ab6e8}
+#restBtn .rest-icon{font-size:28px}
+#restBtn .rest-label{font-size:11px; color:var(--blue); font-family:'Segoe UI',Arial,sans-serif}
+#blockedSlot .slotbox{
+  border-color:var(--orange); background:#2a1e12; cursor:default;
+}
+#blockedList{display:flex; flex-wrap:wrap; gap:2px; justify-content:center; padding:4px; width:100%; height:100%; align-content:center}
+#blockedList .mini-card{
+  width:36px; height:48px; border-radius:3px; border:1px solid var(--orange);
+  background:var(--panel2); display:flex; align-items:center; justify-content:center;
+  font-size:7px; color:var(--mut); text-align:center; padding:1px; line-height:1.1;
+  overflow:hidden;
+}
+.hand-actions{display:flex; gap:4px; margin-top:2px}
+.hand-actions button{
+  font-size:9px; padding:3px 6px; border-radius:4px; border:1px solid var(--border);
+  background:var(--panel2); color:var(--mut); cursor:pointer; font-family:'Segoe UI',Arial,sans-serif;
+}
+.hand-actions button:hover{background:var(--border); color:var(--ink)}
+.hand-actions .play-btn{color:var(--green); border-color:var(--green)}
+.hand-actions .block-btn{color:var(--orange); border-color:var(--orange)}
+
+#drawRow{display:flex; justify-content:center; gap:12px; margin-top:20px}
+#drawRow button{
+  font-size:14px; padding:10px 24px; border-radius:8px; border:none; cursor:pointer;
+  font-family:inherit; background:var(--acc); color:#1b1608; font-weight:bold;
+}
+#drawRow button:hover{filter:brightness(1.1)}
+#drawRow button:disabled{opacity:.4; cursor:default; filter:none}
+#drawRow .ghost{background:var(--panel2); color:var(--mut); border:1px solid var(--border); font-weight:normal}
+
+/* ---------- Besace / Quêtes tabs ---------- */
+.grid-tabs{display:grid; grid-template-columns:repeat(4, 110px); gap:14px; justify-content:center; margin:20px 0}
+.grid-tabs .slotbox{width:100px; height:100px}
+.grid-counter{text-align:center; color:var(--mut); font-size:13px; margin-top:12px; font-family:'Segoe UI',Arial,sans-serif}
+
+/* ---------- Grille tab ---------- */
+#gridWrap{
+  flex:1; min-height:0; position:relative; overflow:hidden; cursor:grab;
+  user-select:none; touch-action:none; -webkit-user-select:none;
+}
+#gridWrap.drag{cursor:grabbing}
+#worldGrid{
+  display:grid; grid-template-columns:repeat(20,60px); gap:2px;
+  background:#0d1208; padding:4px; border-radius:8px; width:max-content;
+  transform-origin:0 0; will-change:transform;
+}
+.gcell{
+  position:relative; width:60px; height:60px; background:var(--panel);
+  border-radius:2px; cursor:pointer; overflow:hidden;
+}
+.gcell:hover{outline:2px solid var(--acc); outline-offset:-2px}
+.gcell img{width:100%; height:100%; object-fit:cover; display:block; -webkit-user-drag:none}
+.gcell .del{
+  position:absolute; top:0; right:0; background:rgba(20,26,16,.85); color:var(--red);
+  font-size:11px; line-height:16px; width:16px; height:16px; text-align:center;
+  border-radius:0 0 0 3px; display:none; font-family:Arial,sans-serif; cursor:pointer;
+}
+.gcell:hover .del{display:block}
+#gridToolbar{
+  position:absolute; top:8px; left:8px; z-index:10; display:flex; gap:6px; flex-wrap:wrap;
+}
+#gridToolbar button{
+  font-size:12px; padding:5px 10px; border-radius:6px; border:1px solid var(--border);
+  background:rgba(30,38,23,.92); color:var(--ink); cursor:pointer; font-family:inherit;
+  backdrop-filter:blur(4px);
+}
+#gridToolbar button:hover{background:var(--panel2)}
+#gridCount{
+  position:absolute; bottom:8px; left:8px; z-index:10; font-size:12px; color:var(--mut);
+  background:rgba(30,38,23,.92); padding:4px 10px; border-radius:6px;
+  font-family:'Segoe UI',Arial,sans-serif; backdrop-filter:blur(4px);
+}
+
+/* ---------- Règles tab ---------- */
+#rulesPanel{max-width:800px; margin:0 auto; padding:20px}
+#rulesPanel h2{color:var(--acc); font-size:20px; margin:0 0 4px}
+#rulesPanel .camp-name{color:var(--mut); font-size:13px; margin:0 0 16px}
+.mdsec h4{color:var(--acc); font-size:15px; letter-spacing:.05em; margin:18px 0 8px; text-transform:uppercase}
+.mdsec h5{color:#d8c98a; font-size:14px; margin:12px 0 6px}
+.mdsec p{font-size:14px; line-height:1.6; margin:0 0 10px; color:#d5cfb4; white-space:pre-wrap}
+.mdsec li{font-size:14px; line-height:1.5; color:#d5cfb4; margin:0 0 4px}
+.mdsec ul{margin:0 0 10px; padding-left:20px}
+.mdsec .cardref{background:#33401f; color:var(--acc); border-radius:3px; padding:0 5px; font-weight:bold; cursor:pointer}
+.mdsec .cardref:hover{background:#4a5a2f}
+details.spoiler{border:1px solid #4a3a20; border-radius:6px; margin:12px 0; background:#221b0e}
+details.spoiler>summary{cursor:pointer; padding:10px 12px; color:var(--red); font-size:13px; letter-spacing:.04em; list-style:none}
+details.spoiler>summary::before{content:'⚠ '}
+details.spoiler>summary:hover{color:#e08a6a}
+details.spoiler[open]>summary{border-bottom:1px solid #4a3a20}
+details.spoiler .mdsec{padding:4px 14px 12px}
+
+/* ---------- Dialogues tab ---------- */
+#dialoguePane{display:flex; flex-direction:column; height:100%; padding:0; max-width:none}
+#dialogueToolbar{
+  display:flex; gap:10px; align-items:center; padding:10px 16px;
+  border-bottom:1px solid var(--border); background:var(--panel); flex-wrap:wrap;
+}
+#dialogueToolbar h3{margin:0; color:var(--acc); font-size:15px; flex-shrink:0}
+#dialogueToolbar .spacer{flex:1}
+#dialogueToolbar button, #dialogueToolbar a{
+  font-size:13px; padding:6px 14px; border-radius:6px; border:1px solid var(--border);
+  background:var(--panel2); color:var(--ink); cursor:pointer; font-family:inherit;
+  text-decoration:none; display:inline-block;
+}
+#dialogueToolbar button:hover, #dialogueToolbar a:hover{background:var(--border)}
+#dialogueToolbar .primary{background:var(--acc); color:#1b1608; border-color:var(--acc)}
+#dialogueStatus{
+  flex:1; display:flex; align-items:center; justify-content:center;
+  color:var(--mut); font:14px/1.6 'Segoe UI',Arial,sans-serif; text-align:center;
+  padding:30px; white-space:pre-wrap;
+}
+#dialogueFrame{flex:1; min-height:0; width:100%; border:0; background:#fff; display:none}
+
+/* ---------- Modals ---------- */
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(10,14,7,.7); display:none; z-index:100;
+  align-items:center; justify-content:center; padding:16px;
+}
+.modal-overlay.open{display:flex}
+.modal-box{
+  background:var(--panel); border:1px solid var(--border); border-radius:12px;
+  padding:20px; width:min(500px,94vw); max-height:88vh; overflow-y:auto;
+  box-shadow:0 12px 40px rgba(0,0,0,.6);
+}
+.modal-box.wide{width:min(800px,94vw)}
+.modal-box h3{margin:0 0 4px; color:var(--acc); font-size:17px}
+.modal-box .modal-sub{color:var(--mut); font-size:12px; margin:0 0 16px}
+.modal-box label{display:block; color:var(--mut); font-size:12px; margin:12px 0 4px; letter-spacing:.04em}
+.modal-box select, .modal-box input{
+  font-size:15px; background:var(--panel2); color:var(--ink); border:1px solid var(--border);
+  border-radius:6px; padding:8px; font-family:inherit; width:100%;
+}
+.modal-box input.num{width:120px; text-align:center; font-size:18px}
+.modal-actions{display:flex; gap:8px; margin-top:16px}
+.modal-actions button{
+  flex:1; font-size:14px; padding:10px; border-radius:6px; border:none; cursor:pointer;
+  font-family:inherit; background:var(--acc); color:#1b1608; font-weight:bold;
+}
+.modal-actions button:hover{filter:brightness(1.1)}
+.modal-actions button.ghost{background:var(--panel2); color:var(--mut); border:1px solid var(--border); font-weight:normal}
+.modal-actions button.danger{background:var(--red); color:#fff}
+
+/* Card picker grid */
+.picker-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px}
+.picker-grid .pk{
+  display:block; width:100%; padding:6px; border-radius:6px; border:1px solid var(--border);
+  background:var(--panel2); cursor:pointer; text-align:center; font-family:inherit;
+  transition:border-color .15s;
+}
+.picker-grid .pk:hover{border-color:var(--acc)}
+.picker-grid .pk img{display:block; width:100%; aspect-ratio:1; object-fit:contain; border-radius:4px; margin-bottom:4px}
+.picker-grid .pk span{display:block; font-size:10px; color:var(--ink); line-height:1.2}
+.picker-grid .pk .pk-cat{font-size:9px; color:var(--mut)}
+@media(max-width:600px){.picker-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* Copy picker (multiple copies of same card) */
+.copies-row{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0}
+.copies-row .cp{
+  width:80px; cursor:pointer; border:2px solid transparent; border-radius:6px;
+  position:relative; padding:0; background:none;
+}
+.copies-row .cp img{width:100%; display:block; border-radius:4px}
+.copies-row .cp.sel{border-color:var(--acc)}
+.copies-row .cp.off{opacity:.35; cursor:not-allowed}
+.copies-row .cp .cp-badge{
+  position:absolute; top:2px; left:2px; background:rgba(20,26,16,.85); color:var(--mut);
+  font-size:10px; padding:1px 5px; border-radius:3px; font-family:Arial,sans-serif;
+}
+
+/* Remove action menu */
+.remove-actions button{
+  display:block; width:100%; margin:0 0 8px; text-align:left; font-size:14px;
+  padding:10px 14px; border-radius:6px; border:1px solid var(--border);
+  background:var(--panel2); color:var(--ink); cursor:pointer; font-family:inherit;
+}
+.remove-actions button:hover{background:var(--border)}
+.remove-actions button:disabled{opacity:.4; cursor:default}
+.remove-actions button .desc{display:block; color:var(--mut); font-size:11px; margin-top:2px}
+.remove-actions button.danger{color:var(--red); border-color:var(--red)}
+
+/* Tooltip */
+#tip{
+  position:fixed; z-index:200; background:var(--panel); border:1px solid var(--border);
+  border-radius:8px; padding:12px; max-width:500px; display:none; pointer-events:none;
+  box-shadow:0 4px 20px rgba(0,0,0,.6);
+}
+#tip img.card{display:block; width:360px; max-width:calc(100vw - 24px); height:auto; border-radius:5px; margin:0 0 8px; background:#0d1208}
+#tip .tip-num{color:var(--acc); font-size:12px; letter-spacing:.06em; margin-bottom:6px}
+#tip .tip-tr{margin:0 0 8px}
+#tip .tip-lg{display:inline-block; font-size:10px; letter-spacing:.12em; background:#33401f; color:var(--acc); border-radius:3px; padding:1px 6px; margin-bottom:3px}
+#tip p{margin:0; font-size:12.5px; line-height:1.45; color:#cfc9ae; font-family:'Segoe UI',Arial,sans-serif; white-space:normal}
+
+/* Toast */
+#toast{
+  position:fixed; right:16px; bottom:16px; background:#33401f; color:var(--acc);
+  font-size:13px; padding:8px 16px; border-radius:6px; opacity:0; transition:opacity .3s;
+  font-family:'Segoe UI',Arial,sans-serif; z-index:300; pointer-events:none;
+}
+#toast.show{opacity:1}
+
+/* Boot screen */
+#boot{
+  position:fixed; inset:0; z-index:400; background:rgba(10,14,7,.95);
+  display:flex; align-items:center; justify-content:center; padding:16px;
+}
+#boot.hidden{display:none}
+.boot-box{
+  background:var(--panel); border:1px solid var(--border); border-radius:12px;
+  padding:28px 32px; width:min(520px,94vw); max-height:92vh; overflow-y:auto; text-align:center;
+}
+.boot-box h2{color:var(--acc); letter-spacing:.08em; font-size:20px; margin:0 0 4px}
+.boot-box .boot-sub{color:var(--mut); font-size:13px; margin:0 0 20px}
+.boot-box .bigbtn{
+  display:block; width:100%; font-size:15px; padding:12px; margin:0 0 10px;
+  border-radius:8px; border:none; cursor:pointer; font-family:inherit;
+  background:var(--acc); color:#1b1608; font-weight:bold; text-align:center;
+}
+.boot-box .bigbtn:hover{filter:brightness(1.1)}
+.boot-box .bigbtn.ghost{background:var(--panel2); color:var(--ink); border:1px solid var(--border); font-weight:normal}
+.boot-box .langrow{display:flex; gap:20px; justify-content:center; margin:0 0 20px}
+.boot-box .langrow label{display:flex; align-items:center; gap:6px; font-size:14px; cursor:pointer; color:var(--ink)}
+.boot-box .langrow input{width:auto; accent-color:var(--acc)}
+.boot-list button{
+  display:block; width:100%; font-size:14px; padding:11px 14px; margin:0 0 8px;
+  border-radius:6px; border:1px solid var(--border); background:var(--panel2);
+  color:var(--ink); cursor:pointer; font-family:inherit; text-align:left;
+}
+.boot-list button:hover{background:var(--border); border-color:var(--acc)}
+.boot-back{margin:0 0 14px; background:none; border:none; color:var(--mut); cursor:pointer; font-size:13px; font-family:inherit}
+.boot-back:hover{color:var(--ink)}
+
+/* Loading */
+#loading{
+  position:fixed; inset:0; z-index:500; background:var(--bg); display:flex;
+  align-items:center; justify-content:center; flex-direction:column; gap:16px;
+}
+#loading.hidden{display:none}
+#loading .spin{
+  width:40px; height:40px; border:3px solid var(--border); border-top-color:var(--acc);
+  border-radius:50%; animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loading p{color:var(--mut); font-size:14px; font-family:'Segoe UI',Arial,sans-serif}
+
+/* Utility */
+.hidden{display:none!important}
+.text-mut{color:var(--mut)}
+.text-acc{color:var(--acc)}
+.mt8{margin-top:8px}
+.mt16{margin-top:16px}
+.text-center{text-align:center}
+
+/* Responsive */
+@media(max-width:700px){
+  #persoGrid{grid-template-columns:repeat(3, 100px); gap:10px}
+  .slotbox{width:80px!important; height:80px!important}
+  #charCard .slotbox, #hpDisplay .slotbox{width:90px!important; height:90px!important}
+  .grid-tabs{grid-template-columns:repeat(3, 90px); gap:10px}
+  .grid-tabs .slotbox{width:80px!important; height:80px!important}
+  header h1{font-size:15px}
+  .tabbtn{padding:8px 12px; font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<!-- Loading screen -->
+<div id="loading">
+  <div class="spin"></div>
+  <p>Chargement des données du jeu…</p>
+</div>
+
+<!-- Header -->
+<header>
+  <div>
+    <h1>THE 7TH CITADEL</h1>
+    <p class="subtitle">Assistant de jeu solo</p>
+  </div>
+  <div id="statusBadges"></div>
+</header>
+
+<!-- Tab bar -->
+<nav id="tabbar">
+  <button class="tabbtn active" data-tab="personnage" onclick="switchTab('personnage')">Personnage</button>
+  <button class="tabbtn" data-tab="besace" onclick="switchTab('besace')">Besace</button>
+  <button class="tabbtn" data-tab="quetes" onclick="switchTab('quetes')">Quêtes</button>
+  <button class="tabbtn" data-tab="grille" onclick="switchTab('grille')">Grille</button>
+  <button class="tabbtn" data-tab="regles" onclick="switchTab('regles')">Règles</button>
+  <button class="tabbtn" data-tab="dialogues" onclick="switchTab('dialogues')">Dialogues</button>
+</nav>
+
+<!-- Tab content -->
+<main id="content">
+
+  <!-- ========== TAB: PERSONNAGE ========== -->
+  <section id="tab-personnage" class="tabpane active">
+    <div id="persoGrid">
+      <!-- Row 1: slots 1, 2, 3 -->
+      <div class="perso-cell" id="charCard">
+        <span class="cellnum">1 · Personnage</span>
+        <div class="slotbox empty" id="charSlot" onclick="openCharPicker()">
+          <span class="placeholder">Choisir<br>un personnage</span>
+        </div>
+      </div>
+      <div class="perso-cell" id="hpDisplay">
+        <span class="cellnum">2 · Points de vie</span>
+        <div class="slotbox">
+          <span id="hpValue">—</span>
+          <span id="hpMax"></span>
+        </div>
+      </div>
+      <div class="perso-cell">
+        <span class="cellnum">3 · Ajuster PV</span>
+        <div id="hpButtons">
+          <button id="hpPlus" onclick="adjustHP(1)">+</button>
+          <button id="hpMinus" onclick="adjustHP(-1)">−</button>
+        </div>
+      </div>
+
+      <!-- Row 2: slots 4, 5, 6 -->
+      <div class="perso-cell">
+        <span class="cellnum">4 · Paquet Action</span>
+        <div class="slotbox empty" id="deckSlot" onclick="openDeckManager()">
+          <span class="placeholder">Vide</span>
+        </div>
+      </div>
+      <div class="perso-cell">
+        <span class="cellnum">5 · Défausse</span>
+        <div class="slotbox empty" id="discardSlot" onclick="showDiscard()">
+          <span class="placeholder">Vide</span>
+        </div>
+      </div>
+      <div class="perso-cell" id="restBtn">
+        <span class="cellnum">6 · Repos</span>
+        <div class="slotbox" onclick="doRest()">
+          <span class="rest-icon">😴</span>
+          <span class="rest-label">Se reposer</span>
+        </div>
+      </div>
+
+      <!-- Row 3: slots 7, 8, 9 -->
+      <div class="perso-cell">
+        <span class="cellnum">7 · Main</span>
+        <div class="slotbox empty" id="hand0" onclick="handSlotClick(0)">
+          <span class="placeholder">+</span>
+        </div>
+        <div class="hand-actions" id="handActions0"></div>
+      </div>
+      <div class="perso-cell">
+        <span class="cellnum">8 · Main</span>
+        <div class="slotbox empty" id="hand1" onclick="handSlotClick(1)">
+          <span class="placeholder">+</span>
+        </div>
+        <div class="hand-actions" id="handActions1"></div>
+      </div>
+      <div class="perso-cell" id="blockedSlot">
+        <span class="cellnum">9 · Bloquées</span>
+        <div class="slotbox">
+          <div id="blockedList"><span class="placeholder" style="font-size:10px">Aucune</span></div>
+        </div>
+      </div>
+
+      <!-- Row 4: slots 10, 11 -->
+      <div class="perso-cell">
+        <span class="cellnum">10 · Main</span>
+        <div class="slotbox empty" id="hand2" onclick="handSlotClick(2)">
+          <span class="placeholder">+</span>
+        </div>
+        <div class="hand-actions" id="handActions2"></div>
+      </div>
+      <div class="perso-cell">
+        <span class="cellnum">11 · Main</span>
+        <div class="slotbox empty" id="hand3" onclick="handSlotClick(3)">
+          <span class="placeholder">+</span>
+        </div>
+        <div class="hand-actions" id="handActions3"></div>
+      </div>
+      <div class="perso-cell"></div>
+    </div>
+
+    <div id="drawRow">
+      <button id="drawBtn" onclick="drawCard()" disabled>Piocher une carte</button>
+      <button class="ghost" onclick="openBoot()">Menu / Nouvelle partie</button>
+      <button class="ghost" onclick="exportSave()">Sauvegarder</button>
+    </div>
+  </section>
+
+  <!-- ========== TAB: BESACE ========== -->
+  <section id="tab-besace" class="tabpane">
+    <h2 class="text-acc" style="font-size:18px; margin:0 0 4px; text-align:center">Besace</h2>
+    <p class="text-mut" style="font-size:13px; text-align:center; margin:0 0 8px">
+      Les objets et cartes que votre personnage transporte.
+      <span id="besaceWeight"></span>
+    </p>
+    <div class="grid-tabs" id="besaceGrid"></div>
+    <p class="grid-counter" id="besaceCounter"></p>
+  </section>
+
+  <!-- ========== TAB: QUÊTES ========== -->
+  <section id="tab-quetes" class="tabpane">
+    <h2 class="text-acc" style="font-size:18px; margin:0 0 4px; text-align:center">Quêtes</h2>
+    <p class="text-mut" style="font-size:13px; text-align:center; margin:0 0 8px">
+      Les cartes de quête actives de votre personnage.
+    </p>
+    <div class="grid-tabs" id="quetesGrid"></div>
+    <p class="grid-counter" id="quetesCounter"></p>
+  </section>
+
+  <!-- ========== TAB: GRILLE ========== -->
+  <section id="tab-grille" class="tabpane">
+    <div id="gridWrap">
+      <div id="gridToolbar">
+        <button onclick="gridZoom(1.25)">+</button>
+        <button onclick="gridZoom(0.8)">−</button>
+        <button onclick="gridReset()">Ajuster</button>
+        <button onclick="openGridPlaceModal()">Poser une carte</button>
+        <button onclick="clearGrid()" style="color:var(--red)">Vider</button>
+      </div>
+      <div id="worldGrid"></div>
+      <div id="gridCount"></div>
+    </div>
+  </section>
+
+  <!-- ========== TAB: RÈGLES ========== -->
+  <section id="tab-regles" class="tabpane">
+    <div id="rulesPanel"></div>
+  </section>
+
+  <!-- ========== TAB: DIALOGUES ========== -->
+  <section id="tab-dialogues" class="tabpane">
+    <div id="dialoguePane">
+      <div id="dialogueToolbar">
+        <h3>Livre des dialogues</h3>
+        <span class="text-mut" style="font-size:12px">Version originale — 88 pages</span>
+        <span class="spacer"></span>
+        <button class="primary" id="dialogueLoadBtn" onclick="loadDialogues()">Charger le livre</button>
+        <a id="dialogueOpen" class="hidden" target="_blank" rel="noopener">Nouvel onglet</a>
+        <a id="dialogueDownload" class="hidden" download="Livre des dialogues.pdf">Télécharger PDF</a>
+      </div>
+      <div id="dialogueStatus">Cliquez sur « Charger le livre » pour afficher le document.</div>
+      <iframe id="dialogueFrame" title="Livre des dialogues"></iframe>
+    </div>
+  </section>
+
+</main>
+
+<!-- Tooltip -->
+<div id="tip"></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ========== MODALS ========== -->
+
+<!-- Character picker -->
+<div class="modal-overlay" id="charPickerModal" onclick="if(event.target===this)closeModal('charPickerModal')">
+  <div class="modal-box">
+    <h3>Choisir un personnage</h3>
+    <p class="modal-sub">Sélectionnez votre personnage et sa variante.</p>
+    <div class="picker-grid" id="charPickerGrid"></div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeModal('charPickerModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Action card picker (for hand slots and deck) -->
+<div class="modal-overlay" id="actionPickerModal" onclick="if(event.target===this)closeModal('actionPickerModal')">
+  <div class="modal-box wide">
+    <h3 id="actionPickerTitle">Choisir une carte Action</h3>
+    <p class="modal-sub" id="actionPickerSub"></p>
+    <label>Catégorie</label>
+    <select id="actionPickerCat" onchange="renderActionPicker()"></select>
+    <div class="picker-grid" id="actionPickerGrid"></div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeModal('actionPickerModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Adventure card picker (for besace, quêtes, grille) -->
+<div class="modal-overlay" id="advPickerModal" onclick="if(event.target===this)closeModal('advPickerModal')">
+  <div class="modal-box">
+    <h3 id="advPickerTitle">Choisir une carte Aventure</h3>
+    <p class="modal-sub" id="advPickerSub"></p>
+    <label>Numéro de la carte (000–600)</label>
+    <input class="num" id="advPickerNum" maxlength="3" inputmode="numeric" placeholder="ex : 199" oninput="advPickerPreview()">
+    <div id="advPickerPreview" class="mt8 text-center"></div>
+    <div id="advPickerCopies"></div>
+    <div class="modal-actions">
+      <button onclick="advPickerConfirm()">Ajouter</button>
+      <button class="ghost" onclick="closeModal('advPickerModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Zone card picker -->
+<div class="modal-overlay" id="zonePickerModal" onclick="if(event.target===this)closeModal('zonePickerModal')">
+  <div class="modal-box">
+    <h3>Choisir une carte Exploration</h3>
+    <p class="modal-sub">Sélectionnez une zone et une carte.</p>
+    <label>Zone</label>
+    <select id="zonePickerZone" onchange="zonePickerFill()"></select>
+    <label>Carte de la zone</label>
+    <div style="display:flex;gap:8px">
+      <select id="zonePickerCard" onchange="zonePickerPreview()" style="flex:1"></select>
+      <button onclick="zonePickerRandom()" style="white-space:nowrap; width:auto">Aléatoire</button>
+    </div>
+    <div id="zonePickerPreview" class="mt8 text-center"></div>
+    <div class="modal-actions">
+      <button onclick="zonePickerConfirm()">Ajouter</button>
+      <button class="ghost" onclick="closeModal('zonePickerModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Remove card menu -->
+<div class="modal-overlay" id="removeModal" onclick="if(event.target===this)closeModal('removeModal')">
+  <div class="modal-box">
+    <h3 id="removeTitle">Retirer la carte</h3>
+    <p class="modal-sub" id="removeSub"></p>
+    <div class="remove-actions" id="removeActions"></div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeModal('removeModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Deck manager -->
+<div class="modal-overlay" id="deckModal" onclick="if(event.target===this)closeModal('deckModal')">
+  <div class="modal-box wide">
+    <h3>Paquet Action</h3>
+    <p class="modal-sub" id="deckModalSub"></p>
+    <div id="deckModalContent"></div>
+    <div class="modal-actions">
+      <button onclick="openActionPickerForDeck()">Ajouter des cartes</button>
+      <button class="ghost" onclick="closeModal('deckModal')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Discard viewer -->
+<div class="modal-overlay" id="discardModal" onclick="if(event.target===this)closeModal('discardModal')">
+  <div class="modal-box wide">
+    <h3>Défausse</h3>
+    <p class="modal-sub" id="discardModalSub"></p>
+    <div class="picker-grid" id="discardGrid"></div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeModal('discardModal')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Generic card detail modal -->
+<div class="modal-overlay" id="cardDetailModal" onclick="if(event.target===this)closeModal('cardDetailModal')">
+  <div class="modal-box">
+    <h3 id="cardDetailTitle"></h3>
+    <div id="cardDetailBody" class="text-center"></div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeModal('cardDetailModal')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Boot screen -->
+<div id="boot" class="hidden">
+  <div class="boot-box" id="bootBox"></div>
+</div>
+
+<!-- ========== DATA SCRIPTS ========== -->
+<script src="grille-data/grille-data-000.js"></script>
+<script src="grille-data/grille-data-001.js"></script>
+<script src="grille-data/grille-data-002.js"></script>
+<script src="grille-data/grille-data-003.js"></script>
+<script src="grille-data/grille-data-004.js"></script>
+<script src="grille-data/grille-data-005.js"></script>
+<script src="grille-data/grille-data-006.js"></script>
+<script src="grille-data/grille-data-007.js"></script>
+<script src="grille-data/grille-data-008.js"></script>
+<script src="grille-data/grille-data-009.js"></script>
+<script src="grille-data/grille-data-010.js"></script>
+<script src="grille-data/grille-data-011.js"></script>
+<script src="grille-data/grille-data-012.js"></script>
+<script src="grille-data/grille-data-013.js"></script>
+<script src="grille-data/grille-data-014.js"></script>
+<script src="grille-data/grille-data-015.js"></script>
+<script src="grille-data/grille-data-016.js"></script>
+<script src="grille-data/grille-data-017.js"></script>
+<script src="grille-data/grille-data-018.js"></script>
+<script src="grille-data/grille-data-019.js"></script>
+<script src="grille-data/grille-data-020.js"></script>
+<script src="grille-data/grille-data-021.js"></script>
+<script src="grille-data/grille-data-022.js"></script>
+<script src="grille-data/grille-data-023.js"></script>
+<script src="grille-data/grille-data-024.js"></script>
+<script src="grille-data/grille-data-025.js"></script>
+<script src="grille-data/grille-data-026.js"></script>
+<script src="grille-data/grille-data-027.js"></script>
+<script src="grille-data/grille-data-028.js"></script>
+<script src="grille-data/grille-data-029.js"></script>
+<script src="grille-data/grille-data-030.js"></script>
+<script src="grille-data/grille-data-031.js"></script>
+<script src="grille-data/grille-data-032.js"></script>
+<script src="grille-data/grille-data-033.js"></script>
+<script src="grille-data/grille-data-034.js"></script>
+<script src="grille-data/grille-data-035.js"></script>
+<script src="grille-data/grille-data-036.js"></script>
+<script src="grille-data/grille-data-037.js"></script>
+<script src="grille-data/grille-data-038.js"></script>
+<script src="grille-data/grille-data-039.js"></script>
+<script src="grille-data/grille-data-040.js"></script>
+<script src="grille-data/grille-data-041.js"></script>
+<script src="grille-data/grille-data-042.js"></script>
+<script src="grille-data/grille-data-043.js"></script>
+<script src="grille-data/grille-data-044.js"></script>
+<script src="grille-data/grille-data-045.js"></script>
+<script src="grille-data/grille-data-046.js"></script>
+<script src="grille-data/grille-data-047.js"></script>
+<script src="grille-data/grille-data-048.js"></script>
+<script src="grille-data/grille-data-049.js"></script>
+<script src="grille-data/grille-data-050.js"></script>
+<script src="grille-data/grille-data-051.js"></script>
+<script src="grille-data/grille-data-052.js"></script>
+<script src="grille-data/grille-data-053.js"></script>
+<script src="grille-data/grille-data-054.js"></script>
+<script src="grille-data/grille-data-055.js"></script>
+<script src="grille-data/grille-data-056.js"></script>
+<script src="grille-data/grille-data-057.js"></script>
+<script src="grille-data/grille-data-058.js"></script>
+<script src="grille-data/grille-data-059.js"></script>
+<script src="grille-data/grille-data-060.js"></script>
+<script src="grille-data/grille-data-061.js"></script>
+<script src="grille-data/grille-data-062.js"></script>
+<script src="grille-data/grille-data-063.js"></script>
+<script src="grille-data/grille-data-064.js"></script>
+<script src="grille-data/grille-data-065.js"></script>
+<script src="grille-data/grille-data-066.js"></script>
+<script src="grille-data/grille-data-067.js"></script>
+<script src="grille-data/variants-data/variants-data-000.js"></script>
+<script src="grille-data/variants-data/variants-data-001.js"></script>
+<script src="grille-data/variants-data/variants-data-002.js"></script>
+<script src="grille-data/variants-data/variants-data-003.js"></script>
+<script src="grille-data/variants-data/variants-data-004.js"></script>
+<script src="grille-data/variants-data/variants-data-005.js"></script>
+<script src="grille-data/variants-data/variants-data-006.js"></script>
+<script src="grille-data/variants-data/variants-data-007.js"></script>
+<script src="grille-data/variants-data/variants-data-008.js"></script>
+<script src="grille-data/variants-data/variants-adv.js"></script>
+<script src="grille-data/rectos-50-108/rectos-50-108-000.js"></script>
+<script src="grille-data/rectos-50-108/rectos-50-108-001.js"></script>
+<script src="grille-data/rectos-50-108/rectos-50-108-002.js"></script>
+<script src="grille-data/rectos-50-108/rectos-50-108-003.js"></script>
+<script src="grille-data/rectos-50-108/rectos-50-108-004.js"></script>
+<script src="grille-data/rectos-50-108/rectos-50-108-005.js"></script>
+<script src="grille-data/rectos-50-108/rectos-50-108-006.js"></script>
+<script src="grille-data/rectos-50-108/rectos-50-108-007.js"></script>
+<script src="grille-data/rectos-50-108/rectos-50-108-008.js"></script>
+<script src="grille-data/rectos-50-108/rectos-50-108-009.js"></script>
+<script src="grille-data/rectos-50-108/rectos-50-108-010.js"></script>
+<script src="grille-data/rectos-50-108/rectos-50-108-011.js"></script>
+<script src="grille-data/rectos-50-108/adv.js"></script>
+<script src="grille-data/rectos-450-600/rectos-450-600-000.js"></script>
+<script src="grille-data/rectos-450-600/rectos-450-600-001.js"></script>
+<script src="grille-data/rectos-450-600/rectos-450-600-002.js"></script>
+<script src="grille-data/rectos-450-600/rectos-450-600-003.js"></script>
+<script src="grille-data/rectos-450-600/rectos-450-600-004.js"></script>
+<script src="grille-data/rectos-450-600/rectos-450-600-005.js"></script>
+<script src="grille-data/rectos-450-600/rectos-450-600-006.js"></script>
+<script src="grille-data/rectos-450-600/rectos-450-600-007.js"></script>
+<script src="grille-data/rectos-450-600/rectos-450-600-008.js"></script>
+<script src="grille-data/rectos-450-600/adv.js"></script>
+<script src="grille-data/backs-251-299/backs-251-299-000.js"></script>
+<script src="grille-data/backs-251-299/backs-251-299-001.js"></script>
+<script src="grille-data/backs-251-299/backs-251-299-002.js"></script>
+<script src="grille-data/backs-251-299/adv.js"></script>
+<script src="grille-data/actions/actions-data-000.js"></script>
+<script src="grille-data/actions/actions-data-001.js"></script>
+<script src="grille-data/actions/actions-data-002.js"></script>
+<script src="grille-data/actions/actions-data-003.js"></script>
+<script src="grille-data/actions/actions-data-004.js"></script>
+<script src="grille-data/actions/actions-data-005.js"></script>
+<script src="grille-data/actions/actions-data-006.js"></script>
+<script src="grille-data/actions/actions-data-007.js"></script>
+<script src="grille-data/actions/actions-data-008.js"></script>
+<script src="grille-data/actions/actions-data-009.js"></script>
+<script src="grille-data/actions/actions-data-010.js"></script>
+<script src="grille-data/actions/actions-data-011.js"></script>
+<script src="grille-data/actions/actions-data-012.js"></script>
+<script src="grille-data/actions/actions-data-013.js"></script>
+<script src="grille-data/skills-data.js"></script>
+<script src="grille-data/characters-data.js"></script>
+<script src="campagne/campagne-data.js"></script>
+<script src="solo-engine.js"></script>
+
+<!-- ========== APPLICATION ========== -->
+<script>
+'use strict';
+
+// ---------------------------------------------------------------- helpers
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function trTxt(t){ return t ? esc(String(t).replace(/\s*\n+\s*/g, ' ')) : '—'; }
+function showToast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 1500);
+}
+function openModal(id){ $(id).classList.add('open'); }
+function closeModal(id){ $(id).classList.remove('open'); }
+
+// ---------------------------------------------------------------- state
+const SKEY = 'citadel-v2';
+let S = {};
+
+function loadState(){
+  try { S = JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e){ S = {}; }
+  S.lang = S.lang || 'fr';
+  S.grid = S.grid || {};
+  S.banned = S.banned || {};
+  S.disc = S.disc || {};
+  S.besace = S.besace || [];       // array of 12 slots (null or card cell)
+  S.quetes = S.quetes || [];       // array of 12 slots (null or card cell)
+  S.hand = S.hand || [null, null, null, null];
+  S.character = S.character || null; // {id, name, variant, img, color, maxHand, maxWeight}
+  S.hp = (typeof S.hp === 'number') ? S.hp : 0;
+  S.hpMax = (typeof S.hpMax === 'number') ? S.hpMax : 0;
+  S.deck = S.deck || [];           // array of skill ids
+  S.discard = S.discard || [];     // array of skill ids
+  S.blocked = S.blocked || [];     // array of skill ids
+  S.camp = S.camp || null;
+  S.scen = S.scen || null;
+  S.cs = S.cs || 60;
+  S.tx = (typeof S.tx === 'number') ? S.tx : null;
+  S.ty = (typeof S.ty === 'number') ? S.ty : null;
+  while (S.besace.length < 12) S.besace.push(null);
+  while (S.quetes.length < 12) S.quetes.push(null);
+  while (S.hand.length < 4) S.hand.push(null);
+}
+function saveState(silent){
+  try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch(e){}
+  if (!silent) showToast('Sauvegardé');
+}
+
+// ---------------------------------------------------------------- data access
+function skillList(){ return (typeof SKILLS !== 'undefined') ? SKILLS : []; }
+function skillCats(){ return (typeof SKILL_CATS !== 'undefined') ? SKILL_CATS : []; }
+function skillById(id){ return skillList().find(function(s){ return s.id === id; }); }
+function skillName(sk){
+  if (!sk) return 'Action';
+  return sk.name[S.lang] || sk.name.en || sk.name.fr || ((sk.catLabel || 'Action') + ' · ' + (sk.ref || sk.id));
+}
+function skillImage(sk, face){
+  if (!sk) return '';
+  const id = face === 'b' ? sk.b : sk.f;
+  return (id && IMG[id]) ? IMG[id] : '';
+}
+function skillBackImg(){
+  return (typeof SKILL_BACK !== 'undefined' && SKILL_BACK) ? SKILL_BACK : (IMG['action_back'] || '');
+}
+function charList(){ return (typeof CHARACTERS !== 'undefined') ? CHARACTERS : []; }
+function charById(id){ return charList().find(function(c){ return c.id === id; }); }
+function charImage(c){
+  return (c && c.img && IMG[c.img]) ? IMG[c.img] : '';
+}
+function hasCamp(){ return (typeof CAMPAIGNS !== 'undefined'); }
+
+// ---------------------------------------------------------------- card info (adventure/zone)
+function varOf(cell){
+  const c = ADV[cell.num];
+  if (!c || !c.vars || !c.vars.length) return 0;
+  const vi = (c.vc || [])[cell.cp || 0];
+  return (vi > 0 && c.vars[vi - 1]) ? vi : 0;
+}
+function nVars(num){
+  const c = ADV[num];
+  return (c && c.vars && c.vars.length) ? c.vars.length + 1 : 1;
+}
+function cardInfo(cell, forceFace){
+  if (!cell) return null;
+  const face = forceFace || cell.face || 'b';
+  if (cell.t === 'A'){
+    const c = ADV[cell.num];
+    if (!c) return null;
+    const nc = c.nc || 1;
+    const vi = varOf(cell);
+    const src = vi ? c.vars[vi - 1] : c;
+    const vTag = (nVars(cell.num) > 1) ? ' — var. ' + String.fromCharCode(65 + vi) : '';
+    const ex = (nc > 1) ? ' — ex. ' + ((cell.cp || 0) + 1) + '/' + nc : '';
+    if (face === 'f'){
+      const img = vi ? src.f : c.f;
+      if (img) return {img:img, fr:src.frf, it:src.itf, label:'Aventure ' + cell.num + vTag + ex + ' — recto'};
+    }
+    return {img:(vi ? src.b : c.b), fr:src.frb, it:src.itb, label:'Aventure ' + cell.num + vTag + ex + ' — verso'};
+  }
+  const z = ZONES[cell.zn];
+  if (!z) return null;
+  if (face === 'f'){
+    const cd = z.cards[cell.ci];
+    if (!cd) return null;
+    if (cd.f) return {img:cd.f, fr:cd.fr, it:cd.it, label:'Zone ' + cell.zn + (cd.num ? ' (' + cd.num + ')' : '') + ' — recto'};
+  }
+  return {img:z.back, fr:'', it:'', label:'Zone ' + cell.zn + ' — verso'};
+}
+function typeKey(cell){ return cell.t === 'A' ? 'A' + cell.num : 'Z' + cell.zn + '-' + cell.ci; }
+function copyKey(cell){ return cell.t === 'A' ? 'A' + cell.num + '#' + (cell.cp || 0) : 'Z' + cell.zn + '-' + cell.ci; }
+
+// ---------------------------------------------------------------- tabs
+let currentTab = 'personnage';
+function switchTab(tab){
+  currentTab = tab;
+  document.querySelectorAll('.tabbtn').forEach(function(b){
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  document.querySelectorAll('.tabpane').forEach(function(p){
+    p.classList.toggle('active', p.id === 'tab-' + tab);
+  });
+  if (tab === 'personnage') renderPersonnage();
+  else if (tab === 'besace') renderBesace();
+  else if (tab === 'quetes') renderQuetes();
+  else if (tab === 'grille') { renderGrid(); requestAnimationFrame(applyGridView); }
+  else if (tab === 'regles') renderRules();
+  else if (tab === 'dialogues') { /* lazy loaded */ }
+  renderStatusBadges();
+}
+
+// ---------------------------------------------------------------- status badges
+function renderStatusBadges(){
+  const el = $('statusBadges');
+  let h = '';
+  if (S.character){
+    h += '<span class="badge char">' + esc(S.character.name) + (S.character.variant > 1 ? ' (v' + S.character.variant + ')' : '') + '</span>';
+    h += '<span class="badge hp">❤ ' + S.hp + ' / ' + S.hpMax + '</span>';
+  }
+  if (S.camp && hasCamp() && CAMPAIGNS[S.camp]){
+    const c = CAMPAIGNS[S.camp];
+    h += '<span class="badge">' + esc(c.name[S.lang] || c.name.en) + '</span>';
+  }
+  el.innerHTML = h;
+}
+
+// ================================================================ PERSONNAGE TAB
+
+function renderPersonnage(){
+  renderStatusBadges();
+  renderCharSlot();
+  renderHP();
+  renderDeckSlot();
+  renderDiscardSlot();
+  renderHand();
+  renderBlocked();
+  updateDrawBtn();
+}
+
+function renderCharSlot(){
+  const slot = $('charSlot');
+  if (S.character){
+    const img = charImage(S.character);
+    slot.className = 'slotbox filled';
+    slot.innerHTML = img
+      ? '<img src="' + img + '" alt="">'
+      : '<div class="cardname"><span class="cardnum">' + esc(S.character.code || '') + '</span>' + esc(S.character.name) + '</div>';
+  } else {
+    slot.className = 'slotbox empty';
+    slot.innerHTML = '<span class="placeholder">Choisir<br>un personnage</span>';
+  }
+}
+
+function renderHP(){
+  $('hpValue').textContent = S.character ? S.hp : '—';
+  $('hpMax').textContent = S.character ? '/ ' + S.hpMax : '';
+}
+
+function renderDeckSlot(){
+  const slot = $('deckSlot');
+  const n = S.deck.length;
+  if (n > 0){
+    const back = skillBackImg();
+    slot.className = 'slotbox filled';
+    slot.innerHTML = (back ? '<img src="' + back + '" alt="" style="opacity:.8">' : '<span class="placeholder">Paquet</span>')
+      + '<span class="countbadge">' + n + '</span>';
+  } else {
+    slot.className = 'slotbox empty';
+    slot.innerHTML = '<span class="placeholder">Vide<br>(clic pour<br>ajouter)</span>';
+  }
+}
+
+function renderDiscardSlot(){
+  const slot = $('discardSlot');
+  const n = S.discard.length;
+  if (n > 0){
+    const topId = S.discard[S.discard.length - 1];
+    const sk = skillById(topId);
+    const img = skillImage(sk, 'f');
+    slot.className = 'slotbox filled';
+    slot.innerHTML = (img ? '<img src="' + img + '" alt="">' : '<span class="placeholder">' + esc(skillName(sk)) + '</span>')
+      + '<span class="countbadge">' + n + '</span>';
+  } else {
+    slot.className = 'slotbox empty';
+    slot.innerHTML = '<span class="placeholder">Vide</span>';
+  }
+}
+
+function renderHand(){
+  for (let i = 0; i < 4; i++){
+    const slot = $('hand' + i);
+    const actions = $('handActions' + i);
+    const cardId = S.hand[i];
+    if (cardId){
+      const sk = skillById(cardId);
+      const img = skillImage(sk, 'f');
+      slot.className = 'slotbox filled';
+      slot.innerHTML = img
+        ? '<img src="' + img + '" alt="">'
+        : '<div class="cardname">' + esc(skillName(sk)) + '</div>';
+      actions.innerHTML =
+        '<button class="play-btn" onclick="event.stopPropagation();playFromHand(' + i + ')">Jouer</button>' +
+        '<button class="block-btn" onclick="event.stopPropagation();blockFromHand(' + i + ')">Bloquer</button>';
+    } else {
+      slot.className = 'slotbox empty';
+      slot.innerHTML = '<span class="placeholder">+</span>';
+      actions.innerHTML = '';
+    }
+  }
+}
+
+function renderBlocked(){
+  const el = $('blockedList');
+  if (S.blocked.length === 0){
+    el.innerHTML = '<span class="placeholder" style="font-size:10px">Aucune</span>';
+    return;
+  }
+  el.innerHTML = S.blocked.map(function(id){
+    const sk = skillById(id);
+    return '<div class="mini-card" title="' + esc(skillName(sk)) + '">' + esc((skillName(sk) || '?').slice(0, 12)) + '</div>';
+  }).join('') + '<div style="width:100%;text-align:center;font-size:11px;color:var(--orange);margin-top:2px">' + S.blocked.length + ' carte' + (S.blocked.length > 1 ? 's' : '') + '</div>';
+}
+
+function updateDrawBtn(){
+  const btn = $('drawBtn');
+  const handCount = S.hand.filter(Boolean).length;
+  btn.disabled = S.deck.length === 0 || handCount >= 4 || !S.character;
+  btn.textContent = 'Piocher (' + S.deck.length + ' dans le paquet)';
+}
+
+// ---------------------------------------------------------------- personnage actions
+
+function openCharPicker(){
+  const grid = $('charPickerGrid');
+  const chars = charList();
+  if (!chars.length){
+    grid.innerHTML = '<p class="text-mut" style="grid-column:1/-1">Aucun personnage chargé.</p>';
+  } else {
+    grid.innerHTML = chars.map(function(c){
+      const img = charImage(c);
+      return '<button class="pk" onclick="pickCharacter(\'' + c.id + '\')">'
+        + (img ? '<img src="' + img + '" alt="">' : '')
+        + '<span>' + esc(c.name) + (c.variant > 1 ? ' (v' + c.variant + ')' : '') + '</span>'
+        + '<span class="pk-cat">' + esc(c.code || '') + '</span>'
+        + '</button>';
+    }).join('');
+  }
+  openModal('charPickerModal');
+}
+
+function pickCharacter(id){
+  const c = charById(id);
+  if (!c) return;
+  S.character = {id:c.id, name:c.name, variant:c.variant, img:c.img, color:c.color, code:c.code,
+    maxHand:c.maxHand, maxWeight:c.maxWeight};
+  // HP: use scenario-defined value or default
+  S.hpMax = 10; // default, will be adjusted per scenario
+  S.hp = S.hpMax;
+  saveState(true);
+  closeModal('charPickerModal');
+  renderPersonnage();
+  showToast(c.name + ' sélectionné');
+}
+
+function adjustHP(delta){
+  if (!S.character) return;
+  S.hp = Math.max(0, Math.min(S.hpMax, S.hp + delta));
+  saveState(true);
+  renderHP();
+  renderStatusBadges();
+}
+
+function handSlotClick(i){
+  if (S.hand[i]){
+    // Show card detail with options
+    showHandCardDetail(i);
+  } else {
+    openActionPickerForHand(i);
+  }
+}
+
+function showHandCardDetail(i){
+  const sk = skillById(S.hand[i]);
+  if (!sk) return;
+  const img = skillImage(sk, 'f');
+  $('cardDetailTitle').textContent = skillName(sk);
+  $('cardDetailBody').innerHTML =
+    (img ? '<img src="' + img + '" style="max-width:280px;border-radius:8px;margin-bottom:12px">' : '')
+    + '<div class="modal-actions" style="flex-direction:column">'
+    + '<button onclick="playFromHand(' + i + ');closeModal(\'cardDetailModal\')">Jouer cette carte (défausser)</button>'
+    + '<button onclick="blockFromHand(' + i + ');closeModal(\'cardDetailModal\')" style="background:var(--orange)">Bloquer sous le personnage</button>'
+    + '<button class="ghost" onclick="returnHandToDeck(' + i + ');closeModal(\'cardDetailModal\')">Remettre dans le paquet</button>'
+    + '</div>';
+  openModal('cardDetailModal');
+}
+
+function playFromHand(i){
+  const id = S.hand[i];
+  if (!id) return;
+  S.hand[i] = null;
+  S.discard.push(id);
+  saveState(true);
+  renderPersonnage();
+  showToast('Carte jouée → défausse');
+}
+
+function blockFromHand(i){
+  const id = S.hand[i];
+  if (!id) return;
+  S.hand[i] = null;
+  S.blocked.push(id);
+  saveState(true);
+  renderPersonnage();
+  showToast('Carte bloquée');
+}
+
+function returnHandToDeck(i){
+  const id = S.hand[i];
+  if (!id) return;
+  S.hand[i] = null;
+  S.deck.push(id);
+  saveState(true);
+  renderPersonnage();
+  showToast('Carte remise dans le paquet');
+}
+
+function drawCard(){
+  if (S.deck.length === 0) return;
+  const emptyIdx = S.hand.findIndex(function(c){ return !c; });
+  if (emptyIdx < 0) return;
+  const id = S.deck.shift();
+  S.hand[emptyIdx] = id;
+  saveState(true);
+  renderPersonnage();
+}
+
+function doRest(){
+  if (!S.character){ showToast('Choisissez d\'abord un personnage'); return; }
+  if (!confirm('Se reposer : mélangez la défausse dans le paquet et piochez jusqu\'à 4 cartes. Continuer ?')) return;
+  // Shuffle discard into deck
+  const combined = S.deck.concat(S.discard);
+  for (let i = combined.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = combined[i]; combined[i] = combined[j]; combined[j] = tmp;
+  }
+  S.deck = combined;
+  S.discard = [];
+  // Draw back up to 4
+  for (let i = 0; i < 4; i++){
+    if (!S.hand[i] && S.deck.length > 0){
+      S.hand[i] = S.deck.shift();
+    }
+  }
+  saveState(true);
+  renderPersonnage();
+  showToast('Repos effectué');
+}
+
+// ---------------------------------------------------------------- action picker
+
+let actionPickerTarget = null; // {type:'hand'|'deck', index?}
+
+function openActionPickerForHand(i){
+  actionPickerTarget = {type:'hand', index:i};
+  $('actionPickerTitle').textContent = 'Main — emplacement ' + (i + 1);
+  $('actionPickerSub').textContent = 'Choisissez une carte Action à placer en main.';
+  renderActionPickerCats();
+  openModal('actionPickerModal');
+}
+
+function openActionPickerForDeck(){
+  actionPickerTarget = {type:'deck'};
+  $('actionPickerTitle').textContent = 'Ajouter au paquet Action';
+  $('actionPickerSub').textContent = 'Cliquez sur les cartes pour les ajouter au paquet.';
+  renderActionPickerCats();
+  openModal('actionPickerModal');
+}
+
+function renderActionPickerCats(){
+  const sel = $('actionPickerCat');
+  const cats = skillCats();
+  sel.innerHTML = '<option value="">Toutes les catégories</option>'
+    + cats.map(function(c){ return '<option value="' + esc(c.id) + '">' + esc(c.label) + '</option>'; }).join('');
+  sel.value = '';
+  renderActionPicker();
+}
+
+function renderActionPicker(){
+  const cat = $('actionPickerCat').value;
+  const grid = $('actionPickerGrid');
+  let list = skillList().filter(function(s){
+    if (S.banned['S' + s.id] || S.disc['S' + s.id]) return false;
+    if (cat && s.cat !== cat) return false;
+    return true;
+  });
+  if (!list.length){
+    grid.innerHTML = '<p class="text-mut" style="grid-column:1/-1">Aucune carte disponible.</p>';
+    return;
+  }
+  grid.innerHTML = list.map(function(s){
+    const img = skillImage(s, 'f');
+    const inDeck = S.deck.indexOf(s.id) >= 0;
+    const inHand = S.hand.indexOf(s.id) >= 0;
+    const dim = (actionPickerTarget && actionPickerTarget.type === 'deck' && (inDeck || inHand)) ? ' style="opacity:.4"' : '';
+    return '<button class="pk"' + dim + ' onclick="pickActionCard(\'' + s.id + '\')">'
+      + (img ? '<img src="' + img + '" alt="">' : '')
+      + '<span>' + esc(skillName(s)) + '</span>'
+      + '<span class="pk-cat">' + esc(s.catLabel || '') + '</span>'
+      + '</button>';
+  }).join('');
+}
+
+function pickActionCard(id){
+  if (!actionPickerTarget) return;
+  if (actionPickerTarget.type === 'hand'){
+    S.hand[actionPickerTarget.index] = id;
+    // Remove from deck if present
+    const di = S.deck.indexOf(id);
+    if (di >= 0) S.deck.splice(di, 1);
+    closeModal('actionPickerModal');
+    saveState(true);
+    renderPersonnage();
+  } else if (actionPickerTarget.type === 'deck'){
+    if (S.deck.indexOf(id) < 0 && S.hand.indexOf(id) < 0){
+      S.deck.push(id);
+      saveState(true);
+      renderActionPicker();
+      renderDeckManager();
+      renderPersonnage();
+      showToast('Ajoutée au paquet (' + S.deck.length + ')');
+    }
+  }
+}
+
+// ---------------------------------------------------------------- deck manager
+
+function openDeckManager(){
+  renderDeckManager();
+  openModal('deckModal');
+}
+
+function renderDeckManager(){
+  $('deckModalSub').textContent = S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + ' dans le paquet';
+  const content = $('deckModalContent');
+  if (!S.deck.length){
+    content.innerHTML = '<p class="text-mut">Le paquet est vide. Cliquez sur « Ajouter des cartes » pour le constituer.</p>';
+    return;
+  }
+  // Group by category
+  const byCat = {};
+  S.deck.forEach(function(id){
+    const sk = skillById(id);
+    const cat = sk ? (sk.catLabel || 'Autre') : 'Inconnu';
+    if (!byCat[cat]) byCat[cat] = [];
+    byCat[cat].push(id);
+  });
+  let h = '';
+  Object.keys(byCat).forEach(function(cat){
+    h += '<h4 style="color:var(--acc);font-size:13px;margin:12px 0 6px">' + esc(cat) + ' (' + byCat[cat].length + ')</h4>';
+    h += '<div style="display:flex;flex-wrap:wrap;gap:6px">';
+    byCat[cat].forEach(function(id){
+      const sk = skillById(id);
+      h += '<span style="display:inline-flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--border);border-radius:4px;padding:3px 8px;font-size:12px">'
+        + esc(skillName(sk))
+        + '<button onclick="removeFromDeck(\'' + id + '\')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;padding:0 0 0 4px" title="Retirer">×</button>'
+        + '</span>';
+    });
+    h += '</div>';
+  });
+  h += '<div class="mt16"><button class="ghost" onclick="shuffleDeck()" style="font-size:13px;padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:var(--panel2);color:var(--ink);cursor:pointer;font-family:inherit">Mélanger le paquet</button></div>';
+  content.innerHTML = h;
+}
+
+function removeFromDeck(id){
+  const i = S.deck.indexOf(id);
+  if (i >= 0){
+    S.deck.splice(i, 1);
+    saveState(true);
+    renderDeckManager();
+    renderPersonnage();
+  }
+}
+
+function shuffleDeck(){
+  for (let i = S.deck.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = S.deck[i]; S.deck[i] = S.deck[j]; S.deck[j] = tmp;
+  }
+  saveState(true);
+  showToast('Paquet mélangé');
+}
+
+// ---------------------------------------------------------------- discard viewer
+
+function showDiscard(){
+  $('discardModalSub').textContent = S.discard.length + ' carte' + (S.discard.length > 1 ? 's' : '') + ' dans la défausse';
+  const grid = $('discardGrid');
+  if (!S.discard.length){
+    grid.innerHTML = '<p class="text-mut" style="grid-column:1/-1">La défausse est vide.</p>';
+  } else {
+    grid.innerHTML = S.discard.map(function(id, idx){
+      const sk = skillById(id);
+      const img = skillImage(sk, 'f');
+      return '<button class="pk" onclick="restoreFromDiscard(' + idx + ')" title="Cliquer pour remettre dans le paquet">'
+        + (img ? '<img src="' + img + '" alt="">' : '')
+        + '<span>' + esc(skillName(sk)) + '</span>'
+        + '</button>';
+    }).join('');
+  }
+  openModal('discardModal');
+}
+
+function restoreFromDiscard(idx){
+  const id = S.discard[idx];
+  if (!id) return;
+  S.discard.splice(idx, 1);
+  S.deck.push(id);
+  saveState(true);
+  showDiscard();
+  renderPersonnage();
+  showToast('Carte remise dans le paquet');
+}
+
+// ================================================================ BESACE TAB
+
+function renderBesace(){
+  const grid = $('besaceGrid');
+  let h = '';
+  for (let i = 0; i < 12; i++){
+    const cell = S.besace[i];
+    if (cell){
+      const ci = cardInfo(cell, 'f');
+      const img = (ci && ci.img && IMG[ci.img]) ? IMG[ci.img] : '';
+      h += '<div class="cardslot"><div class="slotbox filled" onclick="besaceSlotClick(' + i + ')">'
+        + (img ? '<img src="' + img + '" alt="">' : '<div class="cardname">' + esc(ci ? ci.label : '?') + '</div>')
+        + '<button class="removebtn" onclick="event.stopPropagation();removeFromBesace(' + i + ')" title="Retirer">×</button>'
+        + '</div></div>';
+    } else {
+      h += '<div class="cardslot"><div class="slotbox empty" onclick="openBesacePicker(' + i + ')">'
+        + '<span class="placeholder">+</span></div></div>';
+    }
+  }
+  grid.innerHTML = h;
+  const count = S.besace.filter(Boolean).length;
+  $('besaceCounter').textContent = count + ' / 12 emplacements utilisés';
+  // Weight
+  const maxW = S.character && S.character.maxWeight ? S.character.maxWeight[0] : 10;
+  $('besaceWeight').textContent = '— Poids max : ' + maxW;
+}
+
+let besaceTarget = null;
+function openBesacePicker(i){
+  besaceTarget = i;
+  $('advPickerTitle').textContent = 'Besace — emplacement ' + (i + 1);
+  $('advPickerSub').textContent = 'Entrez le numéro d\'une carte Aventure.';
+  $('advPickerNum').value = '';
+  $('advPickerPreview').innerHTML = '';
+  $('advPickerCopies').innerHTML = '';
+  openModal('advPickerModal');
+}
+
+function besaceSlotClick(i){
+  const cell = S.besace[i];
+  if (!cell) return;
+  showCardDetail(cell);
+}
+
+function removeFromBesace(i){
+  S.besace[i] = null;
+  saveState(true);
+  renderBesace();
+}
+
+// ================================================================ QUÊTES TAB
+
+function renderQuetes(){
+  const grid = $('quetesGrid');
+  let h = '';
+  for (let i = 0; i < 12; i++){
+    const cell = S.quetes[i];
+    if (cell){
+      const ci = cardInfo(cell, 'f');
+      const img = (ci && ci.img && IMG[ci.img]) ? IMG[ci.img] : '';
+      h += '<div class="cardslot"><div class="slotbox filled" onclick="queteSlotClick(' + i + ')">'
+        + (img ? '<img src="' + img + '" alt="">' : '<div class="cardname">' + esc(ci ? ci.label : '?') + '</div>')
+        + '<button class="removebtn" onclick="event.stopPropagation();removeFromQuetes(' + i + ')" title="Retirer">×</button>'
+        + '</div></div>';
+    } else {
+      h += '<div class="cardslot"><div class="slotbox empty" onclick="openQuetePicker(' + i + ')">'
+        + '<span class="placeholder">+</span></div></div>';
+    }
+  }
+  grid.innerHTML = h;
+  const count = S.quetes.filter(Boolean).length;
+  $('quetesCounter').textContent = count + ' / 12 emplacements utilisés';
+}
+
+let queteTarget = null;
+function openQuetePicker(i){
+  queteTarget = i;
+  $('advPickerTitle').textContent = 'Quête — emplacement ' + (i + 1);
+  $('advPickerSub').textContent = 'Entrez le numéro d\'une carte Aventure.';
+  $('advPickerNum').value = '';
+  $('advPickerPreview').innerHTML = '';
+  $('advPickerCopies').innerHTML = '';
+  openModal('advPickerModal');
+}
+
+function queteSlotClick(i){
+  const cell = S.quetes[i];
+  if (!cell) return;
+  showCardDetail(cell);
+}
+
+function removeFromQuetes(i){
+  S.quetes[i] = null;
+  saveState(true);
+  renderQuetes();
+}
+
+// ================================================================ ADVENTURE CARD PICKER (shared)
+
+let advPickerCopy = 0;
+let advPickerTarget = null; // 'besace' | 'quete' | 'grid'
+
+function advPickerPreview(){
+  const raw = $('advPickerNum').value.replace(/\D/g, '');
+  const num = raw.padStart(3, '0');
+  const pv = $('advPickerPreview');
+  const copiesEl = $('advPickerCopies');
+  copiesEl.innerHTML = '';
+  const c = ADV[num];
+  if (!c){
+    pv.innerHTML = '<p class="text-mut" style="font-size:13px">Carte inexistante.</p>';
+    return;
+  }
+  if (S.banned['A' + num]){
+    pv.innerHTML = '<p style="color:var(--red);font-size:13px">Cette carte est bannie pour la campagne.</p>';
+    return;
+  }
+  const nc = c.nc || 1;
+  if (nc > 1){
+    // Copy picker
+    if (advPickerCopy >= nc || S.disc['A' + num + '#' + advPickerCopy]){
+      advPickerCopy = 0;
+      for (let k = 0; k < nc; k++){ if (!S.disc['A' + num + '#' + k]){ advPickerCopy = k; break; } }
+    }
+    let h = '<p class="text-mut" style="font-size:12px">' + nc + ' exemplaires — cliquez pour choisir :</p><div class="copies-row">';
+    const nV = nVars(num);
+    for (let k = 0; k < nc; k++){
+      const off = S.disc['A' + num + '#' + k];
+      const vi = (c.vc || [])[k] || 0;
+      const imgId = vi ? c.vars[vi - 1].b : c.b;
+      const img = IMG[imgId] || '';
+      const badge = (nV > 1 ? String.fromCharCode(65 + vi) + '·' : '') + (k + 1);
+      h += '<button type="button" class="cp' + (k === advPickerCopy ? ' sel' : '') + (off ? ' off' : '') + '"'
+        + (off ? '' : ' onclick="advPickerPickCopy(' + k + ')"')
+        + '><span class="cp-badge">' + badge + (off ? ' ✕' : '') + '</span>'
+        + (img ? '<img src="' + img + '" alt="">' : '')
+        + '</button>';
+    }
+    h += '</div>';
+    copiesEl.innerHTML = h;
+  }
+  // Preview the selected copy (back)
+  const vi = (c.vc || [])[advPickerCopy] || 0;
+  const imgId = vi ? c.vars[vi - 1].b : c.b;
+  const img = IMG[imgId] || '';
+  pv.innerHTML = img
+    ? '<img src="' + img + '" style="max-width:160px;border-radius:6px">'
+    : '<p class="text-mut" style="font-size:13px">Carte ' + num + '</p>';
+}
+
+function advPickerPickCopy(k){
+  advPickerCopy = k;
+  advPickerPreview();
+}
+
+function advPickerConfirm(){
+  const raw = $('advPickerNum').value.replace(/\D/g, '');
+  const num = raw.padStart(3, '0');
+  const c = ADV[num];
+  if (!c){ showToast('Carte inexistante'); return; }
+  if (S.banned['A' + num]){ showToast('Carte bannie'); return; }
+  const nc = c.nc || 1;
+  if (S.disc['A' + num + '#' + advPickerCopy]){ showToast('Exemplaire défaussé'); return; }
+  const cell = {t:'A', num:num, face:'f', cp:advPickerCopy};
+  if (nc === 1) delete cell.cp;
+  placeCardInTarget(cell);
+  closeModal('advPickerModal');
+  advPickerCopy = 0;
+}
+
+function placeCardInTarget(cell){
+  if (besaceTarget !== null){
+    S.besace[besaceTarget] = cell;
+    besaceTarget = null;
+    saveState(true);
+    renderBesace();
+    showToast('Carte ajoutée à la besace');
+  } else if (queteTarget !== null){
+    S.quetes[queteTarget] = cell;
+    queteTarget = null;
+    saveState(true);
+    renderQuetes();
+    showToast('Quête ajoutée');
+  } else if (gridTarget !== null){
+    S.grid[gridTarget] = cell;
+    gridTarget = null;
+    saveState(true);
+    renderGrid();
+    showToast('Carte posée sur la grille');
+  }
+}
+
+// ================================================================ CARD DETAIL
+
+function showCardDetail(cell){
+  const ci = cardInfo(cell, 'f');
+  if (!ci) return;
+  const img = (ci.img && IMG[ci.img]) ? IMG[ci.img] : '';
+  const t = S.lang === 'it' ? ci.it : ci.fr;
+  $('cardDetailTitle').textContent = ci.label;
+  $('cardDetailBody').innerHTML =
+    (img ? '<img src="' + img + '" style="max-width:300px;border-radius:8px;margin-bottom:12px">' : '')
+    + (t ? '<p style="font-size:13px;line-height:1.5;color:#cfc9ae;text-align:left;white-space:pre-wrap;font-family:\'Segoe UI\',Arial,sans-serif">' + esc(t) + '</p>' : '<p class="text-mut">Aucune traduction disponible.</p>');
+  openModal('cardDetailModal');
+}
+
+// ================================================================ GRILLE TAB
+
+let gridTarget = null;
+const GRID_BASE = 60;
+let gcs = 60, gtx = null, gty = null;
+
+function renderGrid(){
+  const g = $('worldGrid');
+  let h = '';
+  for (let i = 0; i < 400; i++){
+    const cell = S.grid[i];
+    let inner = '';
+    if (cell){
+      const ci = cardInfo(cell);
+      if (ci && ci.img && IMG[ci.img]) inner = '<img src="' + IMG[ci.img] + '" alt="">';
+      inner += '<span class="del" onclick="event.stopPropagation();openGridRemove(' + i + ')" title="Retirer">✕</span>';
+    }
+    h += '<div class="gcell" id="gc' + i + '" onclick="gridCellClick(' + i + ')" oncontextmenu="gridCellRightClick(event,' + i + ')">' + inner + '</div>';
+  }
+  g.innerHTML = h;
+  const n = Object.keys(S.grid).length;
+  $('gridCount').textContent = n + ' carte' + (n > 1 ? 's' : '') + ' sur 400 cases';
+  gcs = S.cs || 60;
+  gtx = S.tx; gty = S.ty;
+  applyGridView();
+}
+
+function applyGridView(){
+  const wrap = $('gridWrap');
+  const grid = $('worldGrid');
+  if (!wrap || !grid) return;
+  grid.style.gridTemplateColumns = 'repeat(20,' + gcs + 'px)';
+  grid.querySelectorAll('.gcell').forEach(function(c){
+    c.style.width = gcs + 'px'; c.style.height = gcs + 'px';
+  });
+  // Clamp
+  const vw = wrap.clientWidth, vh = wrap.clientHeight;
+  const cw = grid.offsetWidth, ch = grid.offsetHeight;
+  const slack = 40;
+  if (gtx === null || gty === null){
+    gtx = cw <= vw ? (vw - cw) / 2 : slack;
+    gty = ch <= vh ? (vh - ch) / 2 : slack;
+  }
+  if (cw > vw){ gtx = Math.max(vw - cw - slack, Math.min(slack, gtx)); }
+  else { gtx = Math.max(0, Math.min(vw - cw, gtx)); }
+  if (ch > vh){ gty = Math.max(vh - ch - slack, Math.min(slack, gty)); }
+  else { gty = Math.max(0, Math.min(vh - ch, gty)); }
+  grid.style.transform = 'translate(' + gtx + 'px,' + gty + 'px)';
+  S.cs = gcs; S.tx = gtx; S.ty = gty;
+}
+
+function gridZoom(factor){
+  const old = gcs;
+  gcs = Math.max(32, Math.min(560, Math.round(gcs * factor)));
+  if (gcs === old) return;
+  const wrap = $('gridWrap');
+  const r = wrap.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const k = gcs / old;
+  const gx = cx - r.left - gtx;
+  const gy = cy - r.top - gty;
+  gtx = cx - r.left - gx * k;
+  gty = cy - r.top - gy * k;
+  applyGridView();
+  saveState(true);
+}
+
+function gridReset(){
+  gcs = 60; gtx = null; gty = null;
+  applyGridView();
+  saveState(true);
+}
+
+// Pan (drag)
+let gridDrag = null;
+$('gridWrap').addEventListener('pointerdown', function(e){
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  gridDrag = {x:e.clientX, y:e.clientY, tx:gtx, ty:gty, moved:false};
+  $('gridWrap').classList.add('drag');
+});
+window.addEventListener('pointermove', function(e){
+  if (!gridDrag) return;
+  const dx = e.clientX - gridDrag.x, dy = e.clientY - gridDrag.y;
+  if (Math.hypot(dx, dy) > 5) gridDrag.moved = true;
+  if (gridDrag.moved){
+    gtx = gridDrag.tx + dx;
+    gty = gridDrag.ty + dy;
+    applyGridView();
+  }
+});
+window.addEventListener('pointerup', function(e){
+  if (gridDrag){
+    $('gridWrap').classList.remove('drag');
+    if (gridDrag.moved) saveState(true);
+    gridDrag = null;
+  }
+});
+
+// Wheel zoom
+$('gridWrap').addEventListener('wheel', function(e){
+  e.preventDefault();
+  const old = gcs;
+  const f = e.deltaY < 0 ? 1.25 : 1 / 1.25;
+  gcs = Math.max(32, Math.min(560, Math.round(gcs * f)));
+  if (gcs === old) return;
+  const wrap = $('gridWrap');
+  const r = wrap.getBoundingClientRect();
+  const k = gcs / old;
+  const gx = e.clientX - r.left - gtx;
+  const gy = e.clientY - r.top - gty;
+  gtx = e.clientX - r.left - gx * k;
+  gty = e.clientY - r.top - gy * k;
+  applyGridView();
+  saveState(true);
+}, {passive:false});
+
+function gridCellClick(i){
+  if (gridDrag && gridDrag.moved) return;
+  const cell = S.grid[i];
+  if (cell){
+    cell.face = cell.face === 'b' ? 'f' : 'b';
+    saveState(true);
+    renderGrid();
+  } else {
+    gridTarget = i;
+    openGridPlaceModal();
+  }
+}
+
+function gridCellRightClick(e, i){
+  e.preventDefault();
+  if (S.grid[i]) openGridRemove(i);
+}
+
+function openGridPlaceModal(){
+  if (gridTarget === null){
+    // Find first empty cell
+    for (let i = 0; i < 400; i++){ if (!S.grid[i]){ gridTarget = i; break; } }
+    if (gridTarget === null){ showToast('Grille pleine'); return; }
+  }
+  // Reset besace/quete targets
+  besaceTarget = null; queteTarget = null;
+  $('advPickerTitle').textContent = 'Poser une carte — case ' + (gridTarget % 20 + 1) + ' / ' + (Math.floor(gridTarget / 20) + 1);
+  $('advPickerSub').textContent = 'Carte Aventure par numéro, ou carte Exploration par zone.';
+  $('advPickerNum').value = '';
+  $('advPickerPreview').innerHTML = '';
+  $('advPickerCopies').innerHTML = '';
+  openModal('advPickerModal');
+}
+
+let gridRemoveTarget = null;
+function openGridRemove(i){
+  gridRemoveTarget = i;
+  const cell = S.grid[i];
+  if (!cell) return;
+  const ci = cardInfo(cell);
+  $('removeTitle').textContent = 'Retirer : ' + (ci ? ci.label : 'carte');
+  $('removeSub').textContent = 'Que faites-vous de cette carte ?';
+  const acts = $('removeActions');
+  acts.innerHTML =
+    '<button onclick="gridRemoveAction(\'ban\')">Bannir<span class="desc">Supprimée de toutes les cartes du jeu, pour la campagne en cours</span></button>'
+    + '<button onclick="gridRemoveAction(\'disc\')">Défausser<span class="desc">Supprimée pour le scénario en cours</span></button>'
+    + '<button onclick="gridRemoveAction(\'store\')">Ranger<span class="desc">La carte retourne dans le paquet</span></button>'
+    + '<button onclick="gridRemoveAction(\'besace\')">Besace<span class="desc">Placée dans la besace du personnage</span></button>'
+    + '<button onclick="gridRemoveAction(\'quete\')">Quête<span class="desc">Placée dans les quêtes du personnage</span></button>';
+  openModal('removeModal');
+}
+
+function gridRemoveAction(kind){
+  if (gridRemoveTarget === null) return;
+  const cell = S.grid[gridRemoveTarget];
+  if (cell){
+    if (kind === 'ban') S.banned[typeKey(cell)] = true;
+    else if (kind === 'disc') S.disc[copyKey(cell)] = true;
+    else if (kind === 'besace'){
+      const idx = S.besace.indexOf(null);
+      if (idx >= 0) S.besace[idx] = cell;
+      else showToast('Besace pleine');
+    }
+    else if (kind === 'quete'){
+      const idx = S.quetes.indexOf(null);
+      if (idx >= 0) S.quetes[idx] = cell;
+      else showToast('Quêtes pleines');
+    }
+    delete S.grid[gridRemoveTarget];
+  }
+  gridRemoveTarget = null;
+  closeModal('removeModal');
+  saveState(true);
+  renderGrid();
+}
+
+function clearGrid(){
+  if (!confirm('Retirer toutes les cartes de la grille ?')) return;
+  S.grid = {};
+  saveState(true);
+  renderGrid();
+}
+
+// ================================================================ RÈGLES TAB
+
+function renderRules(){
+  const panel = $('rulesPanel');
+  if (!hasCamp() || !S.camp || !CAMPAIGNS[S.camp] || !S.scen){
+    panel.innerHTML = '<h2>Aucun scénario sélectionné</h2>'
+      + '<p class="camp-name">Ouvrez le menu pour choisir une menace et un scénario.</p>'
+      + '<button class="bigbtn" onclick="openBoot()" style="display:block;width:100%;font-size:15px;padding:12px;border-radius:8px;border:none;cursor:pointer;font-family:inherit;background:var(--acc);color:#1b1608;font-weight:bold">Choisir un scénario</button>';
+    return;
+  }
+  const camp = CAMPAIGNS[S.camp];
+  const sc = camp.scenarios.find(function(s){ return s.id === S.scen; });
+  if (!sc){
+    panel.innerHTML = '<h2>Scénario introuvable</h2>';
+    return;
+  }
+  const L = S.lang;
+  const md = sc.pages.map(function(p){ return p[L] || p.en || ''; }).join('\n\n');
+  const secs = sectionsOf(md);
+  let spoilFrom = secs.findIndex(function(s){ return /pilog|onclus/i.test(s.h); });
+  if (spoilFrom < 0) spoilFrom = secs.length;
+  const scWord = (L === 'it') ? 'Scenario' : 'Scénario';
+  let h = '<h2>' + scWord + ' ' + sc.n + ' — ' + esc(sc.title[L] || sc.title.en) + '</h2>'
+    + '<p class="camp-name">' + esc(camp.name[L] || camp.name.en) + ' — ' + scWord + ' ' + sc.n + ' / ' + camp.scenarios.length + '</p>';
+  secs.forEach(function(s, idx){
+    const body = md2html(((s.h && idx >= spoilFrom) ? '' : (s.h ? '## ' + s.h + '\n' : '')) + s.body.join('\n'));
+    if (idx >= spoilFrom){
+      h += '<details class="spoiler"><summary>' + esc(s.h || 'Suite') + ' — spoiler</summary><div class="mdsec">' + body + '</div></details>';
+    } else {
+      h += '<div class="mdsec">' + body + '</div>';
+    }
+  });
+  if (camp.endings && camp.endings.pages){
+    const emd = camp.endings.pages.map(function(p){ return p[L] || p.en || ''; }).join('\n\n');
+    h += '<details class="spoiler"><summary>' + esc(camp.endings.title[L] || camp.endings.title.en) + ' — spoiler</summary><div class="mdsec">' + md2html(emd) + '</div></details>';
+  }
+  panel.innerHTML = h;
+}
+
+function mdInline(s){
+  s = esc(s);
+  s = s.replace(/\\\((clubsuit|diamond|heart|spade)\\\)/g, function(m, k){
+    return {clubsuit:'♣', diamond:'♦', heart:'♥', spade:'♠'}[k];
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  s = s.replace(/\*([^*]+)\*/g, '<i>$1</i>');
+  s = s.replace(/(?<![\d])(\d{3})(?![\d])/g, '<span class="cardref">$1</span>');
+  return s;
+}
+function md2html(md){
+  const lines = md.split('\n');
+  let h = '', para = [], list = [];
+  function flushPara(){ if (para.length){ h += '<p>' + mdInline(para.join(' ')) + '</p>'; para = []; } }
+  function flushList(){ if (list.length){ h += '<ul>' + list.map(function(x){ return '<li>' + mdInline(x) + '</li>'; }).join('') + '</ul>'; list = []; } }
+  for (const ln of lines){
+    const t = ln.trim();
+    if (!t){ flushPara(); flushList(); continue; }
+    let m;
+    if ((m = t.match(/^(#{1,3})\s+(.*)$/))){
+      flushPara(); flushList();
+      const lvl = m[1].length;
+      h += (lvl === 1 ? '<h4>' : '<h5>') + mdInline(m[2]) + (lvl === 1 ? '</h4>' : '</h5>');
+    } else if (t[0] === '-'){
+      flushPara();
+      list.push(t.replace(/^-\s*/, ''));
+    } else if (t[0] === '#' && t.length < 3){
+      continue;
+    } else {
+      flushList();
+      para.push(t);
+    }
+  }
+  flushPara(); flushList();
+  return h;
+}
+function sectionsOf(md){
+  const lines = md.split('\n');
+  const secs = [];
+  let cur = {h:'', body:[]};
+  for (const ln of lines){
+    const m = ln.match(/^(#{1,3})\s+(.*)$/);
+    if (m){
+      if (cur.h || cur.body.join('').trim()) secs.push(cur);
+      cur = {h:m[2].replace(/[*_]/g, '').trim(), body:[]};
+    } else {
+      cur.body.push(ln);
+    }
+  }
+  if (cur.h || cur.body.join('').trim()) secs.push(cur);
+  return secs;
+}
+
+// ================================================================ DIALOGUES TAB
+
+const DIALOGUE_CHUNK_COUNT = 36;
+const DIALOGUE_PDF_BYTES = 26815468;
+const DIALOGUE_PDF_PARTS = new Array(DIALOGUE_CHUNK_COUNT);
+let dialogueDataPromise = null;
+let dialogueUrl = null;
+
+function loadDialogueData(){
+  if (dialogueDataPromise) return dialogueDataPromise;
+  const status = $('dialogueStatus');
+  status.textContent = 'Chargement du document (36 fragments)…';
+  dialogueDataPromise = Promise.all(Array.from({length:DIALOGUE_CHUNK_COUNT}, function(_, i){
+    return new Promise(function(resolve, reject){
+      const script = document.createElement('script');
+      script.src = 'dialogue-data/dialogue-data-' + String(i).padStart(3, '0') + '.js';
+      script.onload = function(){ resolve(); };
+      script.onerror = function(){ reject(new Error('Fragment ' + i + ' introuvable')); };
+      document.head.appendChild(script);
+    });
+  })).then(function(){
+    if (DIALOGUE_PDF_PARTS.some(function(p){ return typeof p !== 'string'; }))
+      throw new Error('Données incomplètes');
+  });
+  return dialogueDataPromise;
+}
+
+function makeDialogueBlob(){
+  const sizes = DIALOGUE_PDF_PARTS.map(function(part){
+    const padding = part.endsWith('==') ? 2 : (part.endsWith('=') ? 1 : 0);
+    return part.length / 4 * 3 - padding;
+  });
+  const total = sizes.reduce(function(a, b){ return a + b; }, 0);
+  if (total !== DIALOGUE_PDF_BYTES) throw new Error('Taille incorrecte: ' + total);
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  DIALOGUE_PDF_PARTS.forEach(function(part){
+    const binary = atob(part);
+    for (let i = 0; i < binary.length; i++) bytes[offset + i] = binary.charCodeAt(i);
+    offset += binary.length;
+  });
+  return new Blob([bytes], {type:'application/pdf'});
+}
+
+async function loadDialogues(){
+  const status = $('dialogueStatus');
+  const frame = $('dialogueFrame');
+  const btn = $('dialogueLoadBtn');
+  btn.disabled = true;
+  status.style.display = 'flex';
+  frame.style.display = 'none';
+  if (dialogueUrl){
+    frame.src = dialogueUrl + '#view=FitH';
+    frame.style.display = 'block';
+    status.style.display = 'none';
+    btn.disabled = false;
+    return;
+  }
+  try {
+    status.textContent = 'Chargement du document original…';
+    await loadDialogueData();
+    status.textContent = 'Préparation du PDF…';
+    await new Promise(function(r){ setTimeout(r, 30); });
+    dialogueUrl = URL.createObjectURL(makeDialogueBlob());
+    frame.src = dialogueUrl + '#view=FitH';
+    frame.style.display = 'block';
+    status.style.display = 'none';
+    const openLink = $('dialogueOpen');
+    const dlLink = $('dialogueDownload');
+    openLink.href = dialogueUrl;
+    openLink.classList.remove('hidden');
+    dlLink.href = dialogueUrl;
+    dlLink.classList.remove('hidden');
+    btn.classList.add('hidden');
+  } catch(e){
+    dialogueDataPromise = null;
+    status.textContent = 'Le livre n\'a pas pu être chargé.\nVérifiez que le dossier dialogue-data/ est présent.';
+    btn.disabled = false;
+    console.error(e);
+  }
+}
+
+// ================================================================ BOOT / MENU
+
+function openBoot(step){
+  const boot = $('boot');
+  const box = $('bootBox');
+  boot.classList.remove('hidden');
+  if (!step){
+    const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
+    box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
+      + '<p class="boot-sub">Assistant de jeu solo — outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<div class="langrow">'
+      + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
+      + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
+      + '</div>'
+      + (hasSave ? '<button class="bigbtn" onclick="bootLang();closeBoot()">Reprendre la partie</button>' : '')
+      + '<button class="bigbtn" onclick="bootLang();bootCamp()">Nouvelle partie</button>'
+      + '<button class="bigbtn ghost" onclick="bootLang();document.getElementById(\'bootFileInput\').click()">Charger une sauvegarde (JSON)</button>'
+      + '<input type="file" id="bootFileInput" accept=".json,application/json" style="display:none" onchange="importSave(this)">';
+  } else if (step === 'camp'){
+    if (!hasCamp()){ box.innerHTML = '<p>Données de campagne introuvables.</p><button class="bigbtn ghost" onclick="openBoot()">Retour</button>'; return; }
+    let list = '';
+    Object.keys(CAMPAIGNS).forEach(function(cid){
+      const c = CAMPAIGNS[cid];
+      list += '<button onclick="pickCamp(\'' + cid + '\')">' + esc(c.name[S.lang] || c.name.en) + '</button>';
+    });
+    box.innerHTML = '<button class="boot-back" onclick="openBoot()">← Retour</button>'
+      + '<h2>Choisissez la menace</h2><div class="boot-list">' + list + '</div>';
+  } else if (step === 'scen'){
+    const camp = CAMPAIGNS[S.camp];
+    const sw = (S.lang === 'it') ? 'Scenario' : 'Scénario';
+    let list = '';
+    camp.scenarios.forEach(function(s){
+      list += '<button onclick="startScenario(\'' + s.id + '\')">' + esc(sw + ' ' + s.n + ' — ' + (s.title[S.lang] || s.title.en)) + '</button>';
+    });
+    box.innerHTML = '<button class="boot-back" onclick="bootCamp()">← ' + esc(camp.name[S.lang] || camp.name.en) + '</button>'
+      + '<h2>Choisissez le scénario</h2><div class="boot-list">' + list + '</div>';
+  }
+}
+
+function bootLang(){
+  const r = document.querySelector('input[name="blang"]:checked');
+  if (r){ S.lang = r.value; saveState(true); }
+}
+function bootCamp(){ openBoot('camp'); }
+function closeBoot(){ $('boot').classList.add('hidden'); renderAll(); }
+
+function pickCamp(cid){
+  S.camp = cid;
+  S.banned = {}; S.disc = {};
+  S.besace = Array(12).fill(null);
+  S.quetes = Array(12).fill(null);
+  saveState(true);
+  openBoot('scen');
+}
+
+function startScenario(sid){
+  S.scen = sid;
+  S.disc = {};
+  saveState(true);
+  closeBoot();
+  switchTab('regles');
+}
+
+// ================================================================ SAVE / LOAD
+
+function exportSave(){
+  const data = {
+    app:'7th-citadel-v2', v:1, date:new Date().toISOString(),
+    lang:S.lang, camp:S.camp, scen:S.scen,
+    character:S.character, hp:S.hp, hpMax:S.hpMax,
+    deck:S.deck, discard:S.discard, blocked:S.blocked, hand:S.hand,
+    besace:S.besace, quetes:S.quetes,
+    banned:S.banned, disc:S.disc, grid:S.grid,
+    cs:S.cs, tx:S.tx, ty:S.ty
+  };
+  const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '7th-citadel-v2-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  showToast('Sauvegarde exportée');
+}
+
+function importSave(input){
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = function(){
+    try {
+      const d = JSON.parse(rd.result);
+      if (!d || (d.app !== '7th-citadel-v2' && d.app !== '7th-citadel-grille')) throw new Error('format');
+      if (d.lang === 'fr' || d.lang === 'it') S.lang = d.lang;
+      S.camp = d.camp || null; S.scen = d.scen || null;
+      S.character = d.character || null;
+      S.hp = d.hp || 0; S.hpMax = d.hpMax || 0;
+      S.deck = d.deck || []; S.discard = d.discard || []; S.blocked = d.blocked || [];
+      S.hand = d.hand || [null, null, null, null];
+      S.besace = d.besace || d.inv || Array(12).fill(null);
+      S.quetes = d.quetes || d.quest || Array(12).fill(null);
+      S.banned = d.banned || {}; S.disc = d.disc || {};
+      S.grid = d.grid || {};
+      S.cs = d.cs || 60; S.tx = d.tx; S.ty = d.ty;
+      while (S.besace.length < 12) S.besace.push(null);
+      while (S.quetes.length < 12) S.quetes.push(null);
+      while (S.hand.length < 4) S.hand.push(null);
+      saveState(true);
+      closeBoot();
+      showToast('Sauvegarde chargée');
+    } catch(e){
+      alert('Fichier de sauvegarde invalide.');
+    }
+  };
+  rd.readAsText(f);
+  input.value = '';
+}
+
+// ================================================================ INIT
+
+function renderAll(){
+  renderStatusBadges();
+  renderPersonnage();
+  renderBesace();
+  renderQuetes();
+  renderGrid();
+  renderRules();
+}
+
+function init(){
+  // Check data loaded
+  if (typeof IMG === 'undefined' || typeof ADV === 'undefined' || typeof ZONES === 'undefined'){
+    $('loading').innerHTML = '<p style="color:var(--red);max-width:500px;text-align:center;line-height:1.6">'
+      + 'Données du jeu introuvables.<br>Placez le dossier <b>grille-data/</b> dans le même dossier que ce fichier HTML, puis rouvrez cette page.</p>';
+    return;
+  }
+  loadState();
+  gcs = S.cs || 60;
+  gtx = S.tx; gty = S.ty;
+  renderAll();
+  $('loading').classList.add('hidden');
+  // Show boot screen on first visit
+  if (!S.character && !S.camp){
+    openBoot();
+  }
+}
+
+// Wait for all scripts to load
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
