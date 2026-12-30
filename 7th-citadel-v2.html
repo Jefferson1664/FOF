@@ -540,11 +540,10 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   <section id="tab-grille" class="tabpane">
     <div id="gridWrap">
       <div id="gridToolbar">
-        <button onclick="gridZoom(1.25)">+</button>
-        <button onclick="gridZoom(0.8)">−</button>
         <button onclick="gridReset()">Ajuster</button>
         <button onclick="openGridPlaceModal()">Poser une carte</button>
         <button onclick="clearGrid()" style="color:var(--red)">Vider</button>
+        <span style="font-size:11px;color:var(--mut);align-self:center;margin-left:6px">Molette : zoom · Glisser : déplacer · iPad : pincer pour zoomer</span>
       </div>
       <div id="worldGrid"></div>
       <div id="gridCount"></div>
@@ -608,38 +607,50 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   </div>
 </div>
 
-<!-- Adventure card picker (for besace, quêtes, grille) -->
+<!-- Card/event picker (for besace, quêtes, grille) -->
 <div class="modal-overlay" id="advPickerModal" onclick="if(event.target===this)closeModal('advPickerModal')">
   <div class="modal-box">
-    <h3 id="advPickerTitle">Choisir une carte Aventure</h3>
+    <h3 id="advPickerTitle">Choisir une carte</h3>
     <p class="modal-sub" id="advPickerSub"></p>
-    <label>Numéro de la carte (000–600)</label>
-    <input class="num" id="advPickerNum" maxlength="3" inputmode="numeric" placeholder="ex : 199" oninput="advPickerPreview()">
-    <div id="advPickerPreview" class="mt8 text-center"></div>
-    <div id="advPickerCopies"></div>
+    <div id="advPickerTypeRow" style="display:none">
+      <label>Type</label>
+      <select id="advPickerType" onchange="advPickerTypeChange()">
+        <option value="A">Carte Aventure (numéro 000–600)</option>
+        <option value="Z">Carte Exploration (zone 0–11)</option>
+        <option value="E">Événement (note libre)</option>
+      </select>
+    </div>
+    <div id="advPickerAdvSection">
+      <label>Numéro de la carte (000–600)</label>
+      <input class="num" id="advPickerNum" maxlength="3" inputmode="numeric" placeholder="ex : 199" oninput="advPickerPreview()">
+      <div id="advPickerPreview" class="mt8 text-center"></div>
+      <div id="advPickerCopies"></div>
+    </div>
+    <div id="advPickerZoneSection" style="display:none">
+      <label>Zone</label>
+      <select id="advPickerZone" onchange="advPickerZoneFill()"></select>
+      <label>Carte de la zone</label>
+      <div style="display:flex;gap:8px">
+        <select id="advPickerZoneCard" onchange="advPickerPreview()" style="flex:1"></select>
+        <button type="button" onclick="advPickerZoneRandom()" style="white-space:nowrap;width:auto">Aléatoire</button>
+      </div>
+      <div id="advPickerZonePreview" class="mt8 text-center"></div>
+    </div>
+    <div id="advPickerEventSection" style="display:none">
+      <label>Libellé de l'événement</label>
+      <input id="advPickerEventText" placeholder="ex : Embuscade, Pont effondré…" maxlength="60">
+      <label>Couleur</label>
+      <select id="advPickerEventColor">
+        <option value="#c96a4a">Rouge — danger</option>
+        <option value="#c8a24a">Or — important</option>
+        <option value="#4b96c8">Bleu — information</option>
+        <option value="#6a9a4a">Vert — sûr</option>
+        <option value="#9a6ac9">Violet — mystère</option>
+      </select>
+    </div>
     <div class="modal-actions">
       <button onclick="advPickerConfirm()">Ajouter</button>
       <button class="ghost" onclick="closeModal('advPickerModal')">Annuler</button>
-    </div>
-  </div>
-</div>
-
-<!-- Zone card picker -->
-<div class="modal-overlay" id="zonePickerModal" onclick="if(event.target===this)closeModal('zonePickerModal')">
-  <div class="modal-box">
-    <h3>Choisir une carte Exploration</h3>
-    <p class="modal-sub">Sélectionnez une zone et une carte.</p>
-    <label>Zone</label>
-    <select id="zonePickerZone" onchange="zonePickerFill()"></select>
-    <label>Carte de la zone</label>
-    <div style="display:flex;gap:8px">
-      <select id="zonePickerCard" onchange="zonePickerPreview()" style="flex:1"></select>
-      <button onclick="zonePickerRandom()" style="white-space:nowrap; width:auto">Aléatoire</button>
-    </div>
-    <div id="zonePickerPreview" class="mt8 text-center"></div>
-    <div class="modal-actions">
-      <button onclick="zonePickerConfirm()">Ajouter</button>
-      <button class="ghost" onclick="closeModal('zonePickerModal')">Annuler</button>
     </div>
   </div>
 </div>
@@ -908,6 +919,9 @@ function nVars(num){
 }
 function cardInfo(cell, forceFace){
   if (!cell) return null;
+  if (cell.t === 'E'){
+    return {img:null, fr:cell.text, it:cell.text, label:'Événement — ' + cell.text, isEvent:true, color:cell.color};
+  }
   const face = forceFace || cell.face || 'b';
   if (cell.t === 'A'){
     const c = ADV[cell.num];
@@ -932,8 +946,14 @@ function cardInfo(cell, forceFace){
   }
   return {img:z.back, fr:'', it:'', label:'Zone ' + cell.zn + ' — verso'};
 }
-function typeKey(cell){ return cell.t === 'A' ? 'A' + cell.num : 'Z' + cell.zn + '-' + cell.ci; }
-function copyKey(cell){ return cell.t === 'A' ? 'A' + cell.num + '#' + (cell.cp || 0) : 'Z' + cell.zn + '-' + cell.ci; }
+function typeKey(cell){
+  if (cell.t === 'E') return 'E' + (cell.text || '');
+  return cell.t === 'A' ? 'A' + cell.num : 'Z' + cell.zn + '-' + cell.ci;
+}
+function copyKey(cell){
+  if (cell.t === 'E') return 'E' + (cell.text || '');
+  return cell.t === 'A' ? 'A' + cell.num + '#' + (cell.cp || 0) : 'Z' + cell.zn + '-' + cell.ci;
+}
 
 // ---------------------------------------------------------------- tabs
 let currentTab = 'personnage';
@@ -1396,8 +1416,13 @@ function renderBesace(){
 let besaceTarget = null;
 function openBesacePicker(i){
   besaceTarget = i;
+  queteTarget = null; gridTarget = null;
   $('advPickerTitle').textContent = 'Besace — emplacement ' + (i + 1);
   $('advPickerSub').textContent = 'Entrez le numéro d\'une carte Aventure.';
+  $('advPickerTypeRow').style.display = 'none';
+  $('advPickerAdvSection').style.display = '';
+  $('advPickerZoneSection').style.display = 'none';
+  $('advPickerEventSection').style.display = 'none';
   $('advPickerNum').value = '';
   $('advPickerPreview').innerHTML = '';
   $('advPickerCopies').innerHTML = '';
@@ -1443,8 +1468,13 @@ function renderQuetes(){
 let queteTarget = null;
 function openQuetePicker(i){
   queteTarget = i;
+  besaceTarget = null; gridTarget = null;
   $('advPickerTitle').textContent = 'Quête — emplacement ' + (i + 1);
   $('advPickerSub').textContent = 'Entrez le numéro d\'une carte Aventure.';
+  $('advPickerTypeRow').style.display = 'none';
+  $('advPickerAdvSection').style.display = '';
+  $('advPickerZoneSection').style.display = 'none';
+  $('advPickerEventSection').style.display = 'none';
   $('advPickerNum').value = '';
   $('advPickerPreview').innerHTML = '';
   $('advPickerCopies').innerHTML = '';
@@ -1463,12 +1493,75 @@ function removeFromQuetes(i){
   renderQuetes();
 }
 
-// ================================================================ ADVENTURE CARD PICKER (shared)
+// ================================================================ CARD / EVENT PICKER (shared)
 
 let advPickerCopy = 0;
-let advPickerTarget = null; // 'besace' | 'quete' | 'grid'
+
+function advPickerTypeChange(){
+  const t = $('advPickerType').value;
+  $('advPickerAdvSection').style.display = t === 'A' ? '' : 'none';
+  $('advPickerZoneSection').style.display = t === 'Z' ? '' : 'none';
+  $('advPickerEventSection').style.display = t === 'E' ? '' : 'none';
+  if (t === 'Z') advPickerZoneFill();
+  advPickerPreview();
+}
+
+function advPickerZoneFill(){
+  const zsel = $('advPickerZone');
+  if (!zsel.options.length){
+    Object.keys(ZONES).forEach(function(z){
+      const o = document.createElement('option');
+      o.value = z; o.textContent = 'Zone ' + z;
+      zsel.appendChild(o);
+    });
+  }
+  const z = zsel.value || '0';
+  const csel = $('advPickerZoneCard');
+  csel.innerHTML = '';
+  ZONES[z].cards.forEach(function(cd, idx){
+    const o = document.createElement('option');
+    o.value = idx;
+    o.textContent = 'Carte ' + (idx + 1) + (cd.num ? ' (' + cd.num + ')' : '');
+    csel.appendChild(o);
+  });
+  advPickerPreview();
+}
+
+function advPickerZoneRandom(){
+  const z = $('advPickerZone').value || '0';
+  const csel = $('advPickerZoneCard');
+  let pool = [];
+  ZONES[z].cards.forEach(function(cd, idx){
+    if (S.banned['Z' + z + '-' + idx]) return;
+    if (S.disc['Z' + z + '-' + idx]) return;
+    let used = false;
+    Object.keys(S.grid).forEach(function(k){
+      const c = S.grid[k];
+      if (c && c.t === 'Z' && c.zn === z && c.ci === idx) used = true;
+    });
+    if (!used) pool.push(idx);
+  });
+  if (!pool.length) pool = ZONES[z].cards.map(function(cd, idx){ return idx; });
+  csel.value = String(pool[Math.floor(Math.random() * pool.length)]);
+  advPickerPreview();
+}
 
 function advPickerPreview(){
+  const t = $('advPickerTypeRow').style.display === 'none' ? 'A' : $('advPickerType').value;
+  if (t === 'E') return; // nothing to preview for events
+  if (t === 'Z'){
+    const z = $('advPickerZone').value || '0';
+    const ci = $('advPickerZoneCard').value;
+    const cd = ZONES[z] && ZONES[z].cards[ci];
+    const pv = $('advPickerZonePreview');
+    if (!cd){ pv.innerHTML = ''; return; }
+    if (S.banned['Z' + z + '-' + ci]){ pv.innerHTML = '<p style="color:var(--red);font-size:13px">Carte bannie.</p>'; return; }
+    if (S.disc['Z' + z + '-' + ci]){ pv.innerHTML = '<p style="color:var(--red);font-size:13px">Carte défaussée.</p>'; return; }
+    const img = IMG[cd.f] || IMG[ZONES[z].back] || '';
+    pv.innerHTML = img ? '<img src="' + img + '" style="max-width:160px;border-radius:6px">' : '';
+    return;
+  }
+  // Type A — Aventure
   const raw = $('advPickerNum').value.replace(/\D/g, '');
   const num = raw.padStart(3, '0');
   const pv = $('advPickerPreview');
@@ -1485,7 +1578,6 @@ function advPickerPreview(){
   }
   const nc = c.nc || 1;
   if (nc > 1){
-    // Copy picker
     if (advPickerCopy >= nc || S.disc['A' + num + '#' + advPickerCopy]){
       advPickerCopy = 0;
       for (let k = 0; k < nc; k++){ if (!S.disc['A' + num + '#' + k]){ advPickerCopy = k; break; } }
@@ -1507,7 +1599,6 @@ function advPickerPreview(){
     h += '</div>';
     copiesEl.innerHTML = h;
   }
-  // Preview the selected copy (back)
   const vi = (c.vc || [])[advPickerCopy] || 0;
   const imgId = vi ? c.vars[vi - 1].b : c.b;
   const img = IMG[imgId] || '';
@@ -1522,15 +1613,31 @@ function advPickerPickCopy(k){
 }
 
 function advPickerConfirm(){
-  const raw = $('advPickerNum').value.replace(/\D/g, '');
-  const num = raw.padStart(3, '0');
-  const c = ADV[num];
-  if (!c){ showToast('Carte inexistante'); return; }
-  if (S.banned['A' + num]){ showToast('Carte bannie'); return; }
-  const nc = c.nc || 1;
-  if (S.disc['A' + num + '#' + advPickerCopy]){ showToast('Exemplaire défaussé'); return; }
-  const cell = {t:'A', num:num, face:'f', cp:advPickerCopy};
-  if (nc === 1) delete cell.cp;
+  const t = $('advPickerTypeRow').style.display === 'none' ? 'A' : $('advPickerType').value;
+  let cell = null;
+  if (t === 'E'){
+    const text = $('advPickerEventText').value.trim();
+    if (!text){ showToast('Entrez un libellé pour l\'événement'); return; }
+    const color = $('advPickerEventColor').value;
+    cell = {t:'E', text:text, color:color};
+  } else if (t === 'Z'){
+    const z = $('advPickerZone').value || '0';
+    const ci = parseInt($('advPickerZoneCard').value, 10);
+    if (!ZONES[z] || !ZONES[z].cards[ci]){ showToast('Carte Exploration invalide'); return; }
+    if (S.banned['Z' + z + '-' + ci]){ showToast('Carte bannie'); return; }
+    if (S.disc['Z' + z + '-' + ci]){ showToast('Carte défaussée'); return; }
+    cell = {t:'Z', zn:z, ci:ci, face:'b'};
+  } else {
+    const raw = $('advPickerNum').value.replace(/\D/g, '');
+    const num = raw.padStart(3, '0');
+    const c = ADV[num];
+    if (!c){ showToast('Carte inexistante'); return; }
+    if (S.banned['A' + num]){ showToast('Carte bannie'); return; }
+    const nc = c.nc || 1;
+    if (S.disc['A' + num + '#' + advPickerCopy]){ showToast('Exemplaire défaussé'); return; }
+    cell = {t:'A', num:num, face:'b', cp:advPickerCopy};
+    if (nc === 1) delete cell.cp;
+  }
   placeCardInTarget(cell);
   closeModal('advPickerModal');
   advPickerCopy = 0;
@@ -1561,6 +1668,19 @@ function placeCardInTarget(cell){
 // ================================================================ CARD DETAIL
 
 function showCardDetail(cell){
+  if (cell.t === 'E'){
+    const color = cell.color || '#c96a4a';
+    $('cardDetailTitle').textContent = 'Événement';
+    $('cardDetailBody').innerHTML =
+      '<div style="display:inline-block;padding:10px 20px;border-radius:8px;background:' + color + '22;border:2px solid ' + color + ';margin-bottom:12px">'
+      + '<span style="font-size:18px;color:' + color + ';font-weight:600">' + esc(cell.text) + '</span></div>'
+      + '<div class="modal-actions" style="flex-direction:column">'
+      + '<button onclick="editEvent(\'grid\')">Modifier le libellé</button>'
+      + '<button class="ghost" onclick="closeModal(\'cardDetailModal\')">Fermer</button>'
+      + '</div>';
+    openModal('cardDetailModal');
+    return;
+  }
   const ci = cardInfo(cell, 'f');
   if (!ci) return;
   const img = (ci.img && IMG[ci.img]) ? IMG[ci.img] : '';
@@ -1574,6 +1694,28 @@ function showCardDetail(cell){
 
 // ================================================================ GRILLE TAB
 
+function editEvent(source){
+  // Find the event cell being edited (from grid detail modal)
+  closeModal('cardDetailModal');
+  // Find which grid cell has this event — we stored the reference via the detail modal
+  // For simplicity, search grid for the event matching the current detail
+  // Better: store editing target when opening detail
+  if (editEventTarget === null) return;
+  const cell = S.grid[editEventTarget];
+  if (!cell || cell.t !== 'E') return;
+  gridTarget = editEventTarget;
+  besaceTarget = null; queteTarget = null;
+  $('advPickerTitle').textContent = 'Modifier l\'événement';
+  $('advPickerSub').textContent = 'Case ' + (editEventTarget % 20 + 1) + ' / ' + (Math.floor(editEventTarget / 20) + 1);
+  $('advPickerTypeRow').style.display = '';
+  $('advPickerType').value = 'E';
+  advPickerTypeChange();
+  $('advPickerEventText').value = cell.text;
+  $('advPickerEventColor').value = cell.color || '#c96a4a';
+  openModal('advPickerModal');
+}
+let editEventTarget = null;
+
 let gridTarget = null;
 const GRID_BASE = 60;
 let gcs = 60, gtx = null, gty = null;
@@ -1584,12 +1726,22 @@ function renderGrid(){
   for (let i = 0; i < 400; i++){
     const cell = S.grid[i];
     let inner = '';
+    let cellStyle = '';
     if (cell){
-      const ci = cardInfo(cell);
-      if (ci && ci.img && IMG[ci.img]) inner = '<img src="' + IMG[ci.img] + '" alt="">';
+      if (cell.t === 'E'){
+        // Événement : cellule colorée avec le libellé
+        const color = cell.color || '#c96a4a';
+        cellStyle = ' style="background:' + color + '22;border:2px solid ' + color + '"';
+        inner = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:2px;overflow:hidden">'
+          + '<span style="font-size:' + Math.max(7, Math.round(gcs / 7)) + 'px;color:' + color + ';font-family:\'Segoe UI\',Arial,sans-serif;font-weight:600;text-align:center;line-height:1.15;word-break:break-word;max-height:100%;overflow:hidden">'
+          + esc(cell.text) + '</span></div>';
+      } else {
+        const ci = cardInfo(cell);
+        if (ci && ci.img && IMG[ci.img]) inner = '<img src="' + IMG[ci.img] + '" alt="">';
+      }
       inner += '<span class="del" onclick="event.stopPropagation();openGridRemove(' + i + ')" title="Retirer">✕</span>';
     }
-    h += '<div class="gcell" id="gc' + i + '" onclick="gridCellClick(' + i + ')" oncontextmenu="gridCellRightClick(event,' + i + ')">' + inner + '</div>';
+    h += '<div class="gcell" id="gc' + i + '"' + cellStyle + ' onclick="gridCellClick(' + i + ')" oncontextmenu="gridCellRightClick(event,' + i + ')">' + inner + '</div>';
   }
   g.innerHTML = h;
   const n = Object.keys(S.grid).length;
@@ -1645,30 +1797,98 @@ function gridReset(){
   saveState(true);
 }
 
-// Pan (drag)
+// Pan (drag) + pinch-to-zoom — Pointer Events unifiés souris/tactile
 let gridDrag = null;
+let gridDragMoved = false;
+const gridPointers = new Map();
+let gridPinch = null;
+
+function gridPointerPair(){
+  const pts = Array.from(gridPointers.values());
+  return [pts[0], pts[1]];
+}
+function gridMidpoint(a, b){
+  return {x:(a.clientX + b.clientX) / 2, y:(a.clientY + b.clientY) / 2};
+}
+function gridBeginPinch(){
+  const pair = gridPointerPair();
+  if (!pair[0] || !pair[1]) return;
+  const mid = gridMidpoint(pair[0], pair[1]);
+  const wrap = $('gridWrap');
+  const r = wrap.getBoundingClientRect();
+  gridPinch = {
+    dist: Math.max(1, Math.hypot(pair[0].clientX - pair[1].clientX, pair[0].clientY - pair[1].clientY)),
+    cs: gcs,
+    gx: (mid.x - r.left - gtx) / (gcs / GRID_BASE),
+    gy: (mid.y - r.top - gty) / (gcs / GRID_BASE)
+  };
+  gridDragMoved = true;
+}
+
 $('gridWrap').addEventListener('pointerdown', function(e){
   if (e.pointerType === 'mouse' && e.button !== 0) return;
-  gridDrag = {x:e.clientX, y:e.clientY, tx:gtx, ty:gty, moved:false};
+  gridPointers.set(e.pointerId, {clientX:e.clientX, clientY:e.clientY, startX:e.clientX, startY:e.clientY, tx0:gtx, ty0:gty});
+  if (gridPointers.size === 2){ gridBeginPinch(); $('gridWrap').classList.add('drag'); return; }
+  if (gridPointers.size > 2){ gridPinch = null; gridDragMoved = true; return; }
+  gridDragMoved = false;
+  gridDrag = {x:e.clientX, y:e.clientY, tx:gtx, ty:gty};
   $('gridWrap').classList.add('drag');
 });
+
 window.addEventListener('pointermove', function(e){
+  const p = gridPointers.get(e.pointerId);
+  if (!p) return;
+  p.clientX = e.clientX; p.clientY = e.clientY;
+  if (gridPointers.size >= 2){
+    if (!gridPinch) gridBeginPinch();
+    const pair = gridPointerPair();
+    if (!pair[0] || !pair[1] || !gridPinch) return;
+    const mid = gridMidpoint(pair[0], pair[1]);
+    const dist = Math.max(1, Math.hypot(pair[0].clientX - pair[1].clientX, pair[0].clientY - pair[1].clientY));
+    gcs = Math.max(32, Math.min(560, Math.round(gridPinch.cs * dist / gridPinch.dist)));
+    const wrap = $('gridWrap');
+    const r = wrap.getBoundingClientRect();
+    gtx = mid.x - r.left - gridPinch.gx * (gcs / GRID_BASE);
+    gty = mid.y - r.top - gridPinch.gy * (gcs / GRID_BASE);
+    applyGridView();
+    e.preventDefault();
+    return;
+  }
   if (!gridDrag) return;
   const dx = e.clientX - gridDrag.x, dy = e.clientY - gridDrag.y;
-  if (Math.hypot(dx, dy) > 5) gridDrag.moved = true;
-  if (gridDrag.moved){
+  if (Math.hypot(dx, dy) > 5) gridDragMoved = true;
+  if (gridDragMoved){
     gtx = gridDrag.tx + dx;
     gty = gridDrag.ty + dy;
     applyGridView();
+    e.preventDefault();
   }
-});
-window.addEventListener('pointerup', function(e){
-  if (gridDrag){
+}, {passive:false});
+
+function gridEndPointer(e){
+  const had = gridPointers.has(e.pointerId);
+  gridPointers.delete(e.pointerId);
+  if (gridPointers.size === 1){
+    // Reset drag origin for remaining pointer
+    const remaining = Array.from(gridPointers.values())[0];
+    remaining.startX = remaining.clientX; remaining.startY = remaining.clientY;
+    gridDrag = {x:remaining.clientX, y:remaining.clientY, tx:gtx, ty:gty};
+    gridPinch = null;
+    gridDragMoved = true;
+    return;
+  }
+  if (gridPointers.size === 0){
+    gridPinch = null;
     $('gridWrap').classList.remove('drag');
-    if (gridDrag.moved) saveState(true);
+    if (gridDragMoved) saveState(true);
+    if (had && gridDragMoved) setTimeout(function(){ gridDragMoved = false; }, 50);
     gridDrag = null;
+  } else {
+    gridPinch = null;
   }
-});
+}
+window.addEventListener('pointerup', gridEndPointer);
+window.addEventListener('pointercancel', gridEndPointer);
 
 // Wheel zoom
 $('gridWrap').addEventListener('wheel', function(e){
@@ -1689,9 +1909,14 @@ $('gridWrap').addEventListener('wheel', function(e){
 }, {passive:false});
 
 function gridCellClick(i){
-  if (gridDrag && gridDrag.moved) return;
+  if (gridDragMoved) return;
   const cell = S.grid[i];
   if (cell){
+    if (cell.t === 'E'){
+      editEventTarget = i;
+      showCardDetail(cell);
+      return;
+    }
     cell.face = cell.face === 'b' ? 'f' : 'b';
     saveState(true);
     renderGrid();
@@ -1708,17 +1933,19 @@ function gridCellRightClick(e, i){
 
 function openGridPlaceModal(){
   if (gridTarget === null){
-    // Find first empty cell
     for (let i = 0; i < 400; i++){ if (!S.grid[i]){ gridTarget = i; break; } }
     if (gridTarget === null){ showToast('Grille pleine'); return; }
   }
-  // Reset besace/quete targets
   besaceTarget = null; queteTarget = null;
-  $('advPickerTitle').textContent = 'Poser une carte — case ' + (gridTarget % 20 + 1) + ' / ' + (Math.floor(gridTarget / 20) + 1);
-  $('advPickerSub').textContent = 'Carte Aventure par numéro, ou carte Exploration par zone.';
+  $('advPickerTitle').textContent = 'Poser — case ' + (gridTarget % 20 + 1) + ' / ' + (Math.floor(gridTarget / 20) + 1);
+  $('advPickerSub').textContent = 'Carte Aventure, Exploration ou Événement. Les cartes sont posées côté dos.';
+  $('advPickerTypeRow').style.display = '';
+  $('advPickerType').value = 'A';
+  advPickerTypeChange();
   $('advPickerNum').value = '';
   $('advPickerPreview').innerHTML = '';
   $('advPickerCopies').innerHTML = '';
+  $('advPickerEventText').value = '';
   openModal('advPickerModal');
 }
 
@@ -1727,10 +1954,18 @@ function openGridRemove(i){
   gridRemoveTarget = i;
   const cell = S.grid[i];
   if (!cell) return;
+  const acts = $('removeActions');
+  if (cell.t === 'E'){
+    $('removeTitle').textContent = 'Événement : ' + cell.text;
+    $('removeSub').textContent = 'Que faites-vous de cet événement ?';
+    acts.innerHTML =
+      '<button onclick="gridRemoveAction(\'store\')">Retirer de la grille<span class="desc">L\'événement est effacé de la case</span></button>';
+    openModal('removeModal');
+    return;
+  }
   const ci = cardInfo(cell);
   $('removeTitle').textContent = 'Retirer : ' + (ci ? ci.label : 'carte');
   $('removeSub').textContent = 'Que faites-vous de cette carte ?';
-  const acts = $('removeActions');
   acts.innerHTML =
     '<button onclick="gridRemoveAction(\'ban\')">Bannir<span class="desc">Supprimée de toutes les cartes du jeu, pour la campagne en cours</span></button>'
     + '<button onclick="gridRemoveAction(\'disc\')">Défausser<span class="desc">Supprimée pour le scénario en cours</span></button>'
