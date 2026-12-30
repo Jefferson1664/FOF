@@ -713,7 +713,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 </div>
 
 <!-- Scenario initialization -->
-<div class="modal-overlay" id="scenInitModal" onclick="if(event.target===this)closeModal('scenInitModal')">
+<div class="modal-overlay" id="scenInitModal" onclick="if(event.target===this)cancelScenInit()">
   <div class="modal-box">
     <h3 id="scenInitTitle">Initialisation du scénario</h3>
     <p class="modal-sub">Valeurs lues dans la phase de préparation du livret. Modifiables si besoin.</p>
@@ -748,7 +748,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
     </label>
     <div class="modal-actions">
       <button onclick="applyScenInit()">Démarrer le scénario</button>
-      <button class="ghost" onclick="closeModal('scenInitModal')">Annuler</button>
+      <button class="ghost" onclick="cancelScenInit()">Annuler</button>
     </div>
   </div>
 </div>
@@ -1049,6 +1049,125 @@ const SCEN_SETUP = {
   'throne/s8':{hp:[55,25,15,10], card:'075', alts:[{c:'238', label:"\"Kel's Column\" can be seen on a card in the World Map"}]},
   'throne/s9':{hp:[80,37,23,16], card:'263'},
   'throne/s10':{hp:[65,30,18,13], card:'075', alts:[{c:'238', label:"\"Kel's Column\" can be seen on a card in the World Map"}], take:"Take the 101, 102, and 103 cards and a 045 card."}
+};
+// Flèches orange relevées visuellement sur les rectos Aventure.
+// Clé = numéro + # + variante (0 = recto principal). Notation : N/S/E/W + zone ;
+// la zone 0 correspond à l’icône de grille, les zones 1 à 11 aux chiffres romains I à XI.
+const TERRAIN_ARROWS = {
+  "015#1":"W0,S0",
+  "019#0":"S0",
+  "026#1":"W0,S0",
+  "058#0":"N10,W10,E10,S10",
+  "068#0":"N5,W5,E3,S2",
+  "075#0":"E1,S1",
+  "078#0":"N10,W10,E10,S10",
+  "079#0":"N2,W3,E1,S5",
+  "081#0":"N1,E1,S1",
+  "084#0":"N2,W2,S2",
+  "086#0":"E3,S1",
+  "088#0":"N10,W10,E10,S10",
+  "090#0":"N3,W1,E1",
+  "093#0":"W6,E6",
+  "094#0":"N1,W1,E1,S1",
+  "094#1":"N1,W1,E1,S1",
+  "096#0":"W4,S2",
+  "097#0":"W6,E6,S6",
+  "107#0":"W6,S4",
+  "108#0":"N1,W1,S2",
+  "114#0":"N6,W6,E6,S6",
+  "115#0":"N6,S6",
+  "119#0":"W1,E1",
+  "119#1":"W1,E1",
+  "122#0":"W2,S5",
+  "123#0":"N8",
+  "127#0":"N7,E8,S8",
+  "128#0":"W1,E3,S2",
+  "135#0":"N6,E6,S6",
+  "137#0":"N4,E4,S6",
+  "142#0":"W6,E8",
+  "143#0":"N6,W6,E6",
+  "144#0":"W7,E7,S7",
+  "145#0":"N2,W2,E2,S5",
+  "147#0":"N2,E5",
+  "157#0":"W6,S6",
+  "161#0":"W3,S1",
+  "167#0":"N3",
+  "168#0":"N6,W6,S6",
+  "176#0":"W3,E4,S4",
+  "182#0":"N5,E3",
+  "183#0":"N6,E6,S6",
+  "184#0":"N2,W5,S5",
+  "185#0":"N1,E2",
+  "187#0":"W9,E9",
+  "188#0":"W2,S5",
+  "189#0":"N6,S3",
+  "191#0":"W5,E5,S5",
+  "194#0":"N6,W3,S3",
+  "195#0":"N5,E8,S8",
+  "197#0":"N2,E4,S4",
+  "198#0":"W6,S6",
+  "209#0":"N6,S6",
+  "211#0":"N6,E6",
+  "212#0":"N6,W8,E8",
+  "213#0":"E9",
+  "214#0":"N6,E6,S3",
+  "216#0":"N5,S8",
+  "229#0":"N7,W8,S5",
+  "231#0":"N5,W5,E5",
+  "238#0":"N3,W3,E4",
+  "239#0":"N6,W3,E3,S6",
+  "239#1":"N6,W3,E3,S6",
+  "240#0":"W3,E3",
+  "242#0":"W8,E8",
+  "245#0":"N4,W4,E6",
+  "247#0":"N4,W4,E4",
+  "252#0":"S9",
+  "263#0":"W9,S9",
+  "265#0":"N9,E9",
+  "267#0":"N6,E6,S6",
+  "269#0":"N3,W3,E4,S4",
+  "273#0":"W8,E8",
+  "274#0":"W9,S9",
+  "279#0":"N3,W3,S3",
+  "285#0":"N9,S9",
+  "288#0":"W3,E3",
+  "292#0":"W8",
+  "295#0":"N9",
+  "296#0":"N4,W4,S4",
+  "302#0":"N4,W4,S4",
+  "304#0":"W8,E8,S8",
+  "306#0":"S5",
+  "306#1":"S5",
+  "315#0":"N9,S9",
+  "326#0":"N6,W3,E3",
+  "327#0":"N9",
+  "333#0":"N4,S5",
+  "340#0":"E3,S3",
+  "341#0":"W6,E6",
+  "354#0":"N5",
+  "357#0":"N6,E8,S8",
+  "359#0":"N6,W6,S3",
+  "359#2":"N6,W6,S3",
+  "362#0":"W3,E3",
+  "374#0":"N7,W8,E7",
+  "379#0":"N3,E3",
+  "382#0":"N8",
+  "384#0":"N8,S8",
+  "385#0":"N4,W4,S6",
+  "386#0":"W8",
+  "391#0":"N6,W6",
+  "393#0":"N8,W8,S8",
+  "393#1":"N8,W8,S8",
+  "394#0":"E7,S7",
+  "402#0":"W7,S7",
+  "407#0":"N6,E4,S4",
+  "410#0":"N5,W5,S6",
+  "481#0":"N10,W10,E10,S10",
+  "491#0":"N10,S10",
+  "494#0":"N10,W10,E10,S10",
+  "497#0":"N10,S10",
+  "504#0":"W10,E10",
+  "511#0":"W10,E10"
 };
 // Fusion des catégories Advanced Actions 1 et 2 en une seule catégorie « Advanced Actions ».
 // Les identifiants de cartes sont conservés (compatibilité des sauvegardes).
@@ -1783,7 +1902,10 @@ function advPickerZoneFill(){
 
 // Tirage aléatoire d'une carte Exploration dans la zone (hors bannies, défaussées et déjà posées)
 function drawRandomZoneCard(z){
-  const cards = ZONES[z].cards;
+  z = String(z);
+  const zone = ZONES[z];
+  if (!zone || !Array.isArray(zone.cards) || !zone.cards.length) return null;
+  const cards = zone.cards;
   let pool = [];
   cards.forEach(function(cd, idx){
     if (S.banned['Z' + z + '-' + idx]) return;
@@ -1791,7 +1913,8 @@ function drawRandomZoneCard(z){
     let used = false;
     Object.keys(S.grid).forEach(function(k){
       const c = S.grid[k];
-      if (c && c.t === 'Z' && c.zn === z && c.ci === idx) used = true;
+      // String/Number acceptent les anciennes sauvegardes où zone/index étaient des nombres.
+      if (c && c.t === 'Z' && String(c.zn) === z && Number(c.ci) === idx) used = true;
     });
     if (!used) pool.push(idx);
   });
@@ -1802,6 +1925,42 @@ function drawRandomZoneCard(z){
   }
   if (!pool.length) pool = cards.map(function(cd, idx){ return idx; });
   return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function terrainArrowKey(cell){
+  if (!cell || cell.t !== 'A' || cell.num === undefined || cell.num === null) return '';
+  return String(cell.num).padStart(3, '0') + '#' + varOf(cell);
+}
+
+function adjacentGridIndex(index, dir){
+  const i = Number(index);
+  if (!Number.isInteger(i) || i < 0 || i >= 400) return null;
+  const row = Math.floor(i / 20), col = i % 20;
+  if (dir === 'N') return row > 0 ? i - 20 : null;
+  if (dir === 'S') return row < 19 ? i + 20 : null;
+  if (dir === 'W') return col > 0 ? i - 1 : null;
+  if (dir === 'E') return col < 19 ? i + 1 : null;
+  return null;
+}
+
+// Pose les cartes Exploration indiquées par les flèches orange du recto Aventure.
+// Une case occupée ou hors grille est ignorée ; les cartes Zone ne déclenchent rien.
+function placeTerrainArrowCards(index, cell){
+  const placed = [];
+  const spec = TERRAIN_ARROWS[terrainArrowKey(cell)];
+  if (!spec) return placed;
+  String(spec).split(',').forEach(function(token){
+    const m = /^([NWES])(0|1[01]|[1-9])$/.exec(token);
+    if (!m) return;
+    const target = adjacentGridIndex(index, m[1]);
+    if (target === null || S.grid[target]) return;
+    const z = m[2];
+    const ci = drawRandomZoneCard(z);
+    if (ci === null || ci === undefined) return;
+    S.grid[target] = {t:'Z', zn:z, ci:ci, face:'b'};
+    placed.push({index:target, zone:z, ci:ci});
+  });
+  return placed;
 }
 
 function advPickerPreview(){
@@ -1925,11 +2084,15 @@ function placeCardInTarget(cell){
     renderQuetes();
     showToast('Quête ajoutée');
   } else if (gridTarget !== null){
-    S.grid[gridTarget] = cell;
+    const target = gridTarget;
+    S.grid[target] = cell;
     gridTarget = null;
+    const placedZones = placeTerrainArrowCards(target, cell);
     saveState(true);
     renderGrid();
-    showToast('Carte posée sur la grille');
+    showToast('Carte posée sur la grille' + (placedZones.length
+      ? ' · ' + placedZones.length + ' carte' + (placedZones.length > 1 ? 's' : '') + ' Zone/Exploration ajoutée' + (placedZones.length > 1 ? 's' : '') + ' par les flèches orange'
+      : ''));
   }
 }
 
@@ -2513,7 +2676,15 @@ let scenInitId = null;
 
 function startScenario(sid){
   scenInitId = sid;
+  // Le menu boot est au-dessus des modales (z-index 400 contre 100) : il doit
+  // être masqué avant l'ouverture, sinon la fenêtre de préparation reste invisible.
+  $('boot').classList.add('hidden');
   openScenInit();
+}
+function cancelScenInit(){
+  closeModal('scenInitModal');
+  scenInitId = null;
+  openBoot('scen');
 }
 function scenSetup(){
   return SCEN_SETUP[(S.camp || '') + '/' + scenInitId] || null;
@@ -2619,6 +2790,7 @@ function applyScenInit(){
     num = sel;
   }
   let placed = null;
+  let placedZones = [];
   if (num){
     const c = ADV[num];
     if (!c){ showToast('Carte ' + num + ' inexistante : non posée'); }
@@ -2637,7 +2809,11 @@ function applyScenInit(){
         if (nc > 1) cell.cp = cp;
         const target = freeGridCellNearCenter();
         if (target === null){ showToast('Grille pleine : carte non posée'); }
-        else { S.grid[target] = cell; placed = num; }
+        else {
+          S.grid[target] = cell;
+          placed = num;
+          placedZones = placeTerrainArrowCards(target, cell);
+        }
       }
     }
   }
@@ -2646,9 +2822,12 @@ function applyScenInit(){
   closeModal('scenInitModal');
   closeBoot();
   switchTab('regles');
-  showToast(placed
+  const zoneMsg = placedZones.length
+    ? ' · ' + placedZones.length + ' carte' + (placedZones.length > 1 ? 's' : '') + ' Zone/Exploration ajoutée' + (placedZones.length > 1 ? 's' : '') + ' par les flèches orange'
+    : '';
+  showToast((placed
     ? (pool ? 'Réserve de ' + hp + ' PV ajoutée · PV : ' + S.hp : 'PV : ' + hp) + ' · carte ' + placed + ' posée au centre de la grille, côté recto'
-    : (pool ? 'Réserve de ' + hp + ' PV ajoutée · PV : ' + S.hp : 'Scénario initialisé · PV : ' + hp));
+    : (pool ? 'Réserve de ' + hp + ' PV ajoutée · PV : ' + S.hp : 'Scénario initialisé · PV : ' + hp)) + zoneMsg);
 }
 
 // ================================================================ SAVE / LOAD
