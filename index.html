@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.6 : grille vidée au démarrage d’un nouveau scénario -->
-<title>The 7th Citadel — Assistant de jeu solo — v2.6</title>
+<!-- Version 2.7 : cartes Aventure révélées exclues des nouveaux choix -->
+<title>The 7th Citadel — Assistant de jeu solo — v2.7</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -434,7 +434,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.6</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.7</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -2255,7 +2255,7 @@ function advPickerPreview(){
   const nc = c.nc || 1;
   const unavailable = function(k){
     const cell = {t:'A', num:num, cp:k};
-    return !!S.disc[copyKey(cell)] || isBanned(cell);
+    return !!S.disc[copyKey(cell)] || isBanned(cell) || adventureCopyUsed(cell);
   };
   if (advPickerCopy < 0 || advPickerCopy >= nc || unavailable(advPickerCopy)){
     advPickerCopy = -1;
@@ -2269,7 +2269,7 @@ function advPickerPreview(){
     for (let k = 0; k < nc; k++){
       const cell = {t:'A', num:num, cp:k};
       const off = unavailable(k);
-      const status = isBanned(cell) ? 'Bannie' : (S.disc[copyKey(cell)] ? 'Défaussée' : '');
+      const status = isBanned(cell) ? 'Bannie' : (S.disc[copyKey(cell)] ? 'Défaussée' : (adventureCopyUsed(cell) ? 'Déjà utilisée' : ''));
       const vi = (c.vc || [])[k] || 0;
       const imgId = vi ? c.vars[vi - 1].b : c.b;
       const img = IMG[imgId] || '';
@@ -2285,7 +2285,7 @@ function advPickerPreview(){
     copiesEl.innerHTML = h;
   }
   if (advPickerCopy < 0){
-    pv.innerHTML = '<p style="color:var(--red);font-size:13px">Tous les exemplaires de cette carte sont bannis ou défaussés.</p>';
+    pv.innerHTML = '<p style="color:var(--red);font-size:13px">Tous les exemplaires de cette carte sont bannis, défaussés ou déjà utilisés.</p>';
     return;
   }
   const vi = (c.vc || [])[advPickerCopy] || 0;
@@ -2302,6 +2302,7 @@ function advPickerPickCopy(k){
   const cell = {t:'A', num:num, cp:k};
   if (isBanned(cell)){ showToast('Cet exemplaire est banni'); return; }
   if (S.disc[copyKey(cell)]){ showToast('Exemplaire défaussé'); return; }
+  if (adventureCopyUsed(cell)){ showToast('Cet exemplaire est déjà utilisé et n’est plus disponible'); return; }
   advPickerCopy = k;
   advPickerPreview();
 }
@@ -2332,6 +2333,7 @@ function advPickerConfirm(){
     const candidate = {t:'A', num:num, cp:advPickerCopy};
     if (advPickerCopy < 0 || isBanned(candidate)){ showToast('Cet exemplaire est banni'); return; }
     if (S.disc[copyKey(candidate)]){ showToast('Exemplaire défaussé'); return; }
+    if (adventureCopyUsed(candidate)){ showToast('Cet exemplaire est déjà utilisé et n’est plus disponible'); return; }
     cell = {t:'A', num:num, face:'b', cp:advPickerCopy};
     if (nc === 1) delete cell.cp;
   }
@@ -2990,7 +2992,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.6 — outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.7 — outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -3168,15 +3170,15 @@ function applyScenInit(){
     const c = ADV[num];
     if (!c){ showToast('Carte ' + num + ' inexistante : non posée'); }
     else {
-      // On cherche le premier exemplaire physique ni défaussé ni banni.
+      // On cherche le premier exemplaire physique ni utilisé, ni défaussé, ni banni.
       // Un bannissement ne vise que le couple (numéro, exemplaire, dos) choisi.
       const nc = c.nc || 1;
       let cp = -1;
       for (let k = 0; k < nc; k++){
         const cand = {t:'A', num:num, cp:k};
-        if (!S.disc[copyKey(cand)] && !isBanned(cand)){ cp = k; break; }
+        if (!adventureCopyUsed(cand) && !S.disc[copyKey(cand)] && !isBanned(cand)){ cp = k; break; }
       }
-      if (cp < 0){ showToast('Tous les exemplaires de la carte ' + num + ' sont bannis ou défaussés : non posée'); }
+      if (cp < 0){ showToast('Tous les exemplaires de la carte ' + num + ' sont déjà utilisés, bannis ou défaussés : non posée'); }
       else {
         const cell = {t:'A', num:num, face:'f'};
         if (nc > 1) cell.cp = cp;
