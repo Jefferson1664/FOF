@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.7 : cartes Aventure révélées exclues des nouveaux choix -->
-<title>The 7th Citadel — Assistant de jeu solo — v2.7</title>
+<!-- Version 2.8 : résolution des cartes dans le bac à sable -->
+<title>The 7th Citadel — Assistant de jeu solo — v2.8</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -204,6 +204,39 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 .sandbox-item .slotbox{width:120px; height:120px}
 .sandbox-reason{font:11px/1.4 'Segoe UI',Arial,sans-serif; color:var(--mut); text-align:center; overflow-wrap:anywhere}
 .sandbox-item>button{font:11px 'Segoe UI',Arial,sans-serif; padding:5px 8px; border-radius:5px; border:1px solid var(--border); background:var(--panel2); color:var(--ink); cursor:pointer}
+#sandboxFocus:empty{display:none}
+.sandbox-focus{border:1px solid var(--acc); border-radius:10px; background:var(--panel2); padding:14px; margin:12px 0 20px}
+.sandbox-focus-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}
+.sandbox-focus-head h3{margin:0; color:var(--acc); font-size:16px}
+.sandbox-focus-head button,.sandbox-leave button,.sandbox-draw-controls button{
+  font:12px 'Segoe UI',Arial,sans-serif; padding:7px 12px; border-radius:6px;
+  border:1px solid var(--border); background:var(--panel); color:var(--ink); cursor:pointer;
+}
+.sandbox-focus-img{display:block; width:min(560px,100%); height:auto; max-height:70vh; object-fit:contain; margin:0 auto 12px; border-radius:8px}
+.sandbox-focus-text{max-width:560px; margin:0 auto; color:#cfc9ae; font:13px/1.5 'Segoe UI',Arial,sans-serif; text-align:left; white-space:pre-wrap}
+.sandbox-focus-event{max-width:560px; margin:0 auto 12px; padding:24px; border-radius:8px; text-align:center; font-size:20px; font-weight:bold}
+#sandboxActionWorkspace{border-top:1px solid var(--border); margin-top:24px; padding-top:16px}
+.sandbox-section-title{color:var(--acc); font-size:15px; margin:14px 0 8px}
+.sandbox-draw-controls{display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin:12px 0 4px}
+.sandbox-draw-controls label{color:var(--mut); font:13px 'Segoe UI',Arial,sans-serif}
+.sandbox-draw-controls input{width:90px; padding:7px; border-radius:6px; border:1px solid var(--border); background:var(--panel2); color:var(--ink); font:15px 'Segoe UI',Arial,sans-serif; text-align:center}
+.sandbox-draw-controls button{background:var(--acc); color:#1b1608; border-color:var(--acc); font-weight:bold}
+.sandbox-draw-controls button:disabled{opacity:.4; cursor:default}
+#sandboxDrawHint{text-align:center; font-size:12px; margin:6px 0 12px}
+.sandbox-card-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin:10px 0 16px}
+.sandbox-action-card{display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--panel2)}
+.sandbox-action-card img{display:block; width:100%; aspect-ratio:1; object-fit:contain; border-radius:5px}
+.sandbox-action-name{font:11px/1.25 'Segoe UI',Arial,sans-serif; color:var(--ink); text-align:center; overflow-wrap:anywhere}
+.sandbox-action-pos{font:10px 'Segoe UI',Arial,sans-serif; color:var(--mut)}
+.sandbox-action-buttons{display:flex; justify-content:center; gap:4px; flex-wrap:wrap}
+.sandbox-action-buttons button{font:10px 'Segoe UI',Arial,sans-serif; padding:4px 7px; border-radius:4px; border:1px solid var(--border); background:var(--panel); color:var(--ink); cursor:pointer}
+.sandbox-action-buttons button:hover{border-color:var(--acc)}
+.sandbox-empty{justify-content:center; min-height:100px; color:var(--mut); font:11px 'Segoe UI',Arial,sans-serif; border-style:dashed; text-align:center}
+.sandbox-pile{border:1px solid var(--border); border-radius:8px; background:var(--panel2); padding:10px 12px; margin:10px 0}
+.sandbox-pile summary{cursor:pointer; color:var(--acc); font:13px 'Segoe UI',Arial,sans-serif}
+.sandbox-leave{display:flex; justify-content:center; margin:20px 0 8px}
+.sandbox-leave button{padding:10px 22px; background:var(--acc); color:#1b1608; border-color:var(--acc); font-weight:bold}
+@media(max-width:600px){.sandbox-card-list{grid-template-columns:repeat(2,1fr)}.sandbox-focus{padding:9px}}
 #gridToolbar{
   position:absolute; top:8px; left:8px; z-index:10; display:flex; gap:6px; flex-wrap:wrap;
 }
@@ -434,7 +467,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.7</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.8</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -444,7 +477,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   <button class="tabbtn active" data-tab="personnage" onclick="switchTab('personnage')">Personnage</button>
   <button class="tabbtn" data-tab="besace" onclick="switchTab('besace')">Besace</button>
   <button class="tabbtn" data-tab="quetes" onclick="switchTab('quetes')">Quêtes</button>
-  <button class="tabbtn" data-tab="sandbox" onclick="switchTab('sandbox')">Ancien bac à sable</button>
+  <button class="tabbtn" data-tab="sandbox" onclick="switchTab('sandbox')">Bac à sable</button>
   <button class="tabbtn" data-tab="grille" onclick="switchTab('grille')">Grille</button>
   <button class="tabbtn" data-tab="regles" onclick="switchTab('regles')">Règles</button>
   <button class="tabbtn" data-tab="dialogues" onclick="switchTab('dialogues')">Dialogues</button>
@@ -569,12 +602,33 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 
   <!-- ========== TAB: BAC À SABLE ========== -->
   <section id="tab-sandbox" class="tabpane">
-    <h2 class="text-acc" style="font-size:18px; margin:0 0 4px; text-align:center">Ancien bac à sable</h2>
+    <h2 class="text-acc" style="font-size:18px; margin:0 0 4px; text-align:center">Bac à sable</h2>
     <p class="text-mut" style="font-size:13px; text-align:center; margin:0 0 8px">
-      Cartes déjà conservées hors de la grille dans une ancienne sauvegarde. Les nouvelles révélations sont placées directement sur la grille.
+      Résolvez les cartes retirées de la grille, gérez vos cartes Action, puis quittez le bac. Une carte reste exclue des tirages tant qu’elle se trouve ici.
     </p>
+    <div id="sandboxFocus"></div>
     <div id="sandboxGrid"></div>
     <p class="grid-counter" id="sandboxCounter"></p>
+    <div id="sandboxActionWorkspace">
+      <h3 class="sandbox-section-title">Cartes Action</h3>
+      <div class="sandbox-draw-controls">
+        <label for="sandboxDrawCount">Nombre de cartes à tirer du dessus</label>
+        <input id="sandboxDrawCount" type="number" min="1" max="4" step="1" value="1" inputmode="numeric">
+        <button type="button" id="sandboxDrawBtn" onclick="drawCardsInSandbox()">Tirer</button>
+      </div>
+      <p class="text-mut" id="sandboxDrawHint"></p>
+      <h4 class="sandbox-section-title">Main · <span id="sandboxHandCount">0 / 4</span></h4>
+      <div id="sandboxHand" class="sandbox-card-list"></div>
+      <details class="sandbox-pile" id="sandboxDeckDetails">
+        <summary id="sandboxDeckSummary">Paquet Action · 0 carte · dessus en premier</summary>
+        <div id="sandboxDeckList" class="sandbox-card-list"></div>
+      </details>
+      <details class="sandbox-pile" id="sandboxDiscardDetails">
+        <summary id="sandboxDiscardSummary">Défausse · 0 carte · dessus en premier</summary>
+        <div id="sandboxDiscardList" class="sandbox-card-list"></div>
+      </details>
+      <div class="sandbox-leave"><button type="button" onclick="leaveSandbox()">Quitter le bac</button></div>
+    </div>
   </section>
 
   <!-- ========== TAB: GRILLE ========== -->
@@ -1308,6 +1362,7 @@ function isBanned(cell){
 
 // ---------------------------------------------------------------- tabs
 let currentTab = 'personnage';
+let sandboxFocusIndex = null; // carte du bac affichée en grand, session courante uniquement
 function switchTab(tab){
   currentTab = tab;
   document.querySelectorAll('.tabbtn').forEach(function(b){
@@ -2397,6 +2452,78 @@ function showCardDetail(cell){
 
 // ================================================================ BAC À SABLE
 
+function renderSandboxFocus(){
+  const el = $('sandboxFocus');
+  if (!el) return;
+  const items = S.sandbox || [];
+  if (sandboxFocusIndex === null || !items[sandboxFocusIndex]){
+    if (!items.length) sandboxFocusIndex = null;
+    el.innerHTML = items.length ? '<p class="text-mut" style="text-align:center">Cliquez sur une carte du bac pour l’afficher en grand.</p>' : '';
+    return;
+  }
+  const cell = items[sandboxFocusIndex];
+  const ci = cardInfo(cell, 'f');
+  const img = ci && ci.img && IMG[ci.img] ? IMG[ci.img] : '';
+  const text = ci ? (S.lang === 'it' ? (ci.it || '') : (ci.fr || '')) : '';
+  let visual = '';
+  if (ci && ci.isEvent){
+    const color = ci.color || '#c96a4a';
+    visual = '<div class="sandbox-focus-event" style="background:' + color + '22;border:2px solid ' + color + ';color:' + color + '">' + esc(cell.text) + '</div>';
+  } else if (img){
+    visual = '<img class="sandbox-focus-img" src="' + img + '" alt="">';
+  } else {
+    visual = '<p class="text-mut" style="text-align:center">' + esc(ci ? ci.label : 'Carte') + '</p>';
+  }
+  el.innerHTML = '<div class="sandbox-focus"><div class="sandbox-focus-head"><h3>'
+    + esc(ci ? ci.label : 'Carte à résoudre') + '</h3><button type="button" onclick="sandboxFocusIndex=null;renderSandbox()">Réduire</button></div>'
+    + visual + (text && !(ci && ci.isEvent) ? '<div class="sandbox-focus-text">' + esc(text) + '</div>' : '') + '</div>';
+}
+function renderSandboxActionCard(id, zone, index, position){
+  const sk = skillById(id);
+  const img = sk ? skillImage(sk, 'f') : '';
+  const name = sk ? skillName(sk) : id;
+  let buttons = '';
+  if (zone === 'hand'){
+    buttons = '<button type="button" onclick="moveSandboxActionCard(\'hand\',' + index + ',\'discard\')">Défausser</button>'
+      + '<button type="button" onclick="moveSandboxActionCard(\'hand\',' + index + ',\'deck\')">Paquet</button>';
+  } else if (zone === 'deck'){
+    buttons = '<button type="button" onclick="moveSandboxActionCard(\'deck\',' + index + ',\'hand\')">Main</button>'
+      + '<button type="button" onclick="moveSandboxActionCard(\'deck\',' + index + ',\'discard\')">Défausser</button>';
+  } else {
+    buttons = '<button type="button" onclick="moveSandboxActionCard(\'discard\',' + index + ',\'hand\')">Main</button>'
+      + '<button type="button" onclick="moveSandboxActionCard(\'discard\',' + index + ',\'deck\')">Paquet</button>';
+  }
+  return '<div class="sandbox-action-card">'
+    + (img ? '<img src="' + img + '" alt="">' : '')
+    + '<div class="sandbox-action-name">' + esc(name) + '</div>'
+    + '<div class="sandbox-action-pos">' + esc(position) + '</div>'
+    + '<div class="sandbox-action-buttons">' + buttons + '</div></div>';
+}
+function renderSandboxActions(){
+  const handCount = S.hand.filter(Boolean).length;
+  const free = 4 - handCount;
+  $('sandboxHandCount').textContent = handCount + ' / 4';
+  $('sandboxDeckSummary').textContent = 'Paquet Action · ' + S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + ' · dessus en premier';
+  $('sandboxDiscardSummary').textContent = 'Défausse · ' + S.discard.length + ' carte' + (S.discard.length > 1 ? 's' : '') + ' · dessus en premier';
+  let handHtml = '';
+  for (let i = 0; i < 4; i++){
+    handHtml += S.hand[i] ? renderSandboxActionCard(S.hand[i], 'hand', i, 'Emplacement ' + (i + 1))
+      : '<div class="sandbox-action-card sandbox-empty">Emplacement ' + (i + 1) + '<br>vide</div>';
+  }
+  $('sandboxHand').innerHTML = handHtml;
+  $('sandboxDeckList').innerHTML = S.deck.length ? S.deck.map(function(id, i){
+    return renderSandboxActionCard(id, 'deck', i, i === 0 ? 'Dessus · carte 1' : 'Carte ' + (i + 1) + ' depuis le dessus');
+  }).join('') : '<p class="text-mut">Le paquet Action est vide.</p>';
+  let discardHtml = '';
+  for (let pos = 0; pos < S.discard.length; pos++){
+    const i = S.discard.length - 1 - pos;
+    discardHtml += renderSandboxActionCard(S.discard[i], 'discard', i, pos === 0 ? 'Dessus · carte 1' : 'Carte ' + (pos + 1) + ' depuis le dessus');
+  }
+  $('sandboxDiscardList').innerHTML = discardHtml || '<p class="text-mut">La défausse est vide.</p>';
+  $('sandboxDrawHint').textContent = free + ' place' + (free > 1 ? 's' : '') + ' libre' + (free > 1 ? 's' : '')
+    + ' · ' + S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + ' dans le paquet. Tirage depuis le dessus, sans mélanger.';
+  $('sandboxDrawBtn').disabled = free <= 0 || S.deck.length === 0;
+}
 function renderSandbox(){
   const el = $('sandboxGrid');
   if (!el) return;
@@ -2409,17 +2536,74 @@ function renderSandbox(){
       + '</div><div class="sandbox-reason">' + esc(cell.sbReason || 'Carte conservée hors de la grille.') + '</div>'
       + '<button type="button" onclick="removeFromSandbox(' + i + ')">Remettre dans le paquet</button></div>';
   }).join('') : '<p class="text-mut" style="grid-column:1/-1;text-align:center">Aucune carte dans le bac à sable.</p>';
-  $('sandboxCounter').textContent = items.length + ' carte' + (items.length > 1 ? 's' : '') + ' · exclue' + (items.length > 1 ? 's' : '') + ' des prochains tirages du scénario';
+  $('sandboxCounter').textContent = items.length + ' carte' + (items.length > 1 ? 's' : '')
+    + ' dans le bac · disponible' + (items.length > 1 ? 's' : '') + ' à nouveau après « Remettre dans le paquet »';
+  renderSandboxFocus();
+  renderSandboxActions();
 }
 function sandboxSlotClick(i){
-  if (S.sandbox[i]) showCardDetail(S.sandbox[i]);
+  if (!S.sandbox[i]) return;
+  sandboxFocusIndex = i;
+  renderSandbox();
+  const focus = $('sandboxFocus');
+  if (focus && focus.scrollIntoView) focus.scrollIntoView({behavior:'smooth', block:'start'});
 }
 function removeFromSandbox(i){
   if (!S.sandbox[i]) return;
   const cell = S.sandbox.splice(i, 1)[0];
+  if (sandboxFocusIndex !== null){
+    if (i < sandboxFocusIndex) sandboxFocusIndex--;
+    else if (i === sandboxFocusIndex) sandboxFocusIndex = S.sandbox.length ? Math.min(i, S.sandbox.length - 1) : null;
+  }
   saveState(true);
   renderSandbox();
-  showToast('Carte ' + (cell.num || '') + ' remise dans le paquet');
+  showToast('Carte ' + (cell.num || cell.text || '') + ' remise dans le paquet');
+}
+function moveSandboxActionCard(from, index, to){
+  if (from === to || ['hand', 'deck', 'discard'].indexOf(from) < 0 || ['hand', 'deck', 'discard'].indexOf(to) < 0) return;
+  let id = null;
+  if (from === 'hand') id = S.hand[index];
+  else if (from === 'deck') id = S.deck[index];
+  else id = S.discard[index];
+  if (!id) return;
+  let handIndex = -1;
+  if (to === 'hand'){
+    handIndex = S.hand.findIndex(function(c){ return !c; });
+    if (handIndex < 0){ showToast('Main pleine : 4 cartes maximum'); return; }
+  }
+  if (from === 'hand') S.hand[index] = null;
+  else if (from === 'deck') S.deck.splice(index, 1);
+  else S.discard.splice(index, 1);
+  if (to === 'hand') S.hand[handIndex] = id;
+  else if (to === 'deck') S.deck.push(id);
+  else S.discard.push(id);
+  saveState(true);
+  renderSandbox();
+  renderPersonnage();
+  const labels = {hand:'main', deck:'paquet Action', discard:'défausse'};
+  showToast('Carte déplacée vers ' + labels[to]);
+}
+function drawCardsInSandbox(){
+  const requested = Math.max(1, Math.floor(Number($('sandboxDrawCount').value) || 1));
+  const free = 4 - S.hand.filter(Boolean).length;
+  const count = Math.min(requested, free, S.deck.length);
+  if (count <= 0){
+    showToast(free <= 0 ? 'Main pleine : 4 cartes maximum' : 'Le paquet Action est vide');
+    return;
+  }
+  for (let k = 0; k < count; k++){
+    const empty = S.hand.findIndex(function(c){ return !c; });
+    S.hand[empty] = S.deck.shift();
+  }
+  saveState(true);
+  renderSandbox();
+  renderPersonnage();
+  showToast(count + ' carte' + (count > 1 ? 's' : '') + ' tirée' + (count > 1 ? 's' : '') + ' du dessus'
+    + (count < requested ? ' · main ou paquet limite le tirage' : ''));
+}
+function leaveSandbox(){
+  closeModal('cardDetailModal');
+  switchTab('grille');
 }
 
 // ================================================================ GRILLE TAB
@@ -2762,7 +2946,8 @@ function openGridRemove(i){
     $('removeTitle').textContent = 'Événement : ' + cell.text;
     $('removeSub').textContent = 'Que faites-vous de cet événement ?';
     acts.innerHTML =
-      '<button onclick="gridRemoveAction(\'store\')">Retirer de la grille<span class="desc">L\'événement est effacé de la case</span></button>';
+      '<button onclick="gridRemoveAction(\'resolve\')">Résoudre<span class="desc">Envoyer dans le bac à sable et afficher la carte en grand.</span></button>'
+      + '<button onclick="gridRemoveAction(\'store\')">Retirer de la grille<span class="desc">L\'événement est effacé de la case</span></button>';
     openModal('removeModal');
     return;
   }
@@ -2770,7 +2955,8 @@ function openGridRemove(i){
   $('removeTitle').textContent = 'Retirer : ' + (ci ? ci.label : 'carte');
   $('removeSub').textContent = 'Que faites-vous de cette carte ?';
   acts.innerHTML =
-    '<button onclick="gridRemoveAction(\'ban\')">Bannir<span class="desc">Seul cet exemplaire est banni, avec son dos. Les autres cartes portant le même numéro restent disponibles.</span></button>'
+    '<button onclick="gridRemoveAction(\'resolve\')">Résoudre<span class="desc">Envoyer dans le bac à sable et afficher la carte au zoom maximal.</span></button>'
+    + '<button onclick="gridRemoveAction(\'ban\')">Bannir<span class="desc">Seul cet exemplaire est banni, avec son dos. Les autres cartes portant le même numéro restent disponibles.</span></button>'
     + '<button onclick="gridRemoveAction(\'disc\')">Défausser<span class="desc">Supprimée pour le scénario en cours</span></button>'
     + '<button onclick="gridRemoveAction(\'store\')">Ranger<span class="desc">La carte retourne dans le paquet</span></button>'
     + '<button onclick="gridRemoveAction(\'besace\')">Besace<span class="desc">Placée dans la besace du personnage</span></button>'
@@ -2781,8 +2967,15 @@ function openGridRemove(i){
 function gridRemoveAction(kind){
   if (gridRemoveTarget === null) return;
   const cell = S.grid[gridRemoveTarget];
+  let resolved = false;
   if (cell){
-    if (kind === 'ban') S.banned[typeKey(cell)] = true;
+    if (kind === 'resolve'){
+      cell.sbReason = 'À résoudre';
+      S.sandbox.push(cell);
+      sandboxFocusIndex = S.sandbox.length - 1;
+      resolved = true;
+    }
+    else if (kind === 'ban') S.banned[typeKey(cell)] = true;
     else if (kind === 'disc') S.disc[copyKey(cell)] = true;
     else if (kind === 'besace'){
       const idx = S.besace.indexOf(null);
@@ -2800,6 +2993,11 @@ function gridRemoveAction(kind){
   closeModal('removeModal');
   saveState(true);
   renderGrid();
+  if (resolved){
+    switchTab('sandbox');
+    $('content').scrollTop = 0;
+    showToast('Carte envoyée dans le bac à sable');
+  }
 }
 
 function clearGrid(){
@@ -2992,7 +3190,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.7 — outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.8 — outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -3032,6 +3230,7 @@ function closeBoot(){ $('boot').classList.add('hidden'); renderAll(); }
 function pickCamp(cid){
   S.camp = cid;
   S.banned = {}; S.disc = {}; S.zoneDrawn = {}; S.sandbox = [];
+  sandboxFocusIndex = null;
   S.besace = Array(12).fill(null);
   S.quetes = Array(12).fill(null);
   // Nouvelle menace : on reconstitue le paquet Action (15 cartes Character + 5 cartes X).
@@ -3155,6 +3354,7 @@ function applyScenInit(){
   S.disc = {};
   S.zoneDrawn = {}; // les tirages aléatoires sont propres à chaque scénario
   S.sandbox = [];
+  sandboxFocusIndex = null;
   // Première carte Aventure, posée côté recto sur la grille
   let num = null;
   const sel = $('scenInitCardSel').value;
@@ -3247,6 +3447,7 @@ function importSave(input){
       S.zoneDrawn = d.zoneDrawn || {};
       S.grid = d.grid || {};
       S.sandbox = Array.isArray(d.sandbox) ? d.sandbox : [];
+      sandboxFocusIndex = null;
       S.cs = d.cs || 60; S.tx = d.tx; S.ty = d.ty;
       while (S.besace.length < 12) S.besace.push(null);
       while (S.quetes.length < 12) S.quetes.push(null);

@@ -85,11 +85,12 @@ Correction des tables 3.7 : les German/Enemy Force Packages conservent désormai
 ## v0.7.6
 Vérification des tables de mission à partir des tableaux PDF structurés pour toutes les missions : Enemy Higher HQ Events, Enemy Force Packages et, lorsqu’elle existe, Package Placement. Les cellules sont désormais conservées intégralement et rendues en véritables colonnes sans troncature.
 
-## The 7th Citadel : assistant solo v2.7
+## The 7th Citadel : assistant solo v2.8
 
 - Application : https://jefferson1664.github.io/FOF/
 - Fichier maître : `index.html`. Les prochaines versions sont à modifier dans ce fichier uniquement.
-- Version 2.7 : une carte Aventure déjà révélée ou engagée sur la grille, en besace, en quête ou dans l’ancien bac à sable ne peut plus être choisie une seconde fois. Les autres exemplaires du même numéro restent disponibles.
+- Version 2.8 : le menu de la croix propose « Résoudre ». La carte rejoint le bac à sable et s’affiche en grand, jusqu’à 560 px. Le bac synchronise le paquet Action, la défausse et la main de 4 cartes, avec tirage numéroté depuis le dessus et déplacement ou défausse des cartes. « Quitter le bac » retourne à la grille sans ranger la carte ; « Remettre dans le paquet » la rend à nouveau disponible.
+- Version 2.7 : une carte Aventure déjà révélée ou engagée sur la grille, en besace, en quête ou dans le bac à sable ne peut plus être choisie une seconde fois. Les autres exemplaires du même numéro restent disponibles. Le bouton « Ranger » remet la carte dans le paquet et la rend à nouveau choisissable.
 - Version 2.6 : au démarrage validé d’un nouveau scénario, la grille est vidée avant la pose de la préparation. Annuler conserve la grille.
 - Ancienne adresse : https://jefferson1664.github.io/FOF/7th-citadel-v2.html, conservée en version 2.5 et à ne plus utiliser.
 - Sur iPad, ouvrir l’adresse racine dans Edge plutôt que le HTML local. iOS peut isoler un fichier ouvert depuis Fichiers et lui interdire de lire les dossiers `grille-data/` et `campagne/`, même lorsqu’ils sont visibles à côté du HTML.
