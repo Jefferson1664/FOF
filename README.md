@@ -89,5 +89,6 @@ Vérification des tables de mission à partir des tableaux PDF structurés pour 
 
 - Application : https://jefferson1664.github.io/FOF/7th-citadel-v2.html
 - La racine https://jefferson1664.github.io/FOF/ ouvre la même version 2.5.
+- Fichier de lancement : `index.html`, copie identique de `7th-citadel-v2.html`.
 - Sur iPad, ouvrir ces adresses dans Edge plutôt que le HTML local. iOS peut isoler un fichier ouvert depuis Fichiers et lui interdire de lire les dossiers `grille-data/` et `campagne/`, même lorsqu’ils sont visibles à côté du HTML.
 - Les sauvegardes `localStorage` sont séparées entre une page locale `file://` et le site HTTPS. Utiliser l’export/import JSON pour les transférer.
