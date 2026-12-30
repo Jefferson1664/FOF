@@ -927,6 +927,7 @@ function loadState(){
   S.grid = S.grid || {};
   S.banned = S.banned || {};
   S.disc = S.disc || {};
+  S.zoneDrawn = S.zoneDrawn || {}; // cartes Exploration tirées au hasard dans le scénario
   S.besace = S.besace || [];       // array of 12 slots (null or card cell)
   S.quetes = S.quetes || [];       // array of 12 slots (null or card cell)
   S.hand = S.hand || [null, null, null, null];
@@ -1900,16 +1901,19 @@ function advPickerZoneFill(){
   advPickerPreview();
 }
 
-// Tirage aléatoire d'une carte Exploration dans la zone (hors bannies, défaussées et déjà posées)
+// Tirage aléatoire d'une carte Exploration dans la zone. Une carte tirée au
+// hasard reste exclue pour tout le scénario, même si elle quitte ensuite la grille.
+// Les cartes déjà posées sont aussi exclues pour assurer la compatibilité avec les anciennes sauvegardes.
 function drawRandomZoneCard(z){
   z = String(z);
   const zone = ZONES[z];
   if (!zone || !Array.isArray(zone.cards) || !zone.cards.length) return null;
   const cards = zone.cards;
-  let pool = [];
+  const drawn = S.zoneDrawn || (S.zoneDrawn = {});
+  const pool = [];
   cards.forEach(function(cd, idx){
-    if (S.banned['Z' + z + '-' + idx]) return;
-    if (S.disc['Z' + z + '-' + idx]) return;
+    const key = 'Z' + z + '-' + idx;
+    if (S.banned[key] || S.disc[key] || drawn[key]) return;
     let used = false;
     Object.keys(S.grid).forEach(function(k){
       const c = S.grid[k];
@@ -1918,13 +1922,11 @@ function drawRandomZoneCard(z){
     });
     if (!used) pool.push(idx);
   });
-  if (!pool.length){
-    cards.forEach(function(cd, idx){
-      if (!S.banned['Z' + z + '-' + idx] && !S.disc['Z' + z + '-' + idx]) pool.push(idx);
-    });
-  }
-  if (!pool.length) pool = cards.map(function(cd, idx){ return idx; });
-  return pool[Math.floor(Math.random() * pool.length)];
+  // Aucune remise en jeu des cartes déjà tirées quand la zone est épuisée.
+  if (!pool.length) return null;
+  const ci = pool[Math.floor(Math.random() * pool.length)];
+  drawn['Z' + z + '-' + ci] = true;
+  return ci;
 }
 
 function terrainArrowKey(cell){
@@ -2052,6 +2054,10 @@ function advPickerConfirm(){
     const z = $('advPickerZone').value || '0';
     if (!ZONES[z] || !ZONES[z].cards.length){ showToast('Zone invalide'); return; }
     const ci = drawRandomZoneCard(z);
+    if (ci === null || ci === undefined){
+      showToast('Aucune carte disponible dans cette zone : toutes ont déjà été tirées ou sont indisponibles');
+      return;
+    }
     cell = {t:'Z', zn:z, ci:ci, face:'b'};
   } else {
     const raw = $('advPickerNum').value.replace(/\D/g, '');
@@ -2659,7 +2665,7 @@ function closeBoot(){ $('boot').classList.add('hidden'); renderAll(); }
 
 function pickCamp(cid){
   S.camp = cid;
-  S.banned = {}; S.disc = {};
+  S.banned = {}; S.disc = {}; S.zoneDrawn = {};
   S.besace = Array(12).fill(null);
   S.quetes = Array(12).fill(null);
   // Nouvelle menace : on reconstitue le paquet Action (15 cartes Character + 5 cartes X).
@@ -2780,6 +2786,7 @@ function applyScenInit(){
   }
   S.scen = scenInitId;
   S.disc = {};
+  S.zoneDrawn = {}; // les tirages aléatoires sont propres à chaque scénario
   // Première carte Aventure, posée côté recto sur la grille
   let num = null;
   const sel = $('scenInitCardSel').value;
@@ -2839,7 +2846,7 @@ function exportSave(){
     character:S.character, hp:S.hp, hpMax:S.hpMax,
     deck:S.deck, discard:S.discard, blocked:S.blocked, hand:S.hand,
     besace:S.besace, quetes:S.quetes,
-    banned:S.banned, disc:S.disc, grid:S.grid,
+    banned:S.banned, disc:S.disc, zoneDrawn:S.zoneDrawn, grid:S.grid,
     cs:S.cs, tx:S.tx, ty:S.ty
   };
   const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
@@ -2869,6 +2876,7 @@ function importSave(input){
       S.besace = d.besace || d.inv || Array(12).fill(null);
       S.quetes = d.quetes || d.quest || Array(12).fill(null);
       S.banned = d.banned || {}; S.disc = d.disc || {};
+      S.zoneDrawn = d.zoneDrawn || {};
       S.grid = d.grid || {};
       S.cs = d.cs || 60; S.tx = d.tx; S.ty = d.ty;
       while (S.besace.length < 12) S.besace.push(null);
