@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.5 : numéros verts, choix sur les dos et placement sur la grille -->
-<title>The 7th Citadel — Assistant de jeu solo — v2.5</title>
+<!-- Version 2.6 : grille vidée au démarrage d’un nouveau scénario -->
+<title>The 7th Citadel — Assistant de jeu solo — v2.6</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -434,7 +434,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.5</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.6</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -780,6 +780,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
       <input class="num" id="scenInitCardNum" type="text" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ex : 075" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation();focusNumericInput(this)">
     </div>
     <div class="scen-note" id="scenInitTake" style="display:none"></div>
+    <div class="scen-note" id="scenInitGridWarn">Au démarrage, la grille actuelle sera vidée, puis la préparation du scénario sera posée.</div>
     <div class="scen-warn" id="scenInitDeckWarn" style="display:none">
       Le paquet Action n'a pas encore été constitué pour cette menace.
       <button class="ghost" onclick="openDeckBuilder()" style="margin-left:8px;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid var(--orange);background:var(--panel2);color:var(--ink);cursor:pointer;font-family:inherit">Constituer le paquet (15 + 5 cartes)</button>
@@ -2989,7 +2990,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.5 — outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.6 — outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -3148,6 +3149,7 @@ function applyScenInit(){
     S.hp = hp;
   }
   S.scen = scenInitId;
+  S.grid = {}; // un nouveau scénario repart d’une grille vide, sans conserver l’ancienne partie
   S.disc = {};
   S.zoneDrawn = {}; // les tirages aléatoires sont propres à chaque scénario
   S.sandbox = [];

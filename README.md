@@ -85,10 +85,11 @@ Correction des tables 3.7 : les German/Enemy Force Packages conservent désormai
 ## v0.7.6
 Vérification des tables de mission à partir des tableaux PDF structurés pour toutes les missions : Enemy Higher HQ Events, Enemy Force Packages et, lorsqu’elle existe, Package Placement. Les cellules sont désormais conservées intégralement et rendues en véritables colonnes sans troncature.
 
-## The 7th Citadel : assistant solo v2.5
+## The 7th Citadel : assistant solo v2.6
 
-- Application : https://jefferson1664.github.io/FOF/7th-citadel-v2.html
-- La racine https://jefferson1664.github.io/FOF/ ouvre la même version 2.5.
-- Fichier de lancement : `index.html`, copie identique de `7th-citadel-v2.html`.
-- Sur iPad, ouvrir ces adresses dans Edge plutôt que le HTML local. iOS peut isoler un fichier ouvert depuis Fichiers et lui interdire de lire les dossiers `grille-data/` et `campagne/`, même lorsqu’ils sont visibles à côté du HTML.
+- Application : https://jefferson1664.github.io/FOF/
+- Fichier maître : `index.html`. Les prochaines versions sont à modifier dans ce fichier uniquement.
+- Version 2.6 : au démarrage validé d’un nouveau scénario, la grille est vidée avant la pose de la préparation. Annuler conserve la grille.
+- Ancienne adresse : https://jefferson1664.github.io/FOF/7th-citadel-v2.html, conservée en version 2.5 et à ne plus utiliser.
+- Sur iPad, ouvrir l’adresse racine dans Edge plutôt que le HTML local. iOS peut isoler un fichier ouvert depuis Fichiers et lui interdire de lire les dossiers `grille-data/` et `campagne/`, même lorsqu’ils sont visibles à côté du HTML.
 - Les sauvegardes `localStorage` sont séparées entre une page locale `file://` et le site HTTPS. Utiliser l’export/import JSON pour les transférer.
