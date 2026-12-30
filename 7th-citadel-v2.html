@@ -186,6 +186,23 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
   border-radius:0 0 0 3px; display:none; font-family:Arial,sans-serif; cursor:pointer;
 }
 .gcell:hover .del{display:block}
+.gcell .cardface{position:absolute; inset:0; transform-origin:center center}
+.gcell .cardface>img{width:100%; height:100%; object-fit:cover; display:block; -webkit-user-drag:none}
+.gcell .del{z-index:5}
+.numbox-hotspot{
+  position:absolute; z-index:3; margin:0; padding:0; cursor:pointer;
+  background:rgba(106,154,74,.08); border:1px solid rgba(130,190,90,.5);
+  border-radius:3px; -webkit-tap-highlight-color:transparent;
+}
+.numbox-hotspot:hover, .numbox-hotspot:focus{
+  background:rgba(106,154,74,.28); border-color:#b9e88a; outline:none;
+}
+.modal-box input{-webkit-user-select:text; user-select:text}
+#sandboxGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:16px; margin:20px 0}
+.sandbox-item{display:flex; flex-direction:column; align-items:center; gap:7px; min-width:0}
+.sandbox-item .slotbox{width:120px; height:120px}
+.sandbox-reason{font:11px/1.4 'Segoe UI',Arial,sans-serif; color:var(--mut); text-align:center; overflow-wrap:anywhere}
+.sandbox-item>button{font:11px 'Segoe UI',Arial,sans-serif; padding:5px 8px; border-radius:5px; border:1px solid var(--border); background:var(--panel2); color:var(--ink); cursor:pointer}
 #gridToolbar{
   position:absolute; top:8px; left:8px; z-index:10; display:flex; gap:6px; flex-wrap:wrap;
 }
@@ -426,6 +443,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   <button class="tabbtn active" data-tab="personnage" onclick="switchTab('personnage')">Personnage</button>
   <button class="tabbtn" data-tab="besace" onclick="switchTab('besace')">Besace</button>
   <button class="tabbtn" data-tab="quetes" onclick="switchTab('quetes')">Quêtes</button>
+  <button class="tabbtn" data-tab="sandbox" onclick="switchTab('sandbox')">Bac à sable</button>
   <button class="tabbtn" data-tab="grille" onclick="switchTab('grille')">Grille</button>
   <button class="tabbtn" data-tab="regles" onclick="switchTab('regles')">Règles</button>
   <button class="tabbtn" data-tab="dialogues" onclick="switchTab('dialogues')">Dialogues</button>
@@ -548,6 +566,16 @@ details.spoiler .mdsec{padding:4px 14px 12px}
     <p class="grid-counter" id="quetesCounter"></p>
   </section>
 
+  <!-- ========== TAB: BAC À SABLE ========== -->
+  <section id="tab-sandbox" class="tabpane">
+    <h2 class="text-acc" style="font-size:18px; margin:0 0 4px; text-align:center">Bac à sable</h2>
+    <p class="text-mut" style="font-size:13px; text-align:center; margin:0 0 8px">
+      Cartes révélées sans triangle doré exploitable. Elles restent exclues des prochains tirages du scénario.
+    </p>
+    <div id="sandboxGrid"></div>
+    <p class="grid-counter" id="sandboxCounter"></p>
+  </section>
+
   <!-- ========== TAB: GRILLE ========== -->
   <section id="tab-grille" class="tabpane">
     <div id="gridWrap">
@@ -620,7 +648,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 </div>
 
 <!-- Card/event picker (for besace, quêtes, grille) -->
-<div class="modal-overlay" id="advPickerModal" onclick="if(event.target===this)closeModal('advPickerModal')">
+<div class="modal-overlay" id="advPickerModal">
   <div class="modal-box">
     <h3 id="advPickerTitle">Choisir une carte</h3>
     <p class="modal-sub" id="advPickerSub"></p>
@@ -634,7 +662,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
     </div>
     <div id="advPickerAdvSection">
       <label>Numéro de la carte (000–600)</label>
-      <input class="num" id="advPickerNum" maxlength="3" inputmode="numeric" placeholder="ex : 199" oninput="advPickerPreview()">
+      <input class="num" id="advPickerNum" type="text" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ex : 199" oninput="advPickerPreview()" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation();focusNumericInput(this)">
       <div id="advPickerPreview" class="mt8 text-center"></div>
       <div id="advPickerCopies"></div>
     </div>
@@ -712,8 +740,20 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   </div>
 </div>
 
+<!-- Choix de l'exemplaire révélé par un numéro vert -->
+<div class="modal-overlay" id="numboxCopyModal" onclick="if(event.target===this)cancelNumboxCopy()">
+  <div class="modal-box wide">
+    <h3 id="numboxCopyTitle">Choisir un exemplaire</h3>
+    <p class="modal-sub" id="numboxCopySub"></p>
+    <div class="picker-grid" id="numboxCopyGrid"></div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="cancelNumboxCopy()">Annuler</button>
+    </div>
+  </div>
+</div>
+
 <!-- Scenario initialization -->
-<div class="modal-overlay" id="scenInitModal" onclick="if(event.target===this)cancelScenInit()">
+<div class="modal-overlay" id="scenInitModal">
   <div class="modal-box">
     <h3 id="scenInitTitle">Initialisation du scénario</h3>
     <p class="modal-sub">Valeurs lues dans la phase de préparation du livret. Modifiables si besoin.</p>
@@ -736,7 +776,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
     </div>
     <div class="scen-row" id="scenInitCustomRow" style="display:none">
       <label for="scenInitCardNum">Numéro libre (000–600)</label>
-      <input class="num" id="scenInitCardNum" maxlength="3" inputmode="numeric" placeholder="ex : 075">
+      <input class="num" id="scenInitCardNum" type="text" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ex : 075" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation();focusNumericInput(this)">
     </div>
     <div class="scen-note" id="scenInitTake" style="display:none"></div>
     <div class="scen-warn" id="scenInitDeckWarn" style="display:none">
@@ -916,6 +956,12 @@ function showToast(msg){
 }
 function openModal(id){ $(id).classList.add('open'); }
 function closeModal(id){ $(id).classList.remove('open'); }
+function focusNumericInput(input){
+  if (!input) return;
+  // Le focus est redonné dans le geste utilisateur, sans faire défiler la modale.
+  try { input.focus({preventScroll:true}); } catch(e){ input.focus(); }
+  try { const n = input.value.length; input.setSelectionRange(n, n); } catch(e){}
+}
 
 // ---------------------------------------------------------------- state
 const SKEY = 'citadel-v2';
@@ -928,6 +974,7 @@ function loadState(){
   S.banned = S.banned || {};
   S.disc = S.disc || {};
   S.zoneDrawn = S.zoneDrawn || {}; // cartes Exploration tirées au hasard dans le scénario
+  S.sandbox = Array.isArray(S.sandbox) ? S.sandbox : []; // cartes révélées sans triangle exploitable
   S.besace = S.besace || [];       // array of 12 slots (null or card cell)
   S.quetes = S.quetes || [];       // array of 12 slots (null or card cell)
   S.hand = S.hand || [null, null, null, null];
@@ -1170,6 +1217,12 @@ const TERRAIN_ARROWS = {
   "504#0":"W10,E10",
   "511#0":"W10,E10"
 };
+// Numéros verts cliquables : [numéro, direction, x1, y1, x2, y2] sur une image 740 × 740.
+// A = pas de flèche orange. Les directions sont celles du recto à rotation 0.
+const NUMBOX_HOTSPOTS = {"015#1":[["031","W",108,268,236,349],["018","A",568,339,693,412],["019","S",250,548,386,628]],"019#0":[["036","A",515,334,654,413],["026","S",175,549,315,632]],"026#1":[["043","A",543,230,676,304],["032","W",106,311,237,397],["034","S",246,547,388,627]],"058#0":[["491","N",300,107,442,188],["076","A",271,325,402,403],["504","E",512,330,633,413],["511","W",106,355,233,439],["497","S",302,554,440,635]],"068#0":[["079","N",30,94,224,215],["165","A",555,236,685,310],["147","W",92,401,226,490],["238","E",516,422,631,503],["167","S",293,554,421,630]],"075#0":[["077","A",161,380,290,454],["094","E",517,499,637,575],["081","S",201,554,331,625]],"078#0":[["491","N",304,108,444,191],["511","W",108,329,236,416],["504","E",511,335,635,417],["076","A",428,511,558,578],["497","S",278,551,414,632]],"079#0":[["178","N",442,111,558,198],["260","A",44,218,173,292],["191","E",517,302,634,377],["128","W",111,383,228,457],["068","S",178,555,307,629]],"081#0":[["075","N",382,111,520,189],["160","A",89,270,217,344],["108","E",518,372,636,447],["185","S",341,555,470,628]],"084#0":[["108","N",297,106,425,177],["185","W",109,260,228,335],["261","A",578,453,721,521],["197","S",225,546,353,617]],"086#0":[["141","A",492,100,620,174],["138","A",120,364,250,432],["161","E",511,338,634,421],["094","S",317,549,446,620]],"088#0":[["491","N",323,105,456,193],["076","A",466,279,602,359],["511","W",108,324,234,410],["504","E",507,395,635,483],["497","S",231,544,373,631]],"090#0":[["161","N",82,108,212,184],["119","E",515,66,632,146],["120","A",305,220,434,296],["094","W",108,298,228,374]],"093#0":[["116","A",318,102,454,181],["211","W",107,158,224,233],["114","E",510,262,631,338]],"094#0":[["057","A",138,155,268,227],["086","N",397,101,550,188],["075","W",110,283,226,357],["090","E",516,282,632,355],["108","S",60,553,188,625],["061","A",380,630,490,710]],"094#1":[["487","A",127,151,277,232],["086","N",420,110,535,185],["075","W",110,282,225,356],["090","E",516,286,628,357],["108","S",78,560,185,625],["061","A",380,630,490,710]],"096#0":[["197","W",98,261,224,352],["222","A",510,430,650,520],["145","S",225,545,345,635]],"097#0":[["183","W",109,41,230,115],["360","A",128,276,256,346],["142","E",518,441,634,515],["359","S",340,548,469,619]],"107#0":[["114","W",107,208,231,285],["447","A",345,420,480,500],["385","S",425,544,562,633]],"108#0":[["094","N",289,108,423,182],["081","W",110,204,235,281],["112","A",580,330,700,410],["084","S",470,550,575,630]],"114#0":[["257","N",478,110,608,181],["093","W",108,138,232,213],["107","E",514,288,632,364],["063","A",93,391,223,468],["407","S",457,545,584,622]],"115#0":[["410","N",430,112,563,184],["117","A",186,349,314,421],["211","S",387,552,516,624]],"119#0":[["090","W",106,114,234,190],["136","A",314,129,467,204],["128","E",515,508,629,583]],"119#1":[["090","W",104,111,233,197],["136","A",317,128,444,209],["134","A",188,474,339,554],["128","E",516,507,633,582]],"122#0":[["281","A",236,313,385,385],["184","S",311,545,446,625],["145","W",107,561,248,643]],"123#0":[["384","N",235,115,325,180],["375","A",590,300,680,370],["218","A",30,498,180,578]],"127#0":[["394","N",472,104,601,193],["260","A",69,450,195,522],["374","E",518,456,634,529],["384","S",189,547,328,627]],"128#0":[["140","A",418,171,551,243],["119","W",105,301,232,383],["079","E",510,396,632,472],["147","S",410,553,538,624]],"135#0":[["267","N",244,111,383,189],["143","E",514,196,638,280],["209","S",335,545,465,635],["395","A",71,620,205,699]],"137#0":[["197","N",327,104,457,188],["193","A",70,220,200,310],["145","E",510,275,640,370],["212","S",242,550,370,622]],"142#0":[["410","E",520,64,637,144],["403","A",64,239,190,328],["097","W",113,576,230,644]],"143#0":[["370","A",171,102,298,178],["341","N",481,104,613,192],["168","E",514,304,637,377],["135","W",110,405,236,487]],"144#0":[["402","E",521,72,635,145],["394","W",80,255,215,345],["404","A",405,375,535,465],["374","S",145,553,275,625]],"145#0":[["096","N",290,105,420,189],["260","A",516,154,640,224],["137","W",111,288,236,370],["163","A",360,375,490,465],["122","E",513,339,638,412],["231","S",274,552,403,624]],"147#0":[["128","N",295,104,429,184],["110","A",550,175,695,270],["068","E",510,380,640,465],["158","A",157,615,286,692]],"157#0":[["110","A",349,333,500,406],["341","W",115,420,232,503],["168","S",266,550,394,622]],"161#0":[["086","W",116,370,233,444],["186","A",491,377,619,457],["090","S",255,554,382,621]],"167#0":[["068","N",381,109,511,185],["158","A",99,179,238,254],["139","A",324,350,446,441]],"168#0":[["157","N",278,110,407,180],["143","W",117,138,234,220],["120","A",139,322,269,394],["312","A",551,326,674,397],["183","S",311,542,433,631]],"176#0":[["340","W",118,192,232,261],["245","E",520,222,638,297],["241","A",140,438,267,511],["296","S",324,552,452,624]],"182#0":[["229","N",247,113,382,190],["288","E",516,334,640,408],["159","A",228,553,361,633]],"183#0":[["168","N",297,111,434,184],["097","E",521,226,638,303],["383","A",276,406,406,484],["214","S",499,552,627,624]],"184#0":[["122","N",57,108,198,186],["232","A",537,323,662,391],["231","W",113,398,232,479],["195","S",535,545,660,635]],"185#0":[["081","N",167,102,319,190],["084","E",515,285,669,386],["227","A",103,411,260,487]],"187#0":[["348","A",182,266,332,347],["263","E",516,167,631,235],["213","W",116,524,234,599]],"188#0":[["281","A",238,320,364,386],["192","A",507,438,634,514],["145","W",120,520,220,590],["184","S",390,550,480,630]],"189#0":[["209","N",135,95,265,185],["358","A",472,317,598,390],["326","S",457,553,586,626]],"191#0":[["312","A",547,85,678,158],["079","W",98,202,212,280],["269","E",514,391,633,464],["238","S",176,542,305,621]],"194#0":[["359","N",306,112,437,188],["239","W",106,228,226,309],["284","A",505,477,633,550],["279","S",244,552,374,626]],"195#0":[["184","N",263,106,409,187],["386","E",514,175,632,255],["390","S",129,549,259,628],["255","A",551,569,699,645]],"197#0":[["084","N",239,107,380,193],["177","A",96,407,223,480],["096","E",515,383,633,462],["137","S",375,549,505,630]],"198#0":[["341","W",106,300,232,380],["110","A",345,335,471,407],["168","S",199,550,330,626],["363","A",512,542,664,623]],"209#0":[["135","N",255,115,375,185],["392","A",465,320,595,410],["189","S",156,558,284,628]],"211#0":[["115","N",214,112,359,191],["093","E",514,295,633,375],["204","A",263,460,391,532]],"212#0":[["137","N",405,110,539,190],["231","E",515,372,636,455],["217","A",346,436,498,510],["242","W",107,441,233,523]],"213#0":[["336","A",357,143,489,218],["236","A",90,429,239,501],["187","E",505,432,630,508],["244","A",253,640,401,708]],"214#0":[["183","N",290,120,420,200],["359","E",510,315,635,396],["358","A",140,420,260,500],["239","S",250,560,370,625]],"216#0":[["259","A",78,164,212,238],["333","N",388,110,522,187],["354","S",222,552,352,626]],"229#0":[["402","N",354,110,490,190],["415","A",558,213,690,293],["374","W",109,336,235,420],["182","S",311,551,450,630]],"231#0":[["145","N",364,112,503,208],["212","W",110,261,229,337],["120","A",299,578,449,648],["184","E",518,581,638,656]],"238#0":[["191","N",453,114,587,191],["068","W",109,188,234,263],["247","E",517,461,635,534],["224","A",169,583,297,658]],"239#0":[["214","N",289,112,429,192],["194","E",513,283,637,364],["362","W",107,322,234,408],["370","A",106,562,258,637],["379","S",364,554,493,627]],"239#1":[["214","N",178,105,322,188],["109","A",416,75,551,150],["362","W",108,321,234,402],["194","E",517,312,637,391],["370","A",105,560,235,634],["379","S",364,553,493,625]],"240#0":[["326","E",513,191,637,267],["288","W",109,256,231,336],["373","A",447,464,576,531],["141","A",57,626,186,702]],"242#0":[["273","W",116,331,234,409],["212","E",525,330,641,403],["254","A",274,619,410,698]],"245#0":[["370","A",121,86,249,161],["407","N",305,108,446,191],["391","E",512,214,637,296],["176","W",109,338,229,423]],"247#0":[["269","N",293,111,423,188],["302","E",512,147,636,235],["238","W",105,224,228,300],["293","A",532,448,666,520]],"252#0":[["253","A",330,75,460,165],["347","A",575,280,685,345],["308","A",174,509,324,582],["265","S",385,550,513,622]],"263#0":[["271","A",47,84,176,154],["344","A",331,262,456,341],["187","W",116,325,237,410],["285","S",223,552,351,622]],"265#0":[["252","N",195,113,326,192],["274","E",506,88,632,182],["223","A",319,416,467,483]],"267#0":[["355","N",491,106,611,192],["387","A",402,300,530,372],["341","E",517,429,632,502],["135","S",295,555,422,624]],"269#0":[["340","N",495,115,625,195],["191","W",107,127,224,201],["278","A",341,256,460,333],["296","E",504,453,628,538],["247","S",145,544,271,630]],"273#0":[["215","A",132,178,260,251],["073","A",498,97,629,176],["304","W",107,374,225,443],["242","E",515,459,632,532],["289","A",218,623,346,702]],"274#0":[["265","W",105,128,226,204],["322","A",534,107,667,179],["315","S",313,553,441,626]],"279#0":[["194","N",357,104,499,189],["379","W",104,179,236,267],["337","A",563,357,719,441],["178","S",373,534,523,630]],"285#0":[["263","N",200,115,300,185],["305","A",456,228,575,306],["248","A",136,279,255,358],["295","S",376,551,499,632]],"288#0":[["240","E",515,186,634,260],["346","A",248,299,372,377],["182","W",105,605,225,690]],"292#0":[["323","A",446,76,587,158],["110","A",441,351,598,435],["354","W",103,481,236,569]],"295#0":[["285","N",257,106,379,191],["322","A",565,231,696,309],["332","A",93,287,219,361],["313","A",438,509,566,582]],"296#0":[["176","N",295,115,420,195],["269","W",80,230,215,315],["330","A",365,385,480,460],["302","S",115,555,225,625]],"302#0":[["296","N",269,111,405,189],["281","A",574,306,703,385],["247","W",106,340,227,420],["215","A",469,527,596,599],["333","S",203,554,333,625]],"304#0":[["309","A",252,157,410,237],["228","A",557,226,689,308],["357","W",106,399,233,479],["273","E",510,422,635,502],["393","S",242,556,376,627]],"306#0":[["405","A",116,293,242,366],["260","A",550,368,671,447],["410","S",325,560,440,625]],"306#1":[["324","A",331,295,458,369],["410","S",250,555,370,640]],"315#0":[["283","A",102,132,237,210],["274","N",381,111,514,193],["305","A",531,366,666,446],["327","S",286,555,427,634]],"326#0":[["378","A",165,79,290,149],["189","N",479,110,608,185],["362","E",513,326,631,399],["215","A",176,440,304,527],["240","W",104,603,224,682]],"327#0":[["315","N",182,110,312,180],["248","A",409,284,535,354],["126","A",561,448,692,521],["294","A",329,572,478,646]],"333#0":[["302","N",58,108,195,188],["284","A",557,88,687,167],["312","A",416,452,548,532],["216","S",57,548,194,628]],"340#0":[["372","A",469,212,596,283],["176","E",516,331,634,404],["291","A",353,526,478,592],["269","S",171,554,305,625]],"341#0":[["267","W",105,228,230,316],["371","A",538,310,664,385],["157","E",509,432,633,512]],"354#0":[["216","N",360,108,502,186],["268","A",119,447,254,520],["277","A",546,614,674,682]],"357#0":[["412","N",55,108,200,190],["304","E",512,56,638,142],["228","A",396,522,524,593],["382","S",82,552,220,634]],"359#0":[["097","N",299,110,439,190],["214","W",107,304,235,384],["260","A",446,319,595,398],["194","S",298,554,432,632]],"359#2":[["097","N",296,106,438,188],["214","W",105,296,231,381],["260","A",444,276,593,349],["262","A",489,493,639,572],["194","S",297,548,430,625]],"362#0":[["358","A",430,155,545,225],["343","A",260,410,387,480],["326","W",110,539,227,610],["239","E",517,532,636,613]],"374#0":[["144","N",77,105,216,187],["229","E",510,71,632,154],["127","W",106,372,230,448],["334","A",116,628,250,702]],"379#0":[["239","N",475,110,618,190],["110","A",307,189,434,263],["279","E",516,446,635,526]],"382#0":[["357","N",306,104,433,196],["260","A",71,204,198,284],["389","A",399,503,526,570]],"384#0":[["127","N",145,108,289,188],["334","A",552,255,682,346],["406","A",95,364,225,440],["123","S",153,554,288,633]],"385#0":[["107","N",333,108,472,188],["437","A",305,334,431,408],["407","W",106,446,230,531],["391","S",287,553,428,632]],"386#0":[["215","A",524,218,677,298],["377","A",164,293,292,362],["195","W",80,495,215,580]],"391#0":[["385","N",312,107,453,188],["245","W",106,318,235,406],["091","A",510,390,650,470]],"393#0":[["304","N",99,111,245,197],["370","A",500,124,622,206],["382","W",106,304,235,379],["381","S",255,555,375,640]],"393#1":[["304","N",102,109,239,182],["370","A",480,121,608,200],["382","W",106,304,224,378],["278","A",470,430,600,515],["381","S",104,560,233,629]],"394#0":[["409","A",435,125,565,215],["339","A",222,514,373,603],["127","S",24,543,173,629],["144","E",509,514,630,589]],"402#0":[["144","W",107,289,225,363],["071","A",555,365,685,455],["229","S",337,553,466,625]],"407#0":[["114","N",386,108,516,179],["260","A",260,275,390,360],["385","E",511,384,632,459],["245","S",340,543,470,622]],"410#0":[["306","N",290,111,423,181],["232","A",490,90,615,180],["142","W",109,260,227,335],["115","S",398,548,523,632]],"481#0":[["491","N",309,110,448,183],["511","W",115,328,235,415],["504","E",519,335,632,406],["120","A",120,525,252,606],["497","S",308,553,442,633]],"491#0":[["497","N",307,109,442,183],["475","A",59,340,186,413],["481","S",303,555,442,631]],"494#0":[["491","N",307,106,437,183],["511","W",109,330,234,410],["504","E",511,330,631,407],["497","S",308,551,437,624]],"497#0":[["088","N",301,107,441,188],["478","A",538,387,664,461],["491","S",325,553,450,635]],"504#0":[["484","A",447,174,572,248],["481","W",110,506,241,602],["511","E",512,517,629,600]],"511#0":[["504","W",108,331,233,411],["481","E",515,430,625,505],["488","A",339,602,464,675]]};
+// Directions des triangles dorés par numéro et exemplaire physique, à rotation 0.
+// Chaîne vide = exemplaire sans triangle ; absence de clé = exemplaire non documenté.
+const TRIANGLE_DIRS = {"018#0":"S","036#0":"W","036#1":"W","043#0":"W","057#0":"","061#0":"","063#0":"","071#0":"","073#0":"S","076#0":"","076#1":"","077#0":"E","091#0":"W","109#0":"","110#0":"","110#1":"","110#2":"","112#0":"W","112#1":"W","116#0":"S","116#1":"S","117#0":"E","120#0":"","120#1":"","126#0":"W","126#1":"W","126#2":"W","134#0":"","136#0":"N","138#0":"E","139#0":"N","139#1":"","140#0":"S","140#1":"S","141#0":"N+S","141#1":"N+S","158#0":"N+E","158#1":"","159#0":"N","160#0":"E","160#1":"E","163#0":"","163#1":"","165#0":"","177#0":"E","186#0":"W","192#0":"","192#1":"","193#0":"E","193#1":"E","204#0":"N","215#0":"","217#0":"N","218#0":"","222#0":"W","222#1":"W","223#0":"E","223#1":"E","224#0":"N","224#1":"N","227#0":"E","227#1":"E","228#0":"","232#0":"W","232#1":"W","236#0":"E","236#1":"E","241#0":"S","241#1":"S","244#0":"N","248#0":"E","248#1":"E","253#0":"S","254#0":"N","255#0":"E","255#1":"E","255#2":"E","259#0":"E","260#0":"","260#1":"","261#0":"W","262#0":"","268#0":"E","268#1":"E","271#0":"S","277#0":"W","277#1":"W","278#0":"","281#0":"W","283#0":"E","284#0":"W","284#1":"W","289#0":"N","291#0":"","293#0":"N","294#0":"N","305#0":"W","305#1":"W","308#0":"E","309#0":"S","312#0":"","312#1":"","313#0":"N","322#0":"W","322#1":"","322#2":"","323#0":"S","323#1":"S","324#0":"","324#1":"","324#2":"S","330#0":"W","332#0":"E","334#0":"N+W","334#1":"N+W","336#0":"S","337#0":"W","337#1":"W","339#0":"E","343#0":"N","344#0":"W","346#0":"N","346#1":"","347#0":"W","347#1":"W","348#0":"S","358#0":"W+E+S","360#0":"S","360#1":"S","363#0":"W","370#0":"","370#1":"","371#0":"S","372#0":"E","373#0":"S","375#0":"W","375#1":"W","375#2":"W","377#0":"W","378#0":"N","383#0":"E","383#1":"E","383#2":"E","387#0":"E","387#1":"E","389#0":"E","392#0":"E","395#0":"E","403#0":"S","404#0":"W","404#1":"S","405#0":"S","405#1":"","406#0":"E","406#1":"E","409#0":"S","415#0":"W","437#0":"W","437#1":"W","447#0":"W","475#0":"E","478#0":"W","478#1":"W","478#2":"","478#3":"W","484#0":"S","484#1":"S","487#0":"","488#0":"N","488#1":"N","488#2":"N"};
 // Fusion des catégories Advanced Actions 1 et 2 en une seule catégorie « Advanced Actions ».
 // Les identifiants de cartes sont conservés (compatibilité des sauvegardes).
 function normalizeSkillCats(){
@@ -1264,6 +1317,7 @@ function switchTab(tab){
   if (tab === 'personnage') renderPersonnage();
   else if (tab === 'besace') renderBesace();
   else if (tab === 'quetes') renderQuetes();
+  else if (tab === 'sandbox') renderSandbox();
   else if (tab === 'grille') { renderGrid(); requestAnimationFrame(applyGridView); }
   else if (tab === 'regles') renderRules();
   else if (tab === 'dialogues') { /* lazy loaded */ }
@@ -1945,16 +1999,211 @@ function adjacentGridIndex(index, dir){
   return null;
 }
 
+function normalizedRot(rot){
+  const n = Number(rot);
+  return Number.isFinite(n) ? ((n % 360) + 360) % 360 : 0;
+}
+function rotateDirection(dir, rot){
+  const dirs = ['N', 'E', 'S', 'W'];
+  const i = dirs.indexOf(dir);
+  if (i < 0) return dir;
+  const steps = Math.round(normalizedRot(rot) / 90) % 4;
+  return dirs[(i + steps) % 4];
+}
+function oppositeDirection(dir){
+  return {N:'S', S:'N', E:'W', W:'E'}[dir] || dir;
+}
+function rotationBetweenDirections(from, to){
+  const dirs = ['N', 'E', 'S', 'W'];
+  const a = dirs.indexOf(from), b = dirs.indexOf(to);
+  return a < 0 || b < 0 ? 0 : ((b - a + 4) % 4) * 90;
+}
+function triangleDirections(cell){
+  if (!cell || cell.t !== 'A') return null;
+  const key = String(cell.num).padStart(3, '0') + '#' + (cell.cp || 0);
+  const value = TRIANGLE_DIRS[key];
+  if (typeof value !== 'string') return null;
+  return value ? value.split('+') : [];
+}
+function makeAdventureCell(num, cp, face, rot){
+  num = String(num).padStart(3, '0');
+  const cell = {t:'A', num:num, face:face || 'f', rot:normalizedRot(rot)};
+  if (ADV[num] && (ADV[num].nc || 1) > 1) cell.cp = cp || 0;
+  return cell;
+}
+function adventureCopyUsed(cell){
+  const key = copyKey(cell);
+  const same = function(c){ return c && c.t === 'A' && copyKey(c) === key; };
+  return Object.keys(S.grid).some(function(k){ return same(S.grid[k]); })
+    || S.besace.some(same) || S.quetes.some(same) || (S.sandbox || []).some(same);
+}
+function availableAdventureCopies(num){
+  const c = ADV[num];
+  if (!c) return [];
+  const available = [];
+  for (let cp = 0; cp < (c.nc || 1); cp++){
+    const cell = {t:'A', num:num, cp:cp};
+    if (!isBanned(cell) && !S.disc[copyKey(cell)] && !adventureCopyUsed(cell)) available.push(cp);
+  }
+  return available;
+}
+
+let numboxPending = null;
+function cancelNumboxCopy(){
+  numboxPending = null;
+  closeModal('numboxCopyModal');
+}
+function openNumboxCopyChoice(){
+  const p = numboxPending;
+  if (!p) return;
+  $('numboxCopyTitle').textContent = 'Carte ' + p.num + ' : choisir un exemplaire';
+  const source = S.grid[p.sourceIndex];
+  const direction = p.dir === 'A' ? 'sans flèche orange' : 'flèche ' + rotateDirection(p.dir, source && source.rot);
+  $('numboxCopySub').textContent = p.candidates.length + ' disponible' + (p.candidates.length > 1 ? 's' : '') + ' · ' + direction + '.';
+  $('numboxCopyGrid').innerHTML = p.candidates.map(function(cp){
+    const cell = makeAdventureCell(p.num, cp, 'f', 0);
+    const ci = cardInfo(cell, 'f');
+    const img = ci && ci.img && IMG[ci.img] ? IMG[ci.img] : '';
+    const dirs = triangleDirections(cell);
+    const vi = varOf(cell);
+    const variant = nVars(p.num) > 1 ? ' · var. ' + String.fromCharCode(65 + vi) : '';
+    let orientation = '';
+    if (p.dir === 'A'){
+      orientation = dirs && dirs.length
+        ? 'Triangle ' + dirs.join(' / ') + ' à rotation 0'
+        : 'Sans triangle : Bac à sable';
+    }
+    return '<button type="button" class="pk" onclick="numboxChooseCopy(' + cp + ')">'
+      + (img ? '<img src="' + img + '" alt="">' : '')
+      + '<span>Exemplaire ' + (cp + 1) + variant + '</span>'
+      + (orientation ? '<span class="pk-cat">' + esc(orientation) + '</span>' : '')
+      + '</button>';
+  }).join('');
+  openModal('numboxCopyModal');
+}
+function numboxChooseCopy(cp){
+  const p = numboxPending;
+  if (!p || p.candidates.indexOf(cp) < 0) return;
+  numboxPending = null;
+  closeModal('numboxCopyModal');
+  placeNumboxReveal(p, cp);
+}
+function numboxClick(sourceIndex, hotspotIndex){
+  if (gridDragMoved) return;
+  const source = S.grid[sourceIndex];
+  if (!source || source.t !== 'A' || source.face !== 'f') return;
+  const spots = NUMBOX_HOTSPOTS[terrainArrowKey(source)] || [];
+  const spot = spots[hotspotIndex];
+  if (!spot) return;
+  const num = String(spot[0]).padStart(3, '0');
+  const dir = spot[1];
+  if (!ADV[num]){ showToast('Carte ' + num + ' absente des données numérisées'); return; }
+  const candidates = availableAdventureCopies(num);
+  if (!candidates.length){
+    showToast('Tous les exemplaires de la carte ' + num + ' sont déjà utilisés, bannis ou défaussés');
+    return;
+  }
+  if (dir !== 'A'){
+    const target = adjacentGridIndex(sourceIndex, rotateDirection(dir, source.rot));
+    if (target === null){ showToast('La case indiquée par la flèche est hors de la grille'); return; }
+    if (S.grid[target] && S.grid[target].t !== 'Z'){
+      showToast('Case occupée : aucune carte existante ne sera écrasée');
+      return;
+    }
+  }
+  numboxPending = {sourceIndex:sourceIndex, hotspotIndex:hotspotIndex, num:num, dir:dir, candidates:candidates};
+  if (candidates.length > 1) openNumboxCopyChoice();
+  else {
+    const p = numboxPending;
+    numboxPending = null;
+    placeNumboxReveal(p, candidates[0]);
+  }
+}
+function findTrianglePlacement(sourceIndex, directions){
+  const options = [];
+  ['N', 'E', 'S', 'W'].forEach(function(dir, order){
+    const index = adjacentGridIndex(sourceIndex, dir);
+    if (index === null || S.grid[index]) return;
+    const required = oppositeDirection(dir); // direction de la case révélée vers la source
+    directions.forEach(function(triangleDir){
+      options.push({
+        index:index,
+        rot:rotationBetweenDirections(triangleDir, required),
+        order:order
+      });
+    });
+  });
+  options.sort(function(a, b){
+    return (a.rot === 0 ? 0 : 1) - (b.rot === 0 ? 0 : 1)
+      || a.rot - b.rot || a.order - b.order;
+  });
+  return options.length ? options[0] : null;
+}
+function placeNumboxReveal(p, cp){
+  const source = S.grid[p.sourceIndex];
+  if (!source || source.t !== 'A' || source.face !== 'f') return null;
+  const spot = (NUMBOX_HOTSPOTS[terrainArrowKey(source)] || [])[p.hotspotIndex];
+  if (!spot || String(spot[0]).padStart(3, '0') !== p.num || spot[1] !== p.dir) return null;
+  if (availableAdventureCopies(p.num).indexOf(cp) < 0){
+    showToast('Cet exemplaire n’est plus disponible');
+    return null;
+  }
+  const cell = makeAdventureCell(p.num, cp, 'f', 0);
+  let target = null;
+  let replaced = null;
+  if (p.dir !== 'A'){
+    target = adjacentGridIndex(p.sourceIndex, rotateDirection(p.dir, source.rot));
+    if (target === null){ showToast('La case indiquée est hors de la grille'); return null; }
+    replaced = S.grid[target] || null;
+    if (replaced && replaced.t !== 'Z'){
+      showToast('Case occupée : aucune carte existante ne sera écrasée');
+      return null;
+    }
+  } else {
+    const dirs = triangleDirections(cell);
+    if (!dirs || !dirs.length){
+      cell.sbReason = 'Carte ' + p.num + ' révélée par la carte ' + source.num
+        + ' sans flèche orange ; cet exemplaire ne comporte pas de triangle doré exploitable.';
+      cell.sbSource = p.sourceIndex;
+      S.sandbox.push(cell);
+      saveState(true);
+      renderSandbox();
+      showToast('Carte ' + p.num + ' sans triangle : ajoutée au Bac à sable');
+      return {sandbox:true, cell:cell};
+    }
+    const option = findTrianglePlacement(p.sourceIndex, dirs);
+    if (!option){
+      showToast('Aucune case adjacente libre pour orienter le triangle vers la carte ' + source.num);
+      return null;
+    }
+    target = option.index;
+    cell.rot = option.rot;
+  }
+  // Une Exploration éventuellement présente est retirée sans être défaussée.
+  // Son registre zoneDrawn est conservé : un tirage aléatoire n’est jamais recyclé.
+  S.grid[target] = cell;
+  const placedZones = placeTerrainArrowCards(target, cell);
+  saveState(true);
+  renderGrid();
+  let msg = 'Carte ' + p.num + ' révélée côté recto'
+    + (p.dir === 'A' ? ' · triangle orienté vers la carte ' + source.num : ' dans la case indiquée');
+  if (replaced) msg += ' · Exploration remplacée, non défaussée';
+  if (placedZones.length) msg += ' · ' + placedZones.length + ' Exploration' + (placedZones.length > 1 ? 's' : '') + ' ajoutée' + (placedZones.length > 1 ? 's' : '');
+  showToast(msg);
+  return {index:target, cell:cell, replaced:replaced, zones:placedZones};
+}
+
 // Pose les cartes Exploration indiquées par les flèches orange du recto Aventure.
 // Une case occupée ou hors grille est ignorée ; les cartes Zone ne déclenchent rien.
 function placeTerrainArrowCards(index, cell){
   const placed = [];
+  if (!cell || cell.t !== 'A' || cell.face !== 'f') return placed;
   const spec = TERRAIN_ARROWS[terrainArrowKey(cell)];
   if (!spec) return placed;
   String(spec).split(',').forEach(function(token){
     const m = /^([NWES])(0|1[01]|[1-9])$/.exec(token);
     if (!m) return;
-    const target = adjacentGridIndex(index, m[1]);
+    const target = adjacentGridIndex(index, rotateDirection(m[1], cell.rot));
     if (target === null || S.grid[target]) return;
     const z = m[2];
     const ci = drawRandomZoneCard(z);
@@ -2093,7 +2342,7 @@ function placeCardInTarget(cell){
     const target = gridTarget;
     S.grid[target] = cell;
     gridTarget = null;
-    const placedZones = placeTerrainArrowCards(target, cell);
+    const placedZones = cell.face === 'f' ? placeTerrainArrowCards(target, cell) : [];
     saveState(true);
     renderGrid();
     showToast('Carte posée sur la grille' + (placedZones.length
@@ -2127,6 +2376,33 @@ function showCardDetail(cell){
     (img ? '<img src="' + img + '" style="max-width:300px;border-radius:8px;margin-bottom:12px">' : '')
     + (t ? '<p style="font-size:13px;line-height:1.5;color:#cfc9ae;text-align:left;white-space:pre-wrap;font-family:\'Segoe UI\',Arial,sans-serif">' + esc(t) + '</p>' : '<p class="text-mut">Aucune traduction disponible.</p>');
   openModal('cardDetailModal');
+}
+
+// ================================================================ BAC À SABLE
+
+function renderSandbox(){
+  const el = $('sandboxGrid');
+  if (!el) return;
+  const items = S.sandbox || [];
+  el.innerHTML = items.length ? items.map(function(cell, i){
+    const ci = cardInfo(cell, 'f');
+    const img = ci && ci.img && IMG[ci.img] ? IMG[ci.img] : '';
+    return '<div class="sandbox-item"><div class="slotbox filled" onclick="sandboxSlotClick(' + i + ')">'
+      + (img ? '<img src="' + img + '" alt="">' : '<div class="cardname">' + esc(ci ? ci.label : '?') + '</div>')
+      + '</div><div class="sandbox-reason">' + esc(cell.sbReason || 'Carte conservée hors de la grille.') + '</div>'
+      + '<button type="button" onclick="removeFromSandbox(' + i + ')">Remettre dans le paquet</button></div>';
+  }).join('') : '<p class="text-mut" style="grid-column:1/-1;text-align:center">Aucune carte dans le bac à sable.</p>';
+  $('sandboxCounter').textContent = items.length + ' carte' + (items.length > 1 ? 's' : '') + ' · exclue' + (items.length > 1 ? 's' : '') + ' des prochains tirages du scénario';
+}
+function sandboxSlotClick(i){
+  if (S.sandbox[i]) showCardDetail(S.sandbox[i]);
+}
+function removeFromSandbox(i){
+  if (!S.sandbox[i]) return;
+  const cell = S.sandbox.splice(i, 1)[0];
+  saveState(true);
+  renderSandbox();
+  showToast('Carte ' + (cell.num || '') + ' remise dans le paquet');
 }
 
 // ================================================================ GRILLE TAB
@@ -2174,7 +2450,23 @@ function renderGrid(){
           + esc(cell.text) + '</span></div>';
       } else {
         const ci = cardInfo(cell);
-        if (ci && ci.img && IMG[ci.img]) inner = '<img src="' + IMG[ci.img] + '" alt="">';
+        const rot = normalizedRot(cell.rot);
+        inner = '<div class="cardface"' + (rot ? ' style="transform:rotate(' + rot + 'deg)"' : '') + '>';
+        if (ci && ci.img && IMG[ci.img]) inner += '<img src="' + IMG[ci.img] + '" alt="" draggable="false">';
+        if (cell.t === 'A' && cell.face === 'f'){
+          const spots = NUMBOX_HOTSPOTS[terrainArrowKey(cell)] || [];
+          spots.forEach(function(spot, hi){
+            const box = spot.slice(2);
+            const left = box[0] / 740 * 100, top = box[1] / 740 * 100;
+            const width = (box[2] - box[0]) / 740 * 100, height = (box[3] - box[1]) / 740 * 100;
+            const dirLabel = spot[1] === 'A' ? 'sans flèche orange' : 'flèche ' + spot[1];
+            const label = 'Révéler la carte ' + spot[0] + ', ' + dirLabel;
+            inner += '<button type="button" class="numbox-hotspot" style="left:' + left + '%;top:' + top + '%;width:' + width + '%;height:' + height + '%"'
+              + ' title="' + label + '" aria-label="' + label + '" onpointerdown="event.stopPropagation()"'
+              + ' onclick="event.stopPropagation();numboxClick(' + i + ',' + hi + ')"></button>';
+          });
+        }
+        inner += '</div>';
       }
       inner += '<span class="del" onclick="event.stopPropagation();openGridRemove(' + i + ')" title="Retirer">✕</span>';
     }
@@ -2354,9 +2646,12 @@ function gridCellClick(i){
       showCardDetail(cell);
       return;
     }
-    cell.face = cell.face === 'b' ? 'f' : 'b';
+    const turningFront = cell.face !== 'f';
+    cell.face = turningFront ? 'f' : 'b';
+    const placedZones = turningFront ? placeTerrainArrowCards(i, cell) : [];
     saveState(true);
     renderGrid();
+    if (placedZones.length) showToast(placedZones.length + ' carte' + (placedZones.length > 1 ? 's' : '') + ' Exploration ajoutée' + (placedZones.length > 1 ? 's' : '') + ' au passage côté recto');
   } else {
     gridTarget = i;
     openGridPlaceModal();
@@ -2375,7 +2670,7 @@ function openGridPlaceModal(){
   }
   besaceTarget = null; queteTarget = null;
   $('advPickerTitle').textContent = 'Poser — case ' + (gridTarget % 20 + 1) + ' / ' + (Math.floor(gridTarget / 20) + 1);
-  $('advPickerSub').textContent = 'Aventure : numéro au choix. Exploration : tirage au hasard dans la zone. Cartes posées côté dos.';
+  $('advPickerSub').textContent = 'Aventure : numéro au choix. Exploration : tirage aléatoire sans remise. Pose côté dos ; les flèches orange agissent au retournement recto.';
   $('advPickerTypeRow').style.display = '';
   $('advPickerType').value = 'A';
   advPickerTypeChange();
@@ -2665,7 +2960,7 @@ function closeBoot(){ $('boot').classList.add('hidden'); renderAll(); }
 
 function pickCamp(cid){
   S.camp = cid;
-  S.banned = {}; S.disc = {}; S.zoneDrawn = {};
+  S.banned = {}; S.disc = {}; S.zoneDrawn = {}; S.sandbox = [];
   S.besace = Array(12).fill(null);
   S.quetes = Array(12).fill(null);
   // Nouvelle menace : on reconstitue le paquet Action (15 cartes Character + 5 cartes X).
@@ -2787,6 +3082,7 @@ function applyScenInit(){
   S.scen = scenInitId;
   S.disc = {};
   S.zoneDrawn = {}; // les tirages aléatoires sont propres à chaque scénario
+  S.sandbox = [];
   // Première carte Aventure, posée côté recto sur la grille
   let num = null;
   const sel = $('scenInitCardSel').value;
@@ -2846,7 +3142,7 @@ function exportSave(){
     character:S.character, hp:S.hp, hpMax:S.hpMax,
     deck:S.deck, discard:S.discard, blocked:S.blocked, hand:S.hand,
     besace:S.besace, quetes:S.quetes,
-    banned:S.banned, disc:S.disc, zoneDrawn:S.zoneDrawn, grid:S.grid,
+    banned:S.banned, disc:S.disc, zoneDrawn:S.zoneDrawn, grid:S.grid, sandbox:S.sandbox,
     cs:S.cs, tx:S.tx, ty:S.ty
   };
   const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
@@ -2878,6 +3174,7 @@ function importSave(input){
       S.banned = d.banned || {}; S.disc = d.disc || {};
       S.zoneDrawn = d.zoneDrawn || {};
       S.grid = d.grid || {};
+      S.sandbox = Array.isArray(d.sandbox) ? d.sandbox : [];
       S.cs = d.cs || 60; S.tx = d.tx; S.ty = d.ty;
       while (S.besace.length < 12) S.besace.push(null);
       while (S.quetes.length < 12) S.quetes.push(null);
@@ -2900,6 +3197,7 @@ function renderAll(){
   renderPersonnage();
   renderBesace();
   renderQuetes();
+  renderSandbox();
   renderGrid();
   renderRules();
 }
