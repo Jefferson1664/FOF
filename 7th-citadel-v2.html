@@ -727,7 +727,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
       </select>
     </div>
     <div class="scen-row">
-      <label for="scenInitHp">Points de vie de départ</label>
+      <label for="scenInitHp" id="scenInitHpLabel">Points de vie de départ</label>
       <input class="num" id="scenInitHp" type="number" min="0" max="999" inputmode="numeric">
     </div>
     <div class="scen-row">
@@ -1002,8 +1002,9 @@ const CHAR_DECK = {
   C:['character-r4c4','character-r4c5','character-r4c6','character-r4c7','character-r4c8','character-r4c9','character-r5c1','character-r5c2','character-r5c3','character-r5c4','character-r5c5','character-r5c6','character-r5c7','character-r5c8','character-r5c9'],
   D:['character-r6c1','character-r6c2','character-r6c3','character-r6c4','character-r6c5','character-r6c6','character-r6c7','character-r6c8','character-r6c9','character-r7c1','character-r7c2','character-r7c3','character-r7c4','character-r7c5','character-r7c6']
 };
-// Préparation des scénarios : PV pour 1/2/3/4 joueurs et première carte Aventure,
-// relevés et vérifiés visuellement dans les livrets (pages de préparation).
+// Préparation des scénarios : PV pour 1/2/3/4 joueurs et première carte Aventure.
+// Les campagnes initiales ont été vérifiées visuellement. Dadachaem's Awakening et
+// The Final Throne utilisent le texte anglais indexé de leurs livrets, sans traduction.
 // alts = cartes de remplacement selon les cartes visibles dans le World Map.
 const SCEN_SETUP = {
   'newbeg/s1':{hp:[45,20,12,8], card:'010', note:"Carte 010 : lisez le texte au verso avant de la poser. Elle est posée côté recto pour former le plateau."},
@@ -1027,7 +1028,27 @@ const SCEN_SETUP = {
   'garden/s6':{hp:[65,30,19,14], card:'075', alts:[{c:'238', label:"« Kel's Column » visible dans le World Map"}], take:"662. Return the « Plethor » card."},
   'garden/s7':{hp:[72,36,24,18], card:'075', alts:[{c:'212', label:"« Bloody Plain » visible dans le World Map"},{c:'279', label:"« Pitdeep » visible dans le World Map"}], take:"630."},
   'garden/s8':{hp:[72,36,24,18], card:'075', alts:[{c:'212', label:"« Bloody Plain » visible dans le World Map"},{c:'279', label:"« Pitdeep » visible dans le World Map"}], take:"630."},
-  'garden/s9':{hp:[65,30,19,14], card:'690'}
+  'garden/s9':{hp:[65,30,19,14], card:'690'},
+  'dadachaem/s1':{hp:[45,20,12,8], card:'075'},
+  'dadachaem/s2':{hp:[45,20,12,8], card:'075', take:"Take a 166 card."},
+  'dadachaem/s3':{hp:[55,25,15,10], card:'075', alts:[{c:'238', label:"\"Kel's Column\" can be seen on a card in the World Map"}]},
+  'dadachaem/s4':{hp:[55,25,15,10], card:'219'},
+  'dadachaem/s5':{hp:[50,23,14,9], card:'245'},
+  'dadachaem/s6':{hp:[50,23,14,9], card:'176', take:"Take a 101, a 102, a 103, and a 203 card."},
+  'dadachaem/s7':{hp:[55,25,15,10], card:'075', alts:[{c:'238', label:"\"Kel's Column\" can be seen on a card in the World Map"},{c:'197', label:"\"Old cemetery\" can be seen on a card in the World Map"}], take:"Take a 045 card."},
+  'dadachaem/s8':{hp:[85,40,25,17], card:'075', alts:[{c:'238', label:"\"Kel's Column\" can be seen on a card in the World Map"}]},
+  'dadachaem/s9':{hp:[90,43,27,19], card:'075', alts:[{c:'238', label:"\"Kel's Column\" can be seen on a card in the World Map"}], take:"Take a 456 card."},
+  'dadachaem/s10':{hp:[45,40,35,30], hpMode:'pool', card:'306', take:"Take a 264 card.", note:"The characters freely share these life points, adding them to their current life points, up to 99 per character."},
+  'throne/s1':{hp:[55,25,15,10], card:'075'},
+  'throne/s2':{hp:[35,15,9,6], card:'075'},
+  'throne/s3':{hp:[45,20,12,8], card:'327', take:"Take a 596 card."},
+  'throne/s4':{hp:[90,43,27,19], card:'075', alts:[{c:'238', label:"\"Kel's Column\" can be seen on a card in the World Map"}]},
+  'throne/s5':{hp:[65,30,18,13], card:'195'},
+  'throne/s6':{hp:[85,40,25,18], card:'075', alts:[{c:'238', label:"\"Kel's Column\" can be seen on a card in the World Map"}]},
+  'throne/s7':{hp:[55,25,15,10], card:'247', take:"Take 2 149 cards."},
+  'throne/s8':{hp:[55,25,15,10], card:'075', alts:[{c:'238', label:"\"Kel's Column\" can be seen on a card in the World Map"}]},
+  'throne/s9':{hp:[80,37,23,16], card:'263'},
+  'throne/s10':{hp:[65,30,18,13], card:'075', alts:[{c:'238', label:"\"Kel's Column\" can be seen on a card in the World Map"}], take:"Take the 101, 102, and 103 cards and a 045 card."}
 };
 // Fusion des catégories Advanced Actions 1 et 2 en une seule catégorie « Advanced Actions ».
 // Les identifiants de cartes sont conservés (compatibilité des sauvegardes).
@@ -1087,13 +1108,27 @@ function cardInfo(cell, forceFace){
   }
   return {img:z.back, fr:'', it:'', label:'Zone ' + cell.zn + ' — verso'};
 }
+function adventureBackId(cell){
+  const c = ADV[cell.num];
+  if (!c) return '';
+  const vi = varOf(cell);
+  return vi ? (c.vars[vi - 1].b || c.b || '') : (c.b || '');
+}
 function typeKey(cell){
   if (cell.t === 'E') return 'E' + (cell.text || '');
-  return cell.t === 'A' ? 'A' + cell.num : 'Z' + cell.zn + '-' + cell.ci;
+  // Bannissement ciblé : numéro, exemplaire physique et dos. Deux cartes qui
+  // portent le même numéro mais ont des dos différents ont donc des clés distinctes.
+  return cell.t === 'A' ? 'A' + cell.num + '#' + (cell.cp || 0) + '@' + adventureBackId(cell) : 'Z' + cell.zn + '-' + cell.ci;
 }
 function copyKey(cell){
   if (cell.t === 'E') return 'E' + (cell.text || '');
   return cell.t === 'A' ? 'A' + cell.num + '#' + (cell.cp || 0) : 'Z' + cell.zn + '-' + cell.ci;
+}
+function isBanned(cell){
+  if (S.banned[typeKey(cell)]) return true;
+  // Compatibilité des anciennes sauvegardes, dont la clé Aventure ne contenait
+  // que le numéro. Impossible de retrouver le dos concerné dans ces anciennes clés.
+  return cell.t === 'A' && !!S.banned['A' + cell.num];
 }
 
 // ---------------------------------------------------------------- tabs
@@ -1792,25 +1827,30 @@ function advPickerPreview(){
     pv.innerHTML = '<p class="text-mut" style="font-size:13px">Carte inexistante.</p>';
     return;
   }
-  if (S.banned['A' + num]){
-    pv.innerHTML = '<p style="color:var(--red);font-size:13px">Cette carte est bannie pour la campagne.</p>';
-    return;
-  }
   const nc = c.nc || 1;
-  if (nc > 1){
-    if (advPickerCopy >= nc || S.disc['A' + num + '#' + advPickerCopy]){
-      advPickerCopy = 0;
-      for (let k = 0; k < nc; k++){ if (!S.disc['A' + num + '#' + k]){ advPickerCopy = k; break; } }
+  const unavailable = function(k){
+    const cell = {t:'A', num:num, cp:k};
+    return !!S.disc[copyKey(cell)] || isBanned(cell);
+  };
+  if (advPickerCopy < 0 || advPickerCopy >= nc || unavailable(advPickerCopy)){
+    advPickerCopy = -1;
+    for (let k = 0; k < nc; k++){
+      if (!unavailable(k)){ advPickerCopy = k; break; }
     }
-    let h = '<p class="text-mut" style="font-size:12px">' + nc + ' exemplaires — cliquez pour choisir :</p><div class="copies-row">';
+  }
+  if (nc > 1){
+    let h = '<p class="text-mut" style="font-size:12px">' + nc + ' exemplaires : cliquez pour choisir :</p><div class="copies-row">';
     const nV = nVars(num);
     for (let k = 0; k < nc; k++){
-      const off = S.disc['A' + num + '#' + k];
+      const cell = {t:'A', num:num, cp:k};
+      const off = unavailable(k);
+      const status = isBanned(cell) ? 'Bannie' : (S.disc[copyKey(cell)] ? 'Défaussée' : '');
       const vi = (c.vc || [])[k] || 0;
       const imgId = vi ? c.vars[vi - 1].b : c.b;
       const img = IMG[imgId] || '';
       const badge = (nV > 1 ? String.fromCharCode(65 + vi) + '·' : '') + (k + 1);
       h += '<button type="button" class="cp' + (k === advPickerCopy ? ' sel' : '') + (off ? ' off' : '') + '"'
+        + (status ? ' title="' + status + '"' : '')
         + (off ? '' : ' onclick="advPickerPickCopy(' + k + ')"')
         + '><span class="cp-badge">' + badge + (off ? ' ✕' : '') + '</span>'
         + (img ? '<img src="' + img + '" alt="">' : '')
@@ -1818,6 +1858,10 @@ function advPickerPreview(){
     }
     h += '</div>';
     copiesEl.innerHTML = h;
+  }
+  if (advPickerCopy < 0){
+    pv.innerHTML = '<p style="color:var(--red);font-size:13px">Tous les exemplaires de cette carte sont bannis ou défaussés.</p>';
+    return;
   }
   const vi = (c.vc || [])[advPickerCopy] || 0;
   const imgId = vi ? c.vars[vi - 1].b : c.b;
@@ -1828,6 +1872,11 @@ function advPickerPreview(){
 }
 
 function advPickerPickCopy(k){
+  const raw = $('advPickerNum').value.replace(/\D/g, '');
+  const num = raw.padStart(3, '0');
+  const cell = {t:'A', num:num, cp:k};
+  if (isBanned(cell)){ showToast('Cet exemplaire est banni'); return; }
+  if (S.disc[copyKey(cell)]){ showToast('Exemplaire défaussé'); return; }
   advPickerCopy = k;
   advPickerPreview();
 }
@@ -1850,9 +1899,10 @@ function advPickerConfirm(){
     const num = raw.padStart(3, '0');
     const c = ADV[num];
     if (!c){ showToast('Carte inexistante'); return; }
-    if (S.banned['A' + num]){ showToast('Carte bannie'); return; }
     const nc = c.nc || 1;
-    if (S.disc['A' + num + '#' + advPickerCopy]){ showToast('Exemplaire défaussé'); return; }
+    const candidate = {t:'A', num:num, cp:advPickerCopy};
+    if (advPickerCopy < 0 || isBanned(candidate)){ showToast('Cet exemplaire est banni'); return; }
+    if (S.disc[copyKey(candidate)]){ showToast('Exemplaire défaussé'); return; }
     cell = {t:'A', num:num, face:'b', cp:advPickerCopy};
     if (nc === 1) delete cell.cp;
   }
@@ -2185,7 +2235,7 @@ function openGridRemove(i){
   $('removeTitle').textContent = 'Retirer : ' + (ci ? ci.label : 'carte');
   $('removeSub').textContent = 'Que faites-vous de cette carte ?';
   acts.innerHTML =
-    '<button onclick="gridRemoveAction(\'ban\')">Bannir<span class="desc">Supprimée de toutes les cartes du jeu, pour la campagne en cours</span></button>'
+    '<button onclick="gridRemoveAction(\'ban\')">Bannir<span class="desc">Seul cet exemplaire est banni, avec son dos. Les autres cartes portant le même numéro restent disponibles.</span></button>'
     + '<button onclick="gridRemoveAction(\'disc\')">Défausser<span class="desc">Supprimée pour le scénario en cours</span></button>'
     + '<button onclick="gridRemoveAction(\'store\')">Ranger<span class="desc">La carte retourne dans le paquet</span></button>'
     + '<button onclick="gridRemoveAction(\'besace\')">Besace<span class="desc">Placée dans la besace du personnage</span></button>'
@@ -2477,6 +2527,10 @@ function openScenInit(){
   $('scenInitTitle').textContent = 'Scénario ' + sc.n + ' — ' + (sc.title[S.lang] || sc.title.en);
   const n = S.players || 1;
   $('scenInitPlayers').value = String(n);
+  const pool = !!(setup && setup.hpMode === 'pool');
+  $('scenInitHpLabel').textContent = pool
+    ? 'Réserve de PV partagée (ajoutée aux PV actuels, max 99)'
+    : 'Points de vie de départ';
   $('scenInitHp').value = setup ? setup.hp[n - 1] : (S.hpMax || 0);
   // Choix de la première carte
   const cardMissing = !!(setup && setup.card && !ADV[setup.card]);
@@ -2497,7 +2551,9 @@ function openScenInit(){
   if (setup && setup.take) note += '<div><b>À prendre :</b> ' + esc(setup.take) + '</div>';
   if (setup && setup.note) note += '<div>' + esc(setup.note) + '</div>';
   if (cardMissing) note += '<div><b>Carte ' + setup.card + ' absente des données numérisées (000–600)</b> : placement automatique impossible. Posez-la physiquement ou choisissez un autre numéro.</div>';
-  if (!setup) note = '<div>Pas de phase de préparation répertoriée pour ce scénario (interlude). Les valeurs sont libres.</div>';
+  if (!setup) note = (S.camp === 'drums' && scenInitId === 's8')
+    ? '<div>Pas de phase de préparation répertoriée pour ce scénario (interlude). Les valeurs sont libres.</div>'
+    : '<div>Pas de phase de préparation automatisée pour ce scénario : référez-vous au livret et ajustez les valeurs manuellement.</div>';
   $('scenInitTake').innerHTML = note;
   $('scenInitTake').style.display = note ? '' : 'none';
   // Paquet Action à reconstituer pour cette menace ?
@@ -2542,8 +2598,15 @@ function applyScenInit(){
   S.players = n;
   let hp = parseInt($('scenInitHp').value, 10);
   if (isNaN(hp) || hp < 0) hp = 0;
-  S.hpMax = hp;
-  S.hp = hp;
+  const setup = scenSetup();
+  const pool = !!(setup && setup.hpMode === 'pool');
+  if (pool){
+    // Réserve partagée : on ajoute aux PV actuels, plafonné à 99 par personnage.
+    S.hp = Math.min(99, (S.hp || 0) + hp);
+  } else {
+    S.hpMax = hp;
+    S.hp = hp;
+  }
   S.scen = scenInitId;
   S.disc = {};
   // Première carte Aventure, posée côté recto sur la grille
@@ -2559,16 +2622,23 @@ function applyScenInit(){
   if (num){
     const c = ADV[num];
     if (!c){ showToast('Carte ' + num + ' inexistante : non posée'); }
-    else if (S.banned['A' + num]){ showToast('Carte ' + num + ' bannie : non posée'); }
     else {
+      // On cherche le premier exemplaire physique ni défaussé ni banni.
+      // Un bannissement ne vise que le couple (numéro, exemplaire, dos) choisi.
       const nc = c.nc || 1;
-      let cp = 0;
-      for (let k = 0; k < nc; k++){ if (!S.disc['A' + num + '#' + k]){ cp = k; break; } }
-      const cell = {t:'A', num:num, face:'f'};
-      if (nc > 1) cell.cp = cp;
-      const target = freeGridCellNearCenter();
-      if (target === null){ showToast('Grille pleine : carte non posée'); }
-      else { S.grid[target] = cell; placed = num; }
+      let cp = -1;
+      for (let k = 0; k < nc; k++){
+        const cand = {t:'A', num:num, cp:k};
+        if (!S.disc[copyKey(cand)] && !isBanned(cand)){ cp = k; break; }
+      }
+      if (cp < 0){ showToast('Tous les exemplaires de la carte ' + num + ' sont bannis ou défaussés : non posée'); }
+      else {
+        const cell = {t:'A', num:num, face:'f'};
+        if (nc > 1) cell.cp = cp;
+        const target = freeGridCellNearCenter();
+        if (target === null){ showToast('Grille pleine : carte non posée'); }
+        else { S.grid[target] = cell; placed = num; }
+      }
     }
   }
   if ($('scenInitDraw').checked) drawStartingHand(2);
@@ -2577,8 +2647,8 @@ function applyScenInit(){
   closeBoot();
   switchTab('regles');
   showToast(placed
-    ? 'PV : ' + hp + ' · carte ' + placed + ' posée au centre de la grille, côté recto'
-    : 'Scénario initialisé · PV : ' + hp);
+    ? (pool ? 'Réserve de ' + hp + ' PV ajoutée · PV : ' + S.hp : 'PV : ' + hp) + ' · carte ' + placed + ' posée au centre de la grille, côté recto'
+    : (pool ? 'Réserve de ' + hp + ' PV ajoutée · PV : ' + S.hp : 'Scénario initialisé · PV : ' + hp));
 }
 
 // ================================================================ SAVE / LOAD
