@@ -616,7 +616,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
       <label>Type</label>
       <select id="advPickerType" onchange="advPickerTypeChange()">
         <option value="A">Carte Aventure (numéro 000–600)</option>
-        <option value="Z">Carte Exploration (zone 0–11)</option>
+        <option value="Z">Carte Exploration (zone 0–11, tirage au hasard)</option>
         <option value="E">Événement (note libre)</option>
       </select>
     </div>
@@ -629,11 +629,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
     <div id="advPickerZoneSection" style="display:none">
       <label>Zone</label>
       <select id="advPickerZone" onchange="advPickerZoneFill()"></select>
-      <label>Carte de la zone</label>
-      <div style="display:flex;gap:8px">
-        <select id="advPickerZoneCard" onchange="advPickerPreview()" style="flex:1"></select>
-        <button type="button" onclick="advPickerZoneRandom()" style="white-space:nowrap;width:auto">Aléatoire</button>
-      </div>
+      <p class="text-mut" style="font-size:13px;margin:8px 0 0">La carte est tirée au hasard dans la zone et posée côté dos.</p>
       <div id="advPickerZonePreview" class="mt8 text-center"></div>
     </div>
     <div id="advPickerEventSection" style="display:none">
@@ -1515,23 +1511,14 @@ function advPickerZoneFill(){
       zsel.appendChild(o);
     });
   }
-  const z = zsel.value || '0';
-  const csel = $('advPickerZoneCard');
-  csel.innerHTML = '';
-  ZONES[z].cards.forEach(function(cd, idx){
-    const o = document.createElement('option');
-    o.value = idx;
-    o.textContent = 'Carte ' + (idx + 1) + (cd.num ? ' (' + cd.num + ')' : '');
-    csel.appendChild(o);
-  });
   advPickerPreview();
 }
 
-function advPickerZoneRandom(){
-  const z = $('advPickerZone').value || '0';
-  const csel = $('advPickerZoneCard');
+// Tirage aléatoire d'une carte Exploration dans la zone (hors bannies, défaussées et déjà posées)
+function drawRandomZoneCard(z){
+  const cards = ZONES[z].cards;
   let pool = [];
-  ZONES[z].cards.forEach(function(cd, idx){
+  cards.forEach(function(cd, idx){
     if (S.banned['Z' + z + '-' + idx]) return;
     if (S.disc['Z' + z + '-' + idx]) return;
     let used = false;
@@ -1541,9 +1528,13 @@ function advPickerZoneRandom(){
     });
     if (!used) pool.push(idx);
   });
-  if (!pool.length) pool = ZONES[z].cards.map(function(cd, idx){ return idx; });
-  csel.value = String(pool[Math.floor(Math.random() * pool.length)]);
-  advPickerPreview();
+  if (!pool.length){
+    cards.forEach(function(cd, idx){
+      if (!S.banned['Z' + z + '-' + idx] && !S.disc['Z' + z + '-' + idx]) pool.push(idx);
+    });
+  }
+  if (!pool.length) pool = cards.map(function(cd, idx){ return idx; });
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 function advPickerPreview(){
@@ -1551,13 +1542,10 @@ function advPickerPreview(){
   if (t === 'E') return; // nothing to preview for events
   if (t === 'Z'){
     const z = $('advPickerZone').value || '0';
-    const ci = $('advPickerZoneCard').value;
-    const cd = ZONES[z] && ZONES[z].cards[ci];
+    const zone = ZONES[z];
     const pv = $('advPickerZonePreview');
-    if (!cd){ pv.innerHTML = ''; return; }
-    if (S.banned['Z' + z + '-' + ci]){ pv.innerHTML = '<p style="color:var(--red);font-size:13px">Carte bannie.</p>'; return; }
-    if (S.disc['Z' + z + '-' + ci]){ pv.innerHTML = '<p style="color:var(--red);font-size:13px">Carte défaussée.</p>'; return; }
-    const img = IMG[cd.f] || IMG[ZONES[z].back] || '';
+    if (!zone){ pv.innerHTML = ''; return; }
+    const img = IMG[zone.back] || '';
     pv.innerHTML = img ? '<img src="' + img + '" style="max-width:160px;border-radius:6px">' : '';
     return;
   }
@@ -1622,10 +1610,8 @@ function advPickerConfirm(){
     cell = {t:'E', text:text, color:color};
   } else if (t === 'Z'){
     const z = $('advPickerZone').value || '0';
-    const ci = parseInt($('advPickerZoneCard').value, 10);
-    if (!ZONES[z] || !ZONES[z].cards[ci]){ showToast('Carte Exploration invalide'); return; }
-    if (S.banned['Z' + z + '-' + ci]){ showToast('Carte bannie'); return; }
-    if (S.disc['Z' + z + '-' + ci]){ showToast('Carte défaussée'); return; }
+    if (!ZONES[z] || !ZONES[z].cards.length){ showToast('Zone invalide'); return; }
+    const ci = drawRandomZoneCard(z);
     cell = {t:'Z', zn:z, ci:ci, face:'b'};
   } else {
     const raw = $('advPickerNum').value.replace(/\D/g, '');
@@ -1938,7 +1924,7 @@ function openGridPlaceModal(){
   }
   besaceTarget = null; queteTarget = null;
   $('advPickerTitle').textContent = 'Poser — case ' + (gridTarget % 20 + 1) + ' / ' + (Math.floor(gridTarget / 20) + 1);
-  $('advPickerSub').textContent = 'Carte Aventure, Exploration ou Événement. Les cartes sont posées côté dos.';
+  $('advPickerSub').textContent = 'Aventure : numéro au choix. Exploration : tirage au hasard dans la zone. Cartes posées côté dos.';
   $('advPickerTypeRow').style.display = '';
   $('advPickerType').value = 'A';
   advPickerTypeChange();
