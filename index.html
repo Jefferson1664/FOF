@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.11 : Résolution avec inconscience, récupération aléatoire et tirage par appuis sur le deck -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.11</title>
+<!-- Version 2.12 : pastille Personnage sur la grille et transferts Action explicites -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.12</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -184,13 +184,24 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 .gcell img{width:100%; height:100%; object-fit:cover; display:block; -webkit-user-drag:none}
 .gcell .del{
   position:absolute; top:0; right:0; background:rgba(20,26,16,.85); color:var(--red);
-  font-size:11px; line-height:16px; width:16px; height:16px; text-align:center;
+  font-size:22px; line-height:32px; width:32px; height:32px; text-align:center;
   border-radius:0 0 0 3px; display:none; font-family:Arial,sans-serif; cursor:pointer;
 }
-.gcell:hover .del{display:block}
+.gcell:hover .del,.gcell:focus-within .del{display:block}
 .gcell .cardface{position:absolute; inset:0; transform-origin:center center}
 .gcell .cardface>img{width:100%; height:100%; object-fit:cover; display:block; -webkit-user-drag:none}
-.gcell .del{z-index:5}
+.gcell .del{z-index:6}
+.character-token{
+  position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:24px; height:24px; padding:0; border:2px solid rgba(255,255,255,.95); border-radius:50%;
+  box-shadow:0 0 0 2px rgba(0,0,0,.7),0 2px 5px rgba(0,0,0,.55);
+  color:#fff; font:bold 12px/1 Arial,sans-serif; text-shadow:0 1px 2px #000,-1px 0 2px #000;
+  display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:none;
+}
+.character-token.selected{outline:3px solid #fff; outline-offset:2px; transform:translate(-50%,-50%) scale(1.12)}
+.gcell.figure-destination{outline:3px solid var(--acc); outline-offset:-3px}
+.gcell.figure-source{outline:3px solid #f4f0df; outline-offset:-3px}
+#figureHint{align-self:center; max-width:280px; color:var(--mut); font:11px/1.35 'Segoe UI',Arial,sans-serif}
 .numbox-hotspot{
   position:absolute; z-index:3; margin:0; padding:0; cursor:pointer;
   background:rgba(106,154,74,.08); border:1px solid rgba(130,190,90,.5);
@@ -399,6 +410,16 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 .picker-grid .pk span{display:block; font-size:10px; color:var(--ink); line-height:1.2}
 .picker-grid .pk .pk-cat{font-size:9px; color:var(--mut)}
 @media(max-width:600px){.picker-grid{grid-template-columns:repeat(2,1fr)}}
+.discard-list{display:flex; flex-direction:column; gap:10px; margin-top:12px}
+.discard-card{display:grid; grid-template-columns:64px minmax(0,1fr); gap:8px 12px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--panel2)}
+.discard-card>img{display:block; width:64px; height:64px; object-fit:contain; border-radius:4px}
+.discard-card-name{align-self:center; color:var(--ink); font:12px/1.35 'Segoe UI',Arial,sans-serif; overflow-wrap:anywhere}
+.discard-card-name span{display:block; margin-top:4px; color:var(--mut); font-size:10px}
+.discard-actions{grid-column:1/-1; display:flex; flex-wrap:wrap; gap:5px}
+.discard-actions button,.deck-discard-btn{font:10px 'Segoe UI',Arial,sans-serif; padding:5px 8px; border-radius:5px; border:1px solid var(--border); background:var(--panel); color:var(--ink); cursor:pointer}
+.discard-actions button:hover,.deck-discard-btn:hover{border-color:var(--acc)}
+.discard-actions button:disabled,.deck-discard-btn:disabled{opacity:.35; cursor:default}
+.deck-position{color:var(--mut); font:10px 'Segoe UI',Arial,sans-serif; min-width:20px; text-align:right}
 .picker-grid .pk.sel{border-color:var(--acc); background:var(--panel2); outline:2px solid var(--acc); outline-offset:-2px}
 .builder-h{color:var(--acc); font-size:14px; margin:16px 0 4px}
 .preset-row{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0}
@@ -533,7 +554,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.11</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.12</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -781,7 +802,10 @@ details.spoiler .mdsec{padding:4px 14px 12px}
       <div id="gridToolbar">
         <button onclick="gridReset()">Ajuster</button>
         <button onclick="openGridPlaceModal()">Poser une carte</button>
+        <button type="button" id="figureToolBtn" onclick="figureToolClick()">Placer la pastille</button>
+        <button type="button" id="figureCancelBtn" onclick="cancelFigureAction();showToast('Déplacement annulé')" style="display:none">Annuler</button>
         <button onclick="clearGrid()" style="color:var(--red)">Vider</button>
+        <span id="figureHint"></span>
         <span style="font-size:11px;color:var(--mut);align-self:center;margin-left:6px">Molette : zoom · Glisser : déplacer · iPad : pincer pour zoomer</span>
       </div>
       <div id="worldGrid"></div>
@@ -921,7 +945,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   <div class="modal-box wide">
     <h3>Défausse</h3>
     <p class="modal-sub" id="discardModalSub"></p>
-    <div class="picker-grid" id="discardGrid"></div>
+    <div class="discard-list" id="discardGrid"></div>
     <div class="modal-actions">
       <button class="ghost" onclick="closeModal('discardModal')">Fermer</button>
     </div>
@@ -1197,6 +1221,7 @@ function loadState(){
   try { S = JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e){ S = {}; }
   S.lang = S.lang || 'fr';
   S.grid = S.grid || {};
+  S.figure = (typeof S.figure === 'number' && Number.isInteger(S.figure) && S.figure >= 0 && S.figure < 400 && S.grid[S.figure]) ? S.figure : null;
   S.banned = S.banned || {};
   S.disc = S.disc || {};
   S.zoneDrawn = S.zoneDrawn || {}; // cartes Exploration tirées au hasard dans le scénario
@@ -1910,29 +1935,32 @@ function openDeckManager(){
 }
 
 function renderDeckManager(){
-  $('deckModalSub').textContent = S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + ' dans le paquet';
+  $('deckModalSub').textContent = S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + ' dans le paquet · la carte 1 est le dessus';
   const content = $('deckModalContent');
   if (!S.deck.length){
     content.innerHTML = '<p class="text-mut">Le paquet est vide. Cliquez sur « Ajouter des cartes » pour le constituer.</p>';
     return;
   }
-  // Group by category
+  // Grouper par catégorie sans perdre la position réelle de chaque exemplaire.
   const byCat = {};
-  S.deck.forEach(function(id){
+  S.deck.forEach(function(id, index){
     const sk = skillById(id);
     const cat = sk ? (sk.catLabel || 'Autre') : 'Inconnu';
     if (!byCat[cat]) byCat[cat] = [];
-    byCat[cat].push(id);
+    byCat[cat].push({id:id, index:index});
   });
   let h = '';
   Object.keys(byCat).forEach(function(cat){
     h += '<h4 style="color:var(--acc);font-size:13px;margin:12px 0 6px">' + esc(cat) + ' (' + byCat[cat].length + ')</h4>';
     h += '<div style="display:flex;flex-wrap:wrap;gap:6px">';
-    byCat[cat].forEach(function(id){
+    byCat[cat].forEach(function(entry){
+      const id = entry.id, index = entry.index;
       const sk = skillById(id);
       h += '<span style="display:inline-flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--border);border-radius:4px;padding:3px 8px;font-size:12px">'
+        + '<span class="deck-position" title="Position dans le paquet">' + (index + 1) + '</span>'
         + esc(skillName(sk))
-        + '<button onclick="removeFromDeck(\'' + id + '\')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;padding:0 0 0 4px" title="Retirer">×</button>'
+        + '<button type="button" class="deck-discard-btn" onclick="discardFromDeckAt(' + index + ')" title="Envoyer cette carte dans la défausse"' + (isUnconscious() ? ' disabled' : '') + '>Défausser</button>'
+        + '<button type="button" onclick="removeFromDeckAt(' + index + ')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;padding:0 0 0 4px" title="Retirer du paquet sans envoyer dans la défausse">×</button>'
         + '</span>';
     });
     h += '</div>';
@@ -1941,15 +1969,31 @@ function renderDeckManager(){
   content.innerHTML = h;
 }
 
+function removeFromDeckAt(index){
+  if (!Number.isInteger(index) || index < 0 || index >= S.deck.length) return false;
+  S.deck.splice(index, 1);
+  resolutionDeckChanged();
+  saveState(true);
+  renderDeckManager();
+  renderPersonnage();
+  if (currentTab === 'sandbox') renderSandbox();
+  return true;
+}
 function removeFromDeck(id){
-  const i = S.deck.indexOf(id);
-  if (i >= 0){
-    S.deck.splice(i, 1);
-    resolutionDeckChanged();
-    saveState(true);
-    renderDeckManager();
-    renderPersonnage();
-  }
+  return removeFromDeckAt(S.deck.indexOf(id));
+}
+function discardFromDeckAt(index){
+  if (isUnconscious()){ showToast('Personnage inconscient : transfert Action impossible'); return false; }
+  if (!Number.isInteger(index) || index < 0 || index >= S.deck.length) return false;
+  const id = S.deck.splice(index, 1)[0];
+  S.discard.push(id);
+  resolutionDeckChanged();
+  saveState(true);
+  renderDeckManager();
+  renderPersonnage();
+  if (currentTab === 'sandbox') renderSandbox();
+  showToast('Carte envoyée dans la défausse');
+  return true;
 }
 
 function shuffleDeck(){
@@ -2055,18 +2099,29 @@ function confirmDeckBuilder(){
 // ---------------------------------------------------------------- discard viewer
 
 function showDiscard(){
-  $('discardModalSub').textContent = S.discard.length + ' carte' + (S.discard.length > 1 ? 's' : '') + ' dans la défausse · cliquez sur une carte pour la remettre sous le paquet Action';
+  const unconscious = isUnconscious();
+  $('discardModalSub').textContent = S.discard.length + ' carte' + (S.discard.length > 1 ? 's' : '') + ' dans la défausse · '
+    + (unconscious ? 'personnage inconscient, transferts bloqués' : 'choisissez un emplacement de main ou remettez la carte sous le paquet');
   const grid = $('discardGrid');
   if (!S.discard.length){
-    grid.innerHTML = '<p class="text-mut" style="grid-column:1/-1">La défausse est vide.</p>';
+    grid.innerHTML = '<p class="text-mut">La défausse est vide.</p>';
   } else {
     grid.innerHTML = S.discard.map(function(id, idx){
       const sk = skillById(id);
       const img = skillImage(sk, 'f');
-      return '<button class="pk" onclick="restoreFromDiscard(' + idx + ')" title="Cliquer pour remettre dans le paquet">'
-        + (img ? '<img src="' + img + '" alt="">' : '')
-        + '<span>' + esc(skillName(sk)) + '</span>'
-        + '</button>';
+      const handButtons = [0, 1, 2, 3].map(function(slot){
+        const occupied = !!S.hand[slot];
+        const disabled = occupied || unconscious;
+        return '<button type="button" onclick="restoreFromDiscardToHand(' + idx + ',' + slot + ')"' + (disabled ? ' disabled' : '') + '>'
+          + 'Main ' + (slot + 1) + (occupied ? ' occupée' : '') + '</button>';
+      }).join('');
+      return '<div class="discard-card">'
+        + (img ? '<img src="' + img + '" alt="">' : '<div></div>')
+        + '<div class="discard-card-name">' + esc(skillName(sk)) + '<span>Défausse · position ' + (idx + 1) + '</span></div>'
+        + '<div class="discard-actions">'
+        + '<button type="button" onclick="restoreFromDiscard(' + idx + ')"' + (unconscious ? ' disabled' : '') + '>Remettre sous le paquet</button>'
+        + handButtons
+        + '</div></div>';
     }).join('');
   }
   openModal('discardModal');
@@ -2075,16 +2130,42 @@ function showDiscard(){
 function restoreFromDiscard(idx){
   // Conservé pour l’onglet Personnage. Le bouton de Résolution utilise désormais
   // openResolutionRecovery(), avec hasard, mélange et coût en PV.
-  if (isUnconscious()){ showToast('Personnage inconscient : récupération impossible'); return; }
+  if (isUnconscious()){ showToast('Personnage inconscient : récupération impossible'); return false; }
   const id = S.discard[idx];
-  if (!id) return;
+  if (!id) return false;
   S.discard.splice(idx, 1);
   S.deck.push(id);
   resolutionDeckChanged();
   saveState(true);
   showDiscard();
   renderPersonnage();
-  showToast('Carte remise dans le paquet');
+  if (currentTab === 'sandbox') renderSandbox();
+  showToast('Carte remise sous le paquet');
+  return true;
+}
+
+function restoreFromDiscardToHand(idx, handIndex){
+  if (isUnconscious()){ showToast('Personnage inconscient : récupération impossible'); return false; }
+  if (!Number.isInteger(idx) || idx < 0 || idx >= S.discard.length) return false;
+  if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex > 3){
+    showToast('Emplacement de main invalide');
+    return false;
+  }
+  const id = S.discard[idx];
+  if (!id) return false;
+  if (S.hand[handIndex]){
+    showToast('Main ' + (handIndex + 1) + ' déjà occupée : transfert refusé');
+    return false;
+  }
+  S.discard.splice(idx, 1);
+  S.hand[handIndex] = id;
+  resolutionDeckChanged();
+  saveState(true);
+  showDiscard();
+  renderPersonnage();
+  if (currentTab === 'sandbox') renderSandbox();
+  showToast('Carte placée en Main ' + (handIndex + 1));
+  return true;
 }
 
 // ---------------------------------------------------- recovery and unconsciousness
@@ -2550,6 +2631,10 @@ function placeNumboxReveal(p, cp){
   }
   // Une Exploration éventuellement présente est retirée sans être défaussée.
   // Son registre zoneDrawn est conservé : un tirage aléatoire n’est jamais recyclé.
+  if (replaced && S.figure === target){
+    showToast('Déplacez d’abord la pastille avant de remplacer cette carte');
+    return null;
+  }
   S.grid[target] = cell;
   const placedZones = placeTerrainArrowCards(target, cell);
   saveState(true);
@@ -2712,6 +2797,11 @@ function placeCardInTarget(cell){
     showToast('Quête ajoutée');
   } else if (gridTarget !== null){
     const target = gridTarget;
+    if (S.figure === target && S.grid[target]){
+      showToast('Déplacez d’abord la pastille avant de remplacer cette carte');
+      gridTarget = null;
+      return;
+    }
     S.grid[target] = cell;
     gridTarget = null;
     const placedZones = cell.face === 'f' ? placeTerrainArrowCards(target, cell) : [];
@@ -3301,11 +3391,101 @@ let gridTarget = null;
 const GRID_BASE = 60;
 let gcs = 60, gtx = null, gty = null;
 
+// Déplacement de la pastille : état de session uniquement, la position S.figure est persistée.
+let figureAction = null; // {mode:'place'|'move', from:number|null}
+function validFigureIndex(i){
+  return Number.isInteger(i) && i >= 0 && i < 400 && !!S.grid[i];
+}
+function figuresAdjacent(a, b){
+  if (!Number.isInteger(a) || !Number.isInteger(b)) return false;
+  return Math.abs(a % 20 - b % 20) + Math.abs(Math.floor(a / 20) - Math.floor(b / 20)) === 1;
+}
+function characterFigureColor(){
+  const c = S.character;
+  if (!c) return '#c8a24a';
+  if (c.color) return c.color;
+  const key = String(c.id || c.name || '').toLowerCase();
+  const colors = {arthen:'#4b96c8', brooks:'#d8b431', casek:'#9aa735', denhom:'#c94b4b'};
+  const found = Object.keys(colors).find(function(name){ return key.indexOf(name) >= 0; });
+  return found ? colors[found] : '#c8a24a';
+}
+function renderFigureToolbar(){
+  const count = Object.keys(S.grid).length;
+  const tool = $('figureToolBtn');
+  tool.textContent = validFigureIndex(S.figure) ? 'Déplacer la pastille' : 'Placer la pastille';
+  tool.disabled = !S.character || count === 0;
+  $('figureCancelBtn').style.display = figureAction ? '' : 'none';
+  let hint = '';
+  if (!S.character) hint = 'Choisissez un personnage pour afficher sa pastille.';
+  else if (figureAction && figureAction.mode === 'place') hint = 'Placement : touchez une carte déjà posée.';
+  else if (figureAction) hint = 'Déplacement : touchez une carte adjacente, au nord, au sud, à l’est ou à l’ouest.';
+  else if (validFigureIndex(S.figure)) hint = 'Pastille sur la case ' + (S.figure % 20 + 1) + ' / ' + (Math.floor(S.figure / 20) + 1) + ' · touchez-la pour la déplacer.';
+  else hint = 'Utilisez « Placer la pastille », puis touchez une carte.';
+  $('figureHint').textContent = hint;
+}
+function figureToolClick(){
+  if (!S.character){ showToast('Choisissez d’abord un personnage'); return; }
+  if (!Object.keys(S.grid).length){ showToast('Posez d’abord une carte sur la grille'); return; }
+  if (figureAction){ cancelFigureAction(); showToast('Déplacement annulé'); return; }
+  if (!validFigureIndex(S.figure)) S.figure = null;
+  if (S.figure === null){
+    figureAction = {mode:'place', from:null};
+    showToast('Touchez la carte sur laquelle placer la pastille');
+  } else {
+    figureAction = {mode:'move', from:S.figure};
+    showToast('Touchez une carte orthogonale adjacente');
+  }
+  renderGrid();
+}
+function characterTokenClick(i){
+  if (!S.character || S.figure !== i) return;
+  if (figureAction && figureAction.mode === 'move' && figureAction.from === i){
+    cancelFigureAction();
+    showToast('Déplacement annulé');
+    return;
+  }
+  figureAction = {mode:'move', from:i};
+  renderGrid();
+  showToast('Touchez une carte orthogonale adjacente');
+}
+function cancelFigureAction(shouldRender){
+  figureAction = null;
+  if (shouldRender !== false) renderGrid();
+}
+function moveFigureTo(i){
+  if (!S.character){ showToast('Choisissez d’abord un personnage'); return false; }
+  if (!validFigureIndex(i)){ showToast('Choisissez une carte déjà posée sur la grille'); return false; }
+  if (validFigureIndex(S.figure) && !figuresAdjacent(S.figure, i)){
+    showToast('Déplacement limité à une case orthogonale adjacente');
+    return false;
+  }
+  S.figure = i;
+  figureAction = null;
+  saveState(true);
+  renderGrid();
+  showToast('Pastille placée sur la case ' + (i % 20 + 1) + ' / ' + (Math.floor(i / 20) + 1));
+  return true;
+}
+function handleFigureCellClick(i){
+  if (!figureAction) return false;
+  if (figureAction.mode === 'move' && figureAction.from === i){
+    cancelFigureAction();
+    showToast('Déplacement annulé');
+    return true;
+  }
+  moveFigureTo(i);
+  return true;
+}
+
 function renderGrid(){
   const g = $('worldGrid');
   let h = '';
   for (let i = 0; i < 400; i++){
     const cell = S.grid[i];
+    const figureSource = !!(cell && figureAction && figureAction.mode === 'move' && figureAction.from === i);
+    const figureDestination = !!(cell && figureAction && (figureAction.mode === 'place'
+      || (figureAction.mode === 'move' && validFigureIndex(figureAction.from) && figuresAdjacent(figureAction.from, i))));
+    const cellClass = 'gcell' + (figureSource ? ' figure-source' : '') + (figureDestination ? ' figure-destination' : '');
     let inner = '';
     let cellStyle = '';
     if (cell){
@@ -3336,13 +3516,21 @@ function renderGrid(){
         }
         inner += '</div>';
       }
-      inner += '<span class="del" onclick="event.stopPropagation();openGridRemove(' + i + ')" title="Retirer">✕</span>';
+      inner += '<span class="del" onclick="event.stopPropagation();openGridRemove(' + i + ')" title="Options de la carte">✕</span>';
+      if (S.character && S.figure === i){
+        const tokenName = esc(S.character.name || 'Personnage');
+        inner += '<button type="button" class="character-token' + (figureSource ? ' selected' : '') + '" style="background:' + esc(characterFigureColor()) + '"'
+          + ' onpointerdown="event.stopPropagation()" onclick="event.stopPropagation();characterTokenClick(' + i + ')"'
+          + ' title="Touchez pour déplacer la pastille de ' + tokenName + '" aria-label="Déplacer la pastille de ' + tokenName + '">'
+          + esc(charInitial()) + '</button>';
+      }
     }
-    h += '<div class="gcell" id="gc' + i + '"' + cellStyle + ' onclick="gridCellClick(' + i + ',event)" oncontextmenu="gridCellRightClick(event,' + i + ')">' + inner + '</div>';
+    h += '<div class="' + cellClass + '" id="gc' + i + '"' + cellStyle + ' onclick="gridCellClick(' + i + ',event)" oncontextmenu="gridCellRightClick(event,' + i + ')">' + inner + '</div>';
   }
   g.innerHTML = h;
   const n = Object.keys(S.grid).length;
   $('gridCount').textContent = n + ' carte' + (n > 1 ? 's' : '') + ' sur 400 cases';
+  renderFigureToolbar();
   gcs = S.cs || 60;
   gtx = S.tx; gty = S.ty;
   applyGridView();
@@ -3355,6 +3543,11 @@ function applyGridView(){
   grid.style.gridTemplateColumns = 'repeat(20,' + gcs + 'px)';
   grid.querySelectorAll('.gcell').forEach(function(c){
     c.style.width = gcs + 'px'; c.style.height = gcs + 'px';
+  });
+  const tokenSize = Math.max(18, Math.min(72, Math.round(gcs * 0.42)));
+  const tokenFont = Math.max(10, Math.round(tokenSize * 0.42));
+  grid.querySelectorAll('.character-token').forEach(function(t){
+    t.style.width = tokenSize + 'px'; t.style.height = tokenSize + 'px'; t.style.fontSize = tokenFont + 'px';
   });
   // Clamp
   const vw = wrap.clientWidth, vh = wrap.clientHeight;
@@ -3424,9 +3617,9 @@ function gridBeginPinch(){
 
 $('gridWrap').addEventListener('pointerdown', function(e){
   if (e.pointerType === 'mouse' && e.button !== 0) return;
-  // Un appui sur un numéro vert ne doit ni déplacer la grille ni hériter
-  // d'un ancien drapeau de glissement. Le clic est traité par le bouton.
-  if (e.target && e.target.closest && e.target.closest('.numbox-hotspot')){
+  // Numéros verts, croix et pastille ont leurs propres actions tactiles :
+  // ils ne doivent ni déplacer la grille ni hériter d'un ancien glissement.
+  if (e.target && e.target.closest && e.target.closest('.numbox-hotspot, .del, .character-token')){
     if (gridPointers.size === 0){ gridDragMoved = false; gridDrag = null; }
     return;
   }
@@ -3552,8 +3745,9 @@ function gridCellClick(i, e){
   // Même si le gestionnaire du bouton a déjà agi, ne jamais laisser son clic
   // remonter jusqu'au retournement de la carte parente.
   if (e && e.target && e.target.closest
-    && e.target.closest('.numbox-hotspot, .del')) return;
+    && e.target.closest('.numbox-hotspot, .del, .character-token')) return;
   if (gridDragMoved) return;
+  if (figureAction){ handleFigureCellClick(i); return; }
   const cell = S.grid[i];
   if (cell && cell.t === 'A' && cell.face === 'f'){
     const hotspotIndex = numboxHitTest(i, e);
@@ -3642,6 +3836,10 @@ function gridRemoveAction(kind){
     showToast('Carte conservée sur la grille · onglet Résolution ouvert');
     return;
   }
+  if (cell && S.figure === target){
+    showToast('Déplacez d’abord la pastille avant de retirer cette carte');
+    return;
+  }
   if (cell){
     if (kind === 'ban') S.banned[typeKey(cell)] = true;
     else if (kind === 'disc') S.disc[copyKey(cell)] = true;
@@ -3670,6 +3868,8 @@ function gridRemoveAction(kind){
 function clearGrid(){
   if (!confirm('Retirer toutes les cartes de la grille ?')) return;
   S.grid = {};
+  S.figure = null;
+  figureAction = null;
   resetResolution();
   saveState(true);
   renderGrid();
@@ -3859,7 +4059,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.11 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.12 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -3899,6 +4099,8 @@ function closeBoot(){ $('boot').classList.add('hidden'); renderAll(); }
 function pickCamp(cid){
   S.camp = cid;
   S.banned = {}; S.disc = {}; S.zoneDrawn = {}; S.sandbox = [];
+  S.figure = null;
+  figureAction = null;
   sandboxFocusIndex = null;
   resetResolution();
   S.besace = Array(12).fill(null);
@@ -4022,6 +4224,8 @@ function applyScenInit(){
   }
   S.scen = scenInitId;
   S.grid = {}; // un nouveau scénario repart d’une grille vide, sans conserver l’ancienne partie
+  S.figure = null;
+  figureAction = null;
   S.disc = {};
   S.zoneDrawn = {}; // les tirages aléatoires sont propres à chaque scénario
   S.sandbox = [];
@@ -4058,6 +4262,7 @@ function applyScenInit(){
         if (target === null){ showToast('Grille pleine : carte non posée'); }
         else {
           S.grid[target] = cell;
+          S.figure = target; // la pastille commence sur la première carte, même si le personnage est choisi plus tard
           placed = num;
           placedZones = placeTerrainArrowCards(target, cell);
         }
@@ -4086,7 +4291,7 @@ function exportSave(){
     character:S.character, hp:S.hp, hpMax:S.hpMax, recoveryMode:S.recoveryMode,
     deck:S.deck, discard:S.discard, blocked:S.blocked, hand:S.hand,
     besace:S.besace, quetes:S.quetes,
-    banned:S.banned, disc:S.disc, zoneDrawn:S.zoneDrawn, grid:S.grid, sandbox:S.sandbox,
+    banned:S.banned, disc:S.disc, zoneDrawn:S.zoneDrawn, grid:S.grid, figure:S.figure, sandbox:S.sandbox,
     resolution:S.resolution, cs:S.cs, tx:S.tx, ty:S.ty
   };
   const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
@@ -4119,6 +4324,8 @@ function importSave(input){
       S.banned = d.banned || {}; S.disc = d.disc || {};
       S.zoneDrawn = d.zoneDrawn || {};
       S.grid = d.grid || {};
+      S.figure = (typeof d.figure === 'number' && Number.isInteger(d.figure) && d.figure >= 0 && d.figure < 400 && S.grid[d.figure]) ? d.figure : null;
+      figureAction = null;
       S.sandbox = Array.isArray(d.sandbox) ? d.sandbox : [];
       sandboxFocusIndex = null;
       resetResolution();
