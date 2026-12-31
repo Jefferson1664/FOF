@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.10 : Résolution avec PV, récupération de la défausse et deck Action empilé face cachée -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.10</title>
+<!-- Version 2.11 : Résolution avec inconscience, récupération aléatoire et tirage par appuis sur le deck -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.11</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -32,6 +32,7 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
   font-family:'Segoe UI',Arial,sans-serif;
 }
 .badge.hp{background:#3a1a1a; border-color:#6a2a2a; color:#e89a8a}
+.badge.unconscious{background:#5a1717; border-color:#e89a8a; color:#ffd4ca; font-weight:bold}
 .badge.char{background:#2a3520; border-color:var(--acc); color:var(--acc)}
 
 /* ---------- Tab bar ---------- */
@@ -277,6 +278,11 @@ button.resolution-card:hover{border-color:var(--acc)}
 #resolutionHpMinus{background:#3a1a1a; color:#e88a6a; border-color:#6a3a3a}
 #resolutionHpPlus{background:#1a3a1a; color:#8aca6a; border-color:#3a6a3a}
 #resolutionHpValue{min-width:110px; color:#e89a8a; font:bold 28px 'Segoe UI',Arial,sans-serif; text-align:center}
+.resolution-unconscious{color:#ff9a8a; font-weight:bold}
+.resolution-recovery-form{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:14px 0}
+.resolution-recovery-form label{display:flex; flex-direction:column; gap:6px; color:var(--mut); font:12px 'Segoe UI',Arial,sans-serif}
+.resolution-recovery-form select,.resolution-recovery-form input{width:100%; padding:9px; border:1px solid var(--border); border-radius:6px; background:var(--panel2); color:var(--ink); font:14px 'Segoe UI',Arial,sans-serif}
+#resolutionRecoveryPreview{min-height:40px; color:var(--ink); font:13px/1.5 'Segoe UI',Arial,sans-serif}
 .resolution-stack-list{display:flex; justify-content:center; min-height:270px; margin:14px 0 4px}
 .resolution-deck-stack{display:flex; flex-direction:column; align-items:center; gap:14px}
 .resolution-stack-card{position:relative; display:block; width:min(230px,68vw); aspect-ratio:1; padding:0; border:0; border-radius:10px; background:transparent; cursor:pointer; overflow:visible; -webkit-tap-highlight-color:transparent}
@@ -285,9 +291,10 @@ button.resolution-card:hover{border-color:var(--acc)}
 .resolution-stack-layer.layer-one{transform:translate(5px,5px); opacity:.8}
 .resolution-stack-back{position:relative; z-index:2; display:block; width:100%; height:100%; object-fit:cover; border:2px solid var(--acc); border-radius:10px; background:var(--panel2)}
 .resolution-stack-card:hover .resolution-stack-back,.resolution-stack-card:focus .resolution-stack-back{border-color:#e8c86a; outline:2px solid #e8c86a; outline-offset:2px}
-.resolution-stack-card.sel .resolution-stack-back{border-color:var(--acc); outline:3px solid var(--acc); outline-offset:2px}
+.resolution-stack-card:disabled{cursor:default; opacity:.6}
+.resolution-stack-card:disabled:hover .resolution-stack-back{border-color:var(--acc); outline:none}
 .resolution-stack-fallback{position:relative; z-index:2; display:flex; align-items:center; justify-content:center; width:100%; height:100%; border:2px solid var(--acc); border-radius:10px; background:var(--panel2); color:var(--mut); font:14px 'Segoe UI',Arial,sans-serif}
-.resolution-stack-card .resolution-selected-number{z-index:3; top:8px; left:8px}
+.resolution-draw-count{position:absolute; z-index:3; top:8px; right:8px; min-width:38px; height:38px; padding:0 8px; border-radius:19px; background:var(--acc); color:#1b1608; font:bold 20px/38px 'Segoe UI',Arial,sans-serif; text-align:center; box-shadow:0 2px 5px rgba(0,0,0,.45)}
 .resolution-stack-caption{color:var(--mut); font:12px/1.5 'Segoe UI',Arial,sans-serif; text-align:center}
 .resolution-stack-caption .selected{color:var(--acc); font-weight:bold}
 .resolution-stack-nav{display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap; margin:4px 0 10px}
@@ -295,7 +302,7 @@ button.resolution-card:hover{border-color:var(--acc)}
 .resolution-stack-nav button:hover{border-color:var(--acc)}
 .resolution-stack-nav button:disabled{opacity:.35; cursor:default; border-color:var(--border)}
 #resolutionDeckPosition{min-width:150px; color:var(--mut); font:12px/1.5 'Segoe UI',Arial,sans-serif; text-align:center}
-@media(max-width:800px){.resolution-target-layout{grid-template-columns:1fr}.resolution-card-list{grid-template-columns:repeat(2,1fr)}.resolution-stack-list{min-height:240px}}
+@media(max-width:800px){.resolution-target-layout{grid-template-columns:1fr}.resolution-card-list{grid-template-columns:repeat(2,1fr)}.resolution-stack-list{min-height:240px}.resolution-recovery-form{grid-template-columns:1fr}}
 #gridToolbar{
   position:absolute; top:8px; left:8px; z-index:10; display:flex; gap:6px; flex-wrap:wrap;
 }
@@ -526,7 +533,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.10</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.11</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -650,14 +657,14 @@ details.spoiler .mdsec{padding:4px 14px 12px}
     <section class="resolution-panel" id="resolutionHpPanel">
       <div class="resolution-section-head">
         <h3>Points de vie</h3>
-        <span class="resolution-count">Mêmes PV que l’onglet Personnage</span>
+        <span class="resolution-count" id="resolutionHpState">Aucun personnage</span>
       </div>
       <div class="resolution-hp-controls">
         <button type="button" id="resolutionHpMinus" onclick="adjustHP(-1)" aria-label="Retirer un point de vie">−</button>
         <span id="resolutionHpValue" aria-live="polite">Aucun</span>
         <button type="button" id="resolutionHpPlus" onclick="adjustHP(1)" aria-label="Ajouter un point de vie">+</button>
       </div>
-      <p class="resolution-note" style="text-align:center">Ajoutez ou retirez un point par clic, dans la limite de 0 et du maximum du personnage.</p>
+      <p class="resolution-note" style="text-align:center">Ajoutez ou retirez un point par clic. À 0 PV, le personnage est inconscient : tirage, récupération et résolution sont bloqués. Utilisez + pour lui faire reprendre conscience.</p>
     </section>
 
     <section class="resolution-panel" id="resolutionDeckPanel">
@@ -670,15 +677,16 @@ details.spoiler .mdsec{padding:4px 14px 12px}
         <button type="button" onclick="openDeckBuilder()">Construire / reconstituer (15 + 5)</button>
         <button type="button" onclick="openDeckManager()">Modifier le deck</button>
         <button type="button" onclick="openActionPickerForDeck()">Ajouter des cartes</button>
-        <button type="button" id="resolutionDiscardBtn" onclick="showDiscard()">Défausse → deck (0)</button>
+        <button type="button" id="resolutionDiscardBtn" onclick="openResolutionRecovery()">Récupérer depuis la défausse (0)</button>
         <button type="button" onclick="shuffleDeck()">Mélanger</button>
       </div>
-      <p class="resolution-note" id="resolutionDeckHint">Le deck reste face cachée, avec les cartes empilées une sur l’autre. Parcourez-le une carte à la fois, puis cliquez sur le dos affiché pour la sélectionner. Son recto apparaîtra uniquement dans les cartes sélectionnées. Dans la défausse, cliquez sur une carte pour la remettre sous le deck.</p>
+      <p class="resolution-note" id="resolutionDeckHint">Le deck reste face cachée, sous forme de pile. Appuyez sur le dos autant de fois que de cartes voulues, puis cliquez sur « Tirer » : les cartes du dessus sont sélectionnées et leurs rectos apparaissent dans la revue. La récupération demande un nombre de cartes, les prend au hasard dans la défausse, mélange tout le deck et retire les PV selon le mode choisi.</p>
       <div id="resolutionDeckList" class="resolution-stack-list"></div>
       <div class="resolution-stack-nav" id="resolutionDeckNav">
-        <button type="button" id="resolutionDeckPrev" onclick="moveResolutionDeckCursor(-1)">← Précédente</button>
         <span id="resolutionDeckPosition" aria-live="polite">Deck vide</span>
-        <button type="button" id="resolutionDeckNext" onclick="moveResolutionDeckCursor(1)">Suivante →</button>
+        <span id="resolutionDrawCount" aria-live="polite">Nombre à tirer : 0</span>
+        <button type="button" id="resolutionDrawBtn" onclick="drawResolutionCards()" disabled>Tirer</button>
+        <button type="button" id="resolutionDrawReset" onclick="resetResolutionDrawCount()" disabled>Réinitialiser le nombre</button>
       </div>
     </section>
 
@@ -916,6 +924,32 @@ details.spoiler .mdsec{padding:4px 14px 12px}
     <div class="picker-grid" id="discardGrid"></div>
     <div class="modal-actions">
       <button class="ghost" onclick="closeModal('discardModal')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Recovery from the Action discard pile -->
+<div class="modal-overlay" id="resolutionRecoveryModal" onclick="if(event.target===this)closeModal('resolutionRecoveryModal')">
+  <div class="modal-box">
+    <h3>Récupérer des cartes Action</h3>
+    <p class="modal-sub" id="resolutionRecoverySub"></p>
+    <div class="resolution-recovery-form">
+      <label>Mode de campagne
+        <select id="resolutionRecoveryMode" onchange="setResolutionRecoveryMode(this.value)">
+          <option value="standard">Standard · n/2 PV arrondi au supérieur</option>
+          <option value="story">Histoire · n/3 PV arrondi au supérieur</option>
+          <option value="survival">Survie · 2n/3 PV arrondi au supérieur</option>
+        </select>
+      </label>
+      <label>Nombre de cartes à récupérer
+        <input id="resolutionRecoveryCount" type="number" inputmode="numeric" min="1" step="1" value="1" oninput="renderResolutionRecoveryPreview()">
+      </label>
+    </div>
+    <p id="resolutionRecoveryPreview" aria-live="polite"></p>
+    <p class="resolution-note">Les cartes sont tirées au hasard dans la défausse, puis tout le deck d’action est mélangé. Les fractions de PV sont arrondies au supérieur. Une récupération peut ramener les PV à 0 et rendre le personnage inconscient.</p>
+    <div class="modal-actions">
+      <button type="button" id="resolutionRecoveryConfirm" onclick="performResolutionRecovery()">Récupérer et mélanger</button>
+      <button type="button" class="ghost" onclick="closeModal('resolutionRecoveryModal')">Annuler</button>
     </div>
   </div>
 </div>
@@ -1176,6 +1210,7 @@ function loadState(){
   S.character = S.character || null; // {id, name, variant, img, color, maxHand, maxWeight}
   S.hp = (typeof S.hp === 'number') ? S.hp : 0;
   S.hpMax = (typeof S.hpMax === 'number') ? S.hpMax : 0;
+  S.recoveryMode = ['standard', 'story', 'survival'].indexOf(S.recoveryMode) >= 0 ? S.recoveryMode : 'standard';
   S.deck = S.deck || [];           // array of skill ids
   S.discard = S.discard || [];     // array of skill ids
   S.blocked = S.blocked || [];     // array of skill ids
@@ -1507,7 +1542,7 @@ let sandboxFocusIndex = null; // carte du bac affichée en grand, session couran
 let resolutionActionSel = [];
 let resolutionActionSelIds = {};
 let resolutionActionDest = {};
-let resolutionDeckCursor = 0; // position affichée dans le paquet empilé, session courante uniquement
+let resolutionDrawCount = 0; // nombre de cartes demandé par les appuis sur la pile, session uniquement
 let resolutionBesaceSel = [];
 let resolutionQueteSel = [];
 let resolutionInventoryDest = {};
@@ -1537,6 +1572,7 @@ function renderStatusBadges(){
   if (S.character){
     h += '<span class="badge char">' + esc(S.character.name) + (S.character.variant > 1 ? ' (v' + S.character.variant + ')' : '') + '</span>';
     h += '<span class="badge hp">❤ ' + S.hp + ' / ' + S.hpMax + '</span>';
+    if (isUnconscious()) h += '<span class="badge unconscious">Inconscient</span>';
   }
   if (S.camp && hasCamp() && CAMPAIGNS[S.camp]){
     const c = CAMPAIGNS[S.camp];
@@ -1645,7 +1681,7 @@ function renderBlocked(){
 function updateDrawBtn(){
   const btn = $('drawBtn');
   const handCount = S.hand.filter(Boolean).length;
-  btn.disabled = S.deck.length === 0 || handCount >= 4 || !S.character;
+  btn.disabled = S.deck.length === 0 || handCount >= 4 || !S.character || isUnconscious();
   btn.textContent = 'Piocher (' + S.deck.length + ' dans le paquet)';
 }
 
@@ -1691,7 +1727,11 @@ function adjustHP(delta){
   saveState(true);
   renderHP();
   renderStatusBadges();
-  renderResolutionHP();
+  updateDrawBtn();
+  if (currentTab === 'resolution') renderResolution();
+  else renderResolutionHP();
+  renderSandboxActions();
+  if ($('resolutionRecoveryModal').classList.contains('open')) renderResolutionRecoveryPreview();
 }
 
 function handSlotClick(i){
@@ -1750,6 +1790,7 @@ function returnHandToDeck(i){
 }
 
 function drawCard(){
+  if (isUnconscious()){ showToast('Personnage inconscient : ajoutez des PV avant de piocher'); return; }
   if (S.deck.length === 0) return;
   const emptyIdx = S.hand.findIndex(function(c){ return !c; });
   if (emptyIdx < 0) return;
@@ -1761,6 +1802,7 @@ function drawCard(){
 }
 
 function doRest(){
+  if (isUnconscious()){ showToast('Personnage inconscient : repos et pioche impossibles'); return; }
   if (!S.character){ showToast('Choisissez d\'abord un personnage'); return; }
   if (!confirm('Se reposer : mélangez la défausse dans le paquet et piochez jusqu\'à 4 cartes. Continuer ?')) return;
   // Shuffle discard into deck
@@ -2031,6 +2073,9 @@ function showDiscard(){
 }
 
 function restoreFromDiscard(idx){
+  // Conservé pour l’onglet Personnage. Le bouton de Résolution utilise désormais
+  // openResolutionRecovery(), avec hasard, mélange et coût en PV.
+  if (isUnconscious()){ showToast('Personnage inconscient : récupération impossible'); return; }
   const id = S.discard[idx];
   if (!id) return;
   S.discard.splice(idx, 1);
@@ -2040,6 +2085,95 @@ function restoreFromDiscard(idx){
   showDiscard();
   renderPersonnage();
   showToast('Carte remise dans le paquet');
+}
+
+// ---------------------------------------------------- recovery and unconsciousness
+
+function isUnconscious(){
+  return !!S.character && S.hp <= 0;
+}
+function normalizedRecoveryMode(mode){
+  return ['standard', 'story', 'survival'].indexOf(mode) >= 0 ? mode : 'standard';
+}
+function resolutionRecoveryCost(count, mode){
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  mode = normalizedRecoveryMode(mode);
+  if (mode === 'story') return Math.ceil(n / 3);
+  if (mode === 'survival') return Math.ceil(2 * n / 3);
+  return Math.ceil(n / 2);
+}
+function recoveryModeLabel(mode){
+  mode = normalizedRecoveryMode(mode);
+  return mode === 'story' ? 'Histoire' : (mode === 'survival' ? 'Survie' : 'Standard');
+}
+function shuffleCards(cards){
+  for (let i = cards.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = cards[i]; cards[i] = cards[j]; cards[j] = tmp;
+  }
+  return cards;
+}
+function openResolutionRecovery(){
+  if (isUnconscious()){ showToast('Personnage inconscient : ajoutez des PV avant de récupérer des cartes'); return; }
+  if (!S.character){ showToast('Choisissez d’abord un personnage'); return; }
+  if (!S.discard.length){ showToast('La défausse est vide'); return; }
+  $('resolutionRecoverySub').textContent = S.discard.length + ' carte' + (S.discard.length > 1 ? 's' : '') + ' disponible' + (S.discard.length > 1 ? 's' : '') + ' dans la défausse · ' + S.hp + ' PV restants';
+  $('resolutionRecoveryMode').value = normalizedRecoveryMode(S.recoveryMode);
+  $('resolutionRecoveryCount').value = '1';
+  renderResolutionRecoveryPreview();
+  openModal('resolutionRecoveryModal');
+}
+function setResolutionRecoveryMode(mode){
+  S.recoveryMode = normalizedRecoveryMode(mode);
+  saveState(true);
+  renderResolutionRecoveryPreview();
+}
+function renderResolutionRecoveryPreview(){
+  const value = Number($('resolutionRecoveryCount').value);
+  const count = Number.isInteger(value) && value > 0 ? value : 0;
+  const mode = normalizedRecoveryMode(S.recoveryMode);
+  const cost = resolutionRecoveryCost(count, mode);
+  let valid = count > 0 && count <= S.discard.length && !!S.character && !isUnconscious();
+  let text = '';
+  if (!S.character) text = 'Choisissez d’abord un personnage.';
+  else if (isUnconscious()) text = 'Le personnage est inconscient. Ajoutez des PV avec + avant toute récupération.';
+  else if (!count) text = 'Saisissez un nombre entier de cartes supérieur ou égal à 1.';
+  else if (count > S.discard.length) text = 'La défausse ne contient que ' + S.discard.length + ' carte' + (S.discard.length > 1 ? 's' : '') + '.';
+  else {
+    text = count + ' carte' + (count > 1 ? 's' : '') + ' au hasard · mode ' + recoveryModeLabel(mode) + ' · coût : ' + cost + ' PV.';
+    if (cost >= S.hp) text += ' Les PV seront ramenés à 0 et le personnage deviendra inconscient.';
+    else text += ' PV restants après récupération : ' + (S.hp - cost) + '.';
+  }
+  $('resolutionRecoveryPreview').textContent = text;
+  $('resolutionRecoveryConfirm').disabled = !valid;
+  $('resolutionRecoveryCount').max = String(Math.max(1, S.discard.length));
+  return {count:count, cost:cost, valid:valid};
+}
+function performResolutionRecovery(){
+  const request = renderResolutionRecoveryPreview();
+  if (!request.valid){
+    showToast('Récupération impossible : vérifiez le nombre de cartes et les PV');
+    return;
+  }
+  const count = request.count;
+  const cost = request.cost;
+  // Tirer des indices, et non des identifiants, reste correct même avec des doublons.
+  const pool = S.discard.map(function(id, index){ return {id:id, index:index}; });
+  shuffleCards(pool);
+  const chosen = pool.slice(0, count);
+  const chosenIndices = {};
+  chosen.forEach(function(card){ chosenIndices[card.index] = true; });
+  S.discard = S.discard.filter(function(id, index){ return !chosenIndices[index]; });
+  S.deck = shuffleCards(S.deck.concat(chosen.map(function(card){ return card.id; })));
+  S.hp = Math.max(0, S.hp - cost);
+  saveState(true);
+  closeModal('resolutionRecoveryModal');
+  resolutionDeckChanged();
+  renderPersonnage();
+  const message = count + ' carte' + (count > 1 ? 's' : '') + ' récupérée' + (count > 1 ? 's' : '')
+    + ' · deck mélangé · coût ' + cost + ' PV'
+    + (isUnconscious() ? ' · personnage inconscient' : ' · PV restants : ' + S.hp);
+  showToast(message);
 }
 
 // ================================================================ BESACE TAB
@@ -2686,9 +2820,11 @@ function renderSandboxActions(){
     discardHtml += renderSandboxActionCard(S.discard[i], 'discard', i, pos === 0 ? 'Dessus · carte 1' : 'Carte ' + (pos + 1) + ' depuis le dessus');
   }
   $('sandboxDiscardList').innerHTML = discardHtml || '<p class="text-mut">La défausse est vide.</p>';
-  $('sandboxDrawHint').textContent = free + ' place' + (free > 1 ? 's' : '') + ' libre' + (free > 1 ? 's' : '')
-    + ' · ' + S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + ' dans le paquet. Tirage depuis le dessus, sans mélanger.';
-  $('sandboxDrawBtn').disabled = free <= 0 || S.deck.length === 0;
+  $('sandboxDrawHint').textContent = isUnconscious()
+    ? 'Personnage inconscient : ajoutez des PV avant de piocher.'
+    : free + ' place' + (free > 1 ? 's' : '') + ' libre' + (free > 1 ? 's' : '')
+      + ' · ' + S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + ' dans le paquet. Tirage depuis le dessus, sans mélanger.';
+  $('sandboxDrawBtn').disabled = free <= 0 || S.deck.length === 0 || isUnconscious();
 }
 function renderSandbox(){
   const el = $('sandboxGrid');
@@ -2751,6 +2887,7 @@ function moveSandboxActionCard(from, index, to){
   showToast('Carte déplacée vers ' + labels[to]);
 }
 function drawCardsInSandbox(){
+  if (isUnconscious()){ showToast('Personnage inconscient : ajoutez des PV avant de piocher'); return; }
   const requested = Math.max(1, Math.floor(Number($('sandboxDrawCount').value) || 1));
   const free = 4 - S.hand.filter(Boolean).length;
   const count = Math.min(requested, free, S.deck.length);
@@ -2780,7 +2917,7 @@ function clearResolutionSelections(){
   resolutionActionSel = [];
   resolutionActionSelIds = {};
   resolutionActionDest = {};
-  resolutionDeckCursor = 0;
+  resolutionDrawCount = 0;
   resolutionBesaceSel = [];
   resolutionQueteSel = [];
   resolutionInventoryDest = {};
@@ -2793,7 +2930,7 @@ function resolutionDeckChanged(){
   resolutionActionSel = [];
   resolutionActionSelIds = {};
   resolutionActionDest = {};
-  resolutionDeckCursor = 0;
+  resolutionDrawCount = 0;
   if (currentTab === 'resolution') renderResolution();
 }
 function resolutionInventoryChanged(kind){
@@ -2850,7 +2987,10 @@ function showResolutionCardDetail(source, index){
 }
 function renderResolutionHP(){
   const hasCharacter = !!S.character;
+  const unconscious = isUnconscious();
   $('resolutionHpValue').textContent = hasCharacter ? S.hp + ' / ' + S.hpMax : 'Aucun';
+  $('resolutionHpState').textContent = !hasCharacter ? 'Aucun personnage' : (unconscious ? 'Inconscient' : 'Conscient');
+  $('resolutionHpState').className = 'resolution-count' + (unconscious ? ' resolution-unconscious' : '');
   $('resolutionHpMinus').disabled = !hasCharacter || S.hp <= 0;
   $('resolutionHpPlus').disabled = !hasCharacter || S.hp >= S.hpMax;
 }
@@ -2880,25 +3020,45 @@ function renderResolutionTarget(){
     + '<p class="resolution-note" style="text-align:center">Case ' + (index % 20 + 1) + ' / ' + (Math.floor(index / 20) + 1)
     + ' · cette carte reste sur la grille pendant et après la résolution.</p></div>';
 }
-function toggleResolutionAction(i){
-  if (!Number.isInteger(i) || !S.deck[i]) return;
-  resolutionDeckCursor = i;
-  const pos = resolutionActionSel.indexOf(i);
-  if (pos >= 0){
-    resolutionActionSel.splice(pos, 1);
-    delete resolutionActionSelIds[i];
-    delete resolutionActionDest[i];
-  } else {
+function incrementResolutionDraw(){
+  if (isUnconscious()){ showToast('Personnage inconscient : ajoutez des PV avant de tirer'); return; }
+  if (!S.deck.length){ showToast('Le deck d’action est vide'); return; }
+  if (resolutionDrawCount >= S.deck.length){
+    showToast('Le nombre demandé atteint déjà les ' + S.deck.length + ' cartes disponibles');
+    return;
+  }
+  resolutionDrawCount++;
+  renderResolutionDeck();
+}
+function resetResolutionDrawCount(){
+  resolutionDrawCount = 0;
+  renderResolutionDeck();
+}
+function drawResolutionCards(){
+  if (isUnconscious()){ showToast('Personnage inconscient : ajoutez des PV avant de tirer'); return; }
+  const count = resolutionDrawCount;
+  if (!Number.isInteger(count) || count <= 0){ showToast('Appuyez d’abord sur le deck pour choisir le nombre de cartes'); return; }
+  if (count > S.deck.length){ showToast('Pas assez de cartes dans le deck : aucune sélection modifiée'); return; }
+  resolutionActionSel = [];
+  resolutionActionSelIds = {};
+  resolutionActionDest = {};
+  for (let i = 0; i < count; i++){
     resolutionActionSel.push(i);
-    resolutionActionSel.sort(function(a, b){ return a - b; });
     resolutionActionSelIds[i] = S.deck[i];
     resolutionActionDest[i] = 'discard';
   }
+  resolutionDrawCount = 0;
   renderResolution();
+  showToast(count + ' carte' + (count > 1 ? 's' : '') + ' tirée' + (count > 1 ? 's' : '') + ' du dessus · rectos affichés dans la revue');
 }
-function moveResolutionDeckCursor(delta){
-  if (!S.deck.length || !Number.isFinite(delta)) return;
-  resolutionDeckCursor = Math.max(0, Math.min(S.deck.length - 1, resolutionDeckCursor + Math.trunc(delta)));
+function toggleResolutionAction(i){
+  // La pile ne sélectionne plus une carte isolée : ce bouton retire seulement
+  // une Action déjà tirée de la revue.
+  const pos = resolutionActionSel.indexOf(i);
+  if (pos < 0) return;
+  resolutionActionSel.splice(pos, 1);
+  delete resolutionActionSelIds[i];
+  delete resolutionActionDest[i];
   renderResolution();
 }
 function setResolutionActionDestination(i, value){
@@ -2906,19 +3066,22 @@ function setResolutionActionDestination(i, value){
   resolutionActionDest[i] = value;
   renderResolution();
 }
-function resolutionActionDeckHtml(id, i){
-  const sk = skillById(id);
+function resolutionActionDeckHtml(){
+  const top = S.deck[0];
+  const sk = skillById(top);
   const back = (sk ? skillImage(sk, 'b') : '') || skillBackImg();
-  const selected = resolutionActionSel.indexOf(i) >= 0;
-  const number = selected ? resolutionActionSel.indexOf(i) + 1 : 0;
-  const position = (i === 0 ? 'Dessus · carte ' : 'Carte ') + (i + 1) + ' / ' + S.deck.length;
+  const count = resolutionDrawCount;
+  const disabled = isUnconscious() || count >= S.deck.length;
+  const caption = isUnconscious()
+    ? 'Personnage inconscient · ajoutez des PV avec +'
+    : (count ? count + ' carte' + (count > 1 ? 's' : '') + ' à tirer du dessus' : 'Face cachée · appuyez une fois par carte voulue');
   return '<div class="resolution-deck-stack">'
-    + '<button type="button" class="resolution-stack-card' + (selected ? ' sel' : '') + '" onclick="toggleResolutionAction(' + i + ')" aria-pressed="' + (selected ? 'true' : 'false') + '" aria-label="Sélectionner ou retirer la carte ' + (i + 1) + ' du paquet, face cachée">'
+    + '<button type="button" class="resolution-stack-card" onclick="incrementResolutionDraw()"' + (disabled ? ' disabled' : '') + ' aria-label="Ajouter une carte au prochain tirage, paquet face cachée">'
     + '<span class="resolution-stack-layer layer-two" aria-hidden="true"></span><span class="resolution-stack-layer layer-one" aria-hidden="true"></span>'
     + (back ? '<img class="resolution-stack-back" src="' + back + '" alt="Dos de la carte Action">' : '<span class="resolution-stack-fallback">Dos Action</span>')
-    + (number ? '<span class="resolution-selected-number">' + number + '</span>' : '')
-    + '</button><div class="resolution-stack-caption">' + position + '<br><span class="' + (selected ? 'selected' : '') + '">'
-    + (selected ? 'Sélectionnée · recto visible ci-dessous' : 'Face cachée · cliquez pour sélectionner') + '</span></div></div>';
+    + (count ? '<span class="resolution-draw-count">' + count + '</span>' : '')
+    + '</button><div class="resolution-stack-caption">Dessus du paquet · ' + S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + '<br><span class="' + (count ? 'selected' : '') + '">'
+    + caption + '</span></div></div>';
 }
 function resolutionActionReviewHtml(id, i){
   const sk = skillById(id);
@@ -2945,19 +3108,22 @@ function renderResolutionDeck(){
     }
     return valid;
   }).sort(function(a, b){ return a - b; });
-  if (!Number.isInteger(resolutionDeckCursor)) resolutionDeckCursor = 0;
-  resolutionDeckCursor = Math.max(0, Math.min(Math.max(0, S.deck.length - 1), resolutionDeckCursor));
+  if (!Number.isInteger(resolutionDrawCount) || resolutionDrawCount < 0) resolutionDrawCount = 0;
+  resolutionDrawCount = Math.min(S.deck.length, resolutionDrawCount);
+  const unconscious = isUnconscious();
   $('resolutionDeckCount').textContent = S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + ' · paquet face cachée';
-  $('resolutionDiscardBtn').textContent = 'Défausse → deck (' + S.discard.length + ')';
-  $('resolutionDiscardBtn').disabled = S.discard.length === 0;
+  $('resolutionDiscardBtn').textContent = 'Récupérer depuis la défausse (' + S.discard.length + ')';
+  $('resolutionDiscardBtn').disabled = S.discard.length === 0 || !S.character || unconscious;
   $('resolutionDeckNav').style.display = S.deck.length ? 'flex' : 'none';
-  $('resolutionDeckPrev').disabled = !S.deck.length || resolutionDeckCursor <= 0;
-  $('resolutionDeckNext').disabled = !S.deck.length || resolutionDeckCursor >= S.deck.length - 1;
+  $('resolutionDrawBtn').disabled = unconscious || resolutionDrawCount <= 0 || resolutionDrawCount > S.deck.length;
+  $('resolutionDrawBtn').textContent = 'Tirer' + (resolutionDrawCount ? ' (' + resolutionDrawCount + ')' : '');
+  $('resolutionDrawReset').disabled = resolutionDrawCount <= 0;
   $('resolutionDeckPosition').textContent = S.deck.length
-    ? 'Carte ' + (resolutionDeckCursor + 1) + ' / ' + S.deck.length + (resolutionDeckCursor === 0 ? ' · dessus du paquet' : ' · face cachée')
+    ? 'Dessus du paquet · ' + S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + (unconscious ? ' · inconscient' : '')
     : 'Deck vide';
+  $('resolutionDrawCount').textContent = 'Nombre à tirer : ' + resolutionDrawCount;
   $('resolutionDeckList').innerHTML = S.deck.length
-    ? resolutionActionDeckHtml(S.deck[resolutionDeckCursor], resolutionDeckCursor)
+    ? resolutionActionDeckHtml()
     : '<p class="resolution-empty">Le deck est vide. Utilisez le constructeur 15 + 5, ajoutez des cartes ou récupérez la défausse.</p>';
 }
 function resolutionDestKey(kind, i){ return kind + ':' + i; }
@@ -3032,13 +3198,16 @@ function renderResolutionSelection(){
   html += resolutionQueteSel.map(function(i){ return resolutionInventoryReviewHtml('quetes', i); }).join('');
   const count = resolutionActionSel.length + resolutionBesaceSel.length + resolutionQueteSel.length;
   $('resolutionSelectionCount').textContent = count + ' carte' + (count > 1 ? 's' : '');
-  $('resolutionSelectionList').innerHTML = count ? html : '<p class="resolution-empty" style="grid-column:1/-1">Aucune carte sélectionnée. Cliquez sur les Actions, les cartes Besace ou les Quêtes ci-dessus.</p>';
-  const ready = count > 0 && !!resolutionCell();
+  $('resolutionSelectionList').innerHTML = count ? html : '<p class="resolution-empty" style="grid-column:1/-1">Aucune carte sélectionnée. Appuyez sur le deck puis sur « Tirer », ou cliquez sur les cartes Besace et Quêtes ci-dessus.</p>';
+  const unconscious = isUnconscious();
+  const ready = count > 0 && !!resolutionCell() && !unconscious;
   $('resolutionResolveBtn').disabled = !ready;
   $('resolutionResolveBtn').textContent = 'Résoudre l’action' + (count ? ' (' + count + ')' : '');
-  $('resolutionSummary').textContent = resolutionCell()
-    ? (count ? count + ' carte' + (count > 1 ? 's' : '') + ' prête' + (count > 1 ? 's' : '') + ' · vérifiez les destinations avant de terminer.' : 'Sélectionnez au moins une carte pour terminer l’action.')
-    : 'Choisissez d’abord une carte sur la grille.';
+  if (!resolutionCell()) $('resolutionSummary').textContent = 'Choisissez d’abord une carte sur la grille.';
+  else if (unconscious) $('resolutionSummary').textContent = 'Personnage inconscient : ajoutez des PV avec + pour débloquer le tirage et la résolution.';
+  else $('resolutionSummary').textContent = count
+    ? count + ' carte' + (count > 1 ? 's' : '') + ' prête' + (count > 1 ? 's' : '') + ' · vérifiez les destinations avant de terminer.'
+    : 'Sélectionnez au moins une carte pour terminer l’action.';
 }
 function renderResolution(){
   if (!S.resolution) S.resolution = {gridIndex:null};
@@ -3052,6 +3221,7 @@ function renderResolution(){
 function resolveCurrentAction(){
   const target = resolutionCell();
   if (!target){ showToast('Choisissez d’abord une carte sur la grille'); return; }
+  if (isUnconscious()){ showToast('Personnage inconscient : ajoutez des PV avant de résoudre l’action'); return; }
   const actionIndices = resolutionActionSel.filter(function(i){
     return S.deck[i] && resolutionActionSelIds[i] === S.deck[i];
   }).sort(function(a, b){ return a - b; });
@@ -3689,7 +3859,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.10 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.11 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -3913,7 +4083,7 @@ function exportSave(){
   const data = {
     app:'7th-citadel-v2', v:1, date:new Date().toISOString(),
     lang:S.lang, camp:S.camp, scen:S.scen, players:S.players, deckCamp:S.deckCamp,
-    character:S.character, hp:S.hp, hpMax:S.hpMax,
+    character:S.character, hp:S.hp, hpMax:S.hpMax, recoveryMode:S.recoveryMode,
     deck:S.deck, discard:S.discard, blocked:S.blocked, hand:S.hand,
     besace:S.besace, quetes:S.quetes,
     banned:S.banned, disc:S.disc, zoneDrawn:S.zoneDrawn, grid:S.grid, sandbox:S.sandbox,
@@ -3941,6 +4111,7 @@ function importSave(input){
       S.deckCamp = (typeof d.deckCamp === 'string') ? d.deckCamp : null;
       S.character = d.character || null;
       S.hp = d.hp || 0; S.hpMax = d.hpMax || 0;
+      S.recoveryMode = ['standard', 'story', 'survival'].indexOf(d.recoveryMode) >= 0 ? d.recoveryMode : 'standard';
       S.deck = d.deck || []; S.discard = d.discard || []; S.blocked = d.blocked || [];
       S.hand = d.hand || [null, null, null, null];
       S.besace = d.besace || d.inv || Array(12).fill(null);
