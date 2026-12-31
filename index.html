@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.12.1 : pastille Personnage sur la grille et transferts Action explicites -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.12.1</title>
+<!-- Version 2.13 : raccourcis Personnage, mode de récupération et transferts par clic -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.13</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -142,7 +142,7 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
   font-size:7px; color:var(--mut); text-align:center; padding:1px; line-height:1.1;
   overflow:hidden;
 }
-.hand-actions{display:flex; gap:4px; margin-top:2px}
+.hand-actions{display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:2px; max-width:140px}
 .hand-actions button{
   font-size:9px; padding:3px 6px; border-radius:4px; border:1px solid var(--border);
   background:var(--panel2); color:var(--mut); cursor:pointer; font-family:'Segoe UI',Arial,sans-serif;
@@ -150,6 +150,18 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 .hand-actions button:hover{background:var(--border); color:var(--ink)}
 .hand-actions .play-btn{color:var(--green); border-color:var(--green)}
 .hand-actions .block-btn{color:var(--orange); border-color:var(--orange)}
+.hand-actions .options-btn{color:var(--acc); border-color:var(--acc)}
+.slot-manage{
+  font-size:10px; padding:3px 9px; border-radius:4px; border:1px solid var(--border);
+  background:var(--panel2); color:var(--mut); cursor:pointer; font-family:'Segoe UI',Arial,sans-serif;
+}
+.slot-manage:hover{background:var(--border); color:var(--ink)}
+#personnageRecoveryMode{
+  width:130px; max-width:100%; padding:7px; border:1px solid var(--border); border-radius:6px;
+  background:var(--panel2); color:var(--ink); font:12px 'Segoe UI',Arial,sans-serif;
+}
+.mode-hint{max-width:140px; color:var(--mut); font:9px/1.35 'Segoe UI',Arial,sans-serif; text-align:center}
+.personnage-shortcuts-hint{max-width:620px; margin:0 auto; color:var(--mut); font:11px/1.5 'Segoe UI',Arial,sans-serif; text-align:center}
 
 #drawRow{display:flex; justify-content:center; gap:12px; margin-top:20px}
 #drawRow button{
@@ -555,7 +567,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.12.1</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.13</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -603,15 +615,17 @@ details.spoiler .mdsec{padding:4px 14px 12px}
       <!-- Row 2: slots 4, 5, 6 -->
       <div class="perso-cell">
         <span class="cellnum">4 · Paquet Action</span>
-        <div class="slotbox empty" id="deckSlot" onclick="openDeckManager()">
+        <div class="slotbox empty" id="deckSlot" onclick="deckSlotClick()" title="Cliquer : envoyer la carte du dessus dans la défausse">
           <span class="placeholder">Vide</span>
         </div>
+        <button type="button" class="slot-manage" onclick="openDeckManager()">Gérer le paquet</button>
       </div>
       <div class="perso-cell">
         <span class="cellnum">5 · Défausse</span>
-        <div class="slotbox empty" id="discardSlot" onclick="showDiscard()">
+        <div class="slotbox empty" id="discardSlot" onclick="discardSlotClick()" title="Cliquer : choisir une main pour la carte du dessus">
           <span class="placeholder">Vide</span>
         </div>
+        <button type="button" class="slot-manage" onclick="showDiscard()">Gérer la défausse</button>
       </div>
       <div class="perso-cell" id="restBtn">
         <span class="cellnum">6 · Repos</span>
@@ -658,8 +672,18 @@ details.spoiler .mdsec{padding:4px 14px 12px}
         </div>
         <div class="hand-actions" id="handActions3"></div>
       </div>
-      <div class="perso-cell"></div>
+      <div class="perso-cell">
+        <span class="cellnum">12 · Mode de récupération</span>
+        <select id="personnageRecoveryMode" onchange="setPersonnageRecoveryMode(this.value)" aria-label="Mode de récupération">
+          <option value="standard">Standard</option>
+          <option value="story">Histoire</option>
+          <option value="survival">Survie</option>
+        </select>
+        <span class="mode-hint" id="personnageModeHint">Récupération : n/2 PV, arrondi supérieur.</span>
+      </div>
     </div>
+
+    <p class="personnage-shortcuts-hint">Clic sur le paquet : carte du dessus vers la défausse · Clic sur la défausse : choisir une main pour la carte du dessus · Clic sur une carte en main : la défausser. Les boutons « Gérer » conservent les gestionnaires détaillés.</p>
 
     <div id="drawRow">
       <button id="drawBtn" onclick="drawCard()" disabled>Piocher une carte</button>
@@ -1613,6 +1637,7 @@ function renderPersonnage(){
   renderStatusBadges();
   renderCharSlot();
   renderHP();
+  renderPersonnageRecoveryMode();
   renderDeckSlot();
   renderDiscardSlot();
   renderHand();
@@ -1642,6 +1667,7 @@ function renderHP(){
 function renderDeckSlot(){
   const slot = $('deckSlot');
   const n = S.deck.length;
+  slot.title = n > 0 ? 'Cliquer : envoyer la carte du dessus dans la défausse' : 'Cliquer pour ouvrir le gestionnaire du paquet';
   if (n > 0){
     const back = skillBackImg();
     slot.className = 'slotbox filled';
@@ -1656,6 +1682,7 @@ function renderDeckSlot(){
 function renderDiscardSlot(){
   const slot = $('discardSlot');
   const n = S.discard.length;
+  slot.title = n > 0 ? 'Cliquer : choisir une main pour la carte du dessus' : 'La défausse est vide';
   if (n > 0){
     const topId = S.discard[S.discard.length - 1];
     const sk = skillById(topId);
@@ -1678,14 +1705,17 @@ function renderHand(){
       const sk = skillById(cardId);
       const img = skillImage(sk, 'f');
       slot.className = 'slotbox filled';
+      slot.title = 'Cliquer pour défausser ' + skillName(sk);
       slot.innerHTML = img
         ? '<img src="' + img + '" alt="">'
         : '<div class="cardname">' + esc(skillName(sk)) + '</div>';
       actions.innerHTML =
         '<button class="play-btn" onclick="event.stopPropagation();playFromHand(' + i + ')">Jouer</button>' +
-        '<button class="block-btn" onclick="event.stopPropagation();blockFromHand(' + i + ')">Bloquer</button>';
+        '<button class="block-btn" onclick="event.stopPropagation();blockFromHand(' + i + ')">Bloquer</button>' +
+        '<button class="options-btn" onclick="event.stopPropagation();showHandCardDetail(' + i + ')">Options</button>';
     } else {
       slot.className = 'slotbox empty';
+      slot.title = 'Cliquer pour choisir une carte Action';
       slot.innerHTML = '<span class="placeholder">+</span>';
       actions.innerHTML = '';
     }
@@ -1762,8 +1792,7 @@ function adjustHP(delta){
 
 function handSlotClick(i){
   if (S.hand[i]){
-    // Show card detail with options
-    showHandCardDetail(i);
+    discardFromHand(i);
   } else {
     openActionPickerForHand(i);
   }
@@ -1784,14 +1813,20 @@ function showHandCardDetail(i){
   openModal('cardDetailModal');
 }
 
-function playFromHand(i){
+function discardFromHand(i){
   const id = S.hand[i];
-  if (!id) return;
+  if (!id) return false;
   S.hand[i] = null;
   S.discard.push(id);
+  resolutionDeckChanged();
   saveState(true);
   renderPersonnage();
-  showToast('Carte jouée → défausse');
+  if (currentTab === 'sandbox') renderSandbox();
+  showToast('Carte défaussée');
+  return true;
+}
+function playFromHand(i){
+  return discardFromHand(i);
 }
 
 function blockFromHand(i){
@@ -1929,6 +1964,14 @@ function pickActionCard(id){
 }
 
 // ---------------------------------------------------------------- deck manager
+
+function deckSlotClick(){
+  if (!S.deck.length){
+    openDeckManager();
+    return false;
+  }
+  return discardFromDeckAt(0);
+}
 
 function openDeckManager(){
   renderDeckManager();
@@ -2099,6 +2142,42 @@ function confirmDeckBuilder(){
 
 // ---------------------------------------------------------------- discard viewer
 
+function discardSlotClick(){
+  if (!S.discard.length){
+    showToast('La défausse est vide');
+    return false;
+  }
+  showDiscardTop();
+  return true;
+}
+
+function showDiscardTop(){
+  const idx = S.discard.length - 1;
+  if (idx < 0){ showToast('La défausse est vide'); return false; }
+  const unconscious = isUnconscious();
+  const id = S.discard[idx];
+  const sk = skillById(id);
+  const img = skillImage(sk, 'f');
+  $('discardModalSub').textContent = 'Dessus de la défausse : ' + skillName(sk) + ' · '
+    + (unconscious ? 'personnage inconscient, transferts bloqués' : 'choisissez un emplacement de main libre');
+  const handButtons = [0, 1, 2, 3].map(function(slot){
+    const occupied = !!S.hand[slot];
+    const disabled = occupied || unconscious;
+    return '<button type="button" onclick="restoreTopDiscardToHand(' + slot + ')"' + (disabled ? ' disabled' : '') + '>'
+      + 'Main ' + (slot + 1) + (occupied ? ' occupée' : '') + '</button>';
+  }).join('');
+  $('discardGrid').innerHTML = '<div class="discard-card">'
+    + (img ? '<img src="' + img + '" alt="">' : '<div></div>')
+    + '<div class="discard-card-name">' + esc(skillName(sk)) + '<span>Dessus · position ' + (idx + 1) + '</span></div>'
+    + '<div class="discard-actions">' + handButtons + '</div></div>';
+  openModal('discardModal');
+  return true;
+}
+
+function restoreTopDiscardToHand(handIndex){
+  return restoreFromDiscardToHand(S.discard.length - 1, handIndex, true);
+}
+
 function showDiscard(){
   const unconscious = isUnconscious();
   $('discardModalSub').textContent = S.discard.length + ' carte' + (S.discard.length > 1 ? 's' : '') + ' dans la défausse · '
@@ -2145,7 +2224,7 @@ function restoreFromDiscard(idx){
   return true;
 }
 
-function restoreFromDiscardToHand(idx, handIndex){
+function restoreFromDiscardToHand(idx, handIndex, closeAfter){
   if (isUnconscious()){ showToast('Personnage inconscient : récupération impossible'); return false; }
   if (!Number.isInteger(idx) || idx < 0 || idx >= S.discard.length) return false;
   if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex > 3){
@@ -2162,7 +2241,8 @@ function restoreFromDiscardToHand(idx, handIndex){
   S.hand[handIndex] = id;
   resolutionDeckChanged();
   saveState(true);
-  showDiscard();
+  if (closeAfter) closeModal('discardModal');
+  else showDiscard();
   renderPersonnage();
   if (currentTab === 'sandbox') renderSandbox();
   showToast('Carte placée en Main ' + (handIndex + 1));
@@ -2188,6 +2268,25 @@ function recoveryModeLabel(mode){
   mode = normalizedRecoveryMode(mode);
   return mode === 'story' ? 'Histoire' : (mode === 'survival' ? 'Survie' : 'Standard');
 }
+function renderPersonnageRecoveryMode(){
+  const mode = normalizedRecoveryMode(S.recoveryMode);
+  const hints = {
+    standard:'Récupération : n/2 PV, arrondi supérieur.',
+    story:'Récupération : n/3 PV, arrondi supérieur.',
+    survival:'Récupération : 2n/3 PV, arrondi supérieur.'
+  };
+  $('personnageRecoveryMode').value = mode;
+  $('personnageModeHint').textContent = hints[mode];
+}
+function setRecoveryMode(mode){
+  S.recoveryMode = normalizedRecoveryMode(mode);
+  saveState(true);
+  renderPersonnageRecoveryMode();
+}
+function setPersonnageRecoveryMode(mode){
+  setRecoveryMode(mode);
+  if ($('resolutionRecoveryModal').classList.contains('open')) renderResolutionRecoveryPreview();
+}
 function shuffleCards(cards){
   for (let i = cards.length - 1; i > 0; i--){
     const j = Math.floor(Math.random() * (i + 1));
@@ -2206,8 +2305,7 @@ function openResolutionRecovery(){
   openModal('resolutionRecoveryModal');
 }
 function setResolutionRecoveryMode(mode){
-  S.recoveryMode = normalizedRecoveryMode(mode);
-  saveState(true);
+  setRecoveryMode(mode);
   renderResolutionRecoveryPreview();
 }
 function renderResolutionRecoveryPreview(){
@@ -4060,7 +4158,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.12.1 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.13 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
