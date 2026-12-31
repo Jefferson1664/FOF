@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.12 : pastille Personnage sur la grille et transferts Action explicites -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.12</title>
+<!-- Version 2.12.1 : pastille Personnage sur la grille et transferts Action explicites -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.12.1</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -195,6 +195,7 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
   position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%);
   width:24px; height:24px; padding:0; border:2px solid rgba(255,255,255,.95); border-radius:50%;
   box-shadow:0 0 0 2px rgba(0,0,0,.7),0 2px 5px rgba(0,0,0,.55);
+  opacity:.85;
   color:#fff; font:bold 12px/1 Arial,sans-serif; text-shadow:0 1px 2px #000,-1px 0 2px #000;
   display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:none;
 }
@@ -554,7 +555,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.12</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.12.1</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -4059,7 +4060,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.12 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.12.1 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
