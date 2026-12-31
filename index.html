@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.15 : cartes 3× et retrait des commandes PV et repos de Personnage -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.15</title>
+<!-- Version 2.16 : Actions en main sélectionnables dans Résolution -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.16</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -276,6 +276,9 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 }
 .resolution-toolbar button:hover,.resolution-card-read:hover{border-color:var(--acc)}
 .resolution-card-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin:12px 0 4px}
+.resolution-hand-list{grid-template-columns:repeat(4,minmax(0,1fr)); max-width:760px; margin-left:auto; margin-right:auto}
+.resolution-hand-empty{justify-content:center; min-height:140px; border-style:dashed; color:var(--mut); opacity:.75}
+@media(max-width:800px){.resolution-hand-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .resolution-card{position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--panel2); color:var(--ink); font-family:'Segoe UI',Arial,sans-serif; text-align:center}
 button.resolution-card{width:100%; cursor:pointer}
 button.resolution-card:hover{border-color:var(--acc)}
@@ -582,7 +585,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.15</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.16</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -748,12 +751,21 @@ details.spoiler .mdsec{padding:4px 14px 12px}
       <div id="resolutionQuetesList" class="resolution-card-list"></div>
     </section>
 
+    <section class="resolution-panel" id="resolutionHandPanel">
+      <div class="resolution-section-head">
+        <h3>Actions en main</h3>
+        <span class="resolution-count" id="resolutionHandCount">0 / 4 cartes</span>
+      </div>
+      <p class="resolution-note">Les quatre emplacements de main sont affichés. Cliquez sur une carte Action pour l’utiliser dans cette résolution. Elle est défaussée par défaut après les conséquences ; choisissez « Conserver en main » ou « Remettre dans le paquet » si son texte l’exige.</p>
+      <div id="resolutionHandList" class="resolution-card-list resolution-hand-list"></div>
+    </section>
+
     <section class="resolution-panel">
       <div class="resolution-section-head">
         <h3>Cartes sélectionnées · rectos</h3>
         <span class="resolution-count" id="resolutionSelectionCount">0 carte</span>
       </div>
-      <p class="resolution-note">Les Actions sont défaussées par défaut après les conséquences. Pour un effet particulier, choisissez Main ou Paquet sur la carte concernée. Les cartes Besace et Quêtes restent en jeu par défaut ; le texte de la carte prime sur ce réglage général.</p>
+      <p class="resolution-note">Les Actions du deck et celles déjà en main sont défaussées par défaut après les conséquences. Pour un effet particulier, choisissez leur destination sur la carte concernée. Les cartes Besace et Quêtes restent en jeu par défaut ; le texte de la carte prime sur ce réglage général.</p>
       <div id="resolutionSelectionList" class="resolution-card-list"></div>
       <div class="resolution-finish">
         <button type="button" id="resolutionResolveBtn" onclick="resolveCurrentAction()" disabled>Résoudre l’action</button>
@@ -1587,6 +1599,9 @@ let resolutionActionSel = [];
 let resolutionActionSelIds = {};
 let resolutionActionDest = {};
 let resolutionDrawCount = 0; // nombre de cartes demandé par les appuis sur la pile, session uniquement
+let resolutionHandSel = [];
+let resolutionHandSelIds = {};
+let resolutionHandDest = {};
 let resolutionBesaceSel = [];
 let resolutionQueteSel = [];
 let resolutionInventoryDest = {};
@@ -1821,6 +1836,7 @@ function blockFromHand(i){
   if (!id) return;
   S.hand[i] = null;
   S.blocked.push(id);
+  resolutionDeckChanged();
   saveState(true);
   renderPersonnage();
   showToast('Carte bloquée');
@@ -1933,7 +1949,8 @@ function pickActionCard(id){
     S.hand[actionPickerTarget.index] = id;
     // Remove from deck if present
     const di = S.deck.indexOf(id);
-    if (di >= 0){ S.deck.splice(di, 1); resolutionDeckChanged(); }
+    if (di >= 0) S.deck.splice(di, 1);
+    resolutionDeckChanged();
     closeModal('actionPickerModal');
     saveState(true);
     renderPersonnage();
@@ -3055,7 +3072,7 @@ function moveSandboxActionCard(from, index, to){
   if (to === 'hand') S.hand[handIndex] = id;
   else if (to === 'deck') S.deck.push(id);
   else S.discard.push(id);
-  if (from === 'deck' || to === 'deck') resolutionDeckChanged();
+  resolutionDeckChanged();
   saveState(true);
   renderSandbox();
   renderPersonnage();
@@ -3094,6 +3111,9 @@ function clearResolutionSelections(){
   resolutionActionSelIds = {};
   resolutionActionDest = {};
   resolutionDrawCount = 0;
+  resolutionHandSel = [];
+  resolutionHandSelIds = {};
+  resolutionHandDest = {};
   resolutionBesaceSel = [];
   resolutionQueteSel = [];
   resolutionInventoryDest = {};
@@ -3107,6 +3127,9 @@ function resolutionDeckChanged(){
   resolutionActionSelIds = {};
   resolutionActionDest = {};
   resolutionDrawCount = 0;
+  resolutionHandSel = [];
+  resolutionHandSelIds = {};
+  resolutionHandDest = {};
   if (currentTab === 'resolution') renderResolution();
 }
 function resolutionInventoryChanged(kind){
@@ -3368,13 +3391,84 @@ function renderResolutionInventory(){
     return cell ? resolutionInventoryCardHtml('quetes', i) : '';
   }).join('') : '<p class="resolution-empty" style="grid-column:1/-1">Aucune carte Quête.</p>';
 }
+function toggleResolutionHand(i){
+  const pos = resolutionHandSel.indexOf(i);
+  if (pos >= 0){
+    resolutionHandSel.splice(pos, 1);
+    delete resolutionHandSelIds[i];
+    delete resolutionHandDest[i];
+    renderResolution();
+    return;
+  }
+  if (isUnconscious()){ showToast('Personnage inconscient : ajoutez des PV avant de sélectionner une Action'); return; }
+  if (!Number.isInteger(i) || i < 0 || i > 3 || !S.hand[i]) return;
+  resolutionHandSel.push(i);
+  resolutionHandSel.sort(function(a, b){ return a - b; });
+  resolutionHandSelIds[i] = S.hand[i];
+  resolutionHandDest[i] = 'discard';
+  renderResolution();
+}
+function setResolutionHandDestination(i, value){
+  if (resolutionHandSel.indexOf(i) < 0 || ['keep', 'discard', 'deck'].indexOf(value) < 0) return;
+  resolutionHandDest[i] = value;
+  renderResolution();
+}
+function resolutionHandCardHtml(i){
+  const id = S.hand[i];
+  if (!id){
+    return '<div class="resolution-card resolution-hand-empty" aria-label="Emplacement ' + (i + 1) + ' vide">'
+      + '<span class="resolution-card-name">Emplacement ' + (i + 1) + '</span>'
+      + '<span class="resolution-card-pos">Vide</span></div>';
+  }
+  const sk = skillById(id);
+  const img = sk ? skillImage(sk, 'f') : '';
+  const name = sk ? skillName(sk) : id;
+  const selected = resolutionHandSel.indexOf(i) >= 0;
+  const disabled = isUnconscious() && !selected ? ' disabled' : '';
+  return '<button type="button" class="resolution-card' + (selected ? ' sel' : '') + '" onclick="toggleResolutionHand(' + i + ')" aria-pressed="' + (selected ? 'true' : 'false') + '"' + disabled + '>'
+    + (selected ? '<span class="resolution-selected-number">' + (resolutionHandSel.indexOf(i) + 1) + '</span>' : '')
+    + (img ? '<img src="' + img + '" alt="">' : '')
+    + '<span class="resolution-card-name">' + esc(name) + '</span>'
+    + '<span class="resolution-card-pos">Action en main · emplacement ' + (i + 1) + '</span></button>';
+}
+function resolutionHandReviewHtml(id, i){
+  const sk = skillById(id);
+  const img = sk ? skillImage(sk, 'f') : '';
+  const name = sk ? skillName(sk) : id;
+  const dest = resolutionHandDest[i] || 'discard';
+  return '<div class="resolution-card sel">'
+    + (img ? '<img src="' + img + '" alt="">' : '')
+    + '<span class="resolution-card-name">' + esc(name) + '</span>'
+    + '<span class="resolution-card-pos">Action en main · emplacement ' + (i + 1) + '</span>'
+    + '<select class="resolution-card-select" aria-label="Destination de l’Action en main" onchange="setResolutionHandDestination(' + i + ',this.value)">'
+    + '<option value="discard"' + (dest === 'discard' ? ' selected' : '') + '>Défausser après les conséquences</option>'
+    + '<option value="keep"' + (dest === 'keep' ? ' selected' : '') + '>Conserver en main</option>'
+    + '<option value="deck"' + (dest === 'deck' ? ' selected' : '') + '>Remettre dans le paquet</option></select>'
+    + '<button type="button" class="resolution-card-read" onclick="toggleResolutionHand(' + i + ')">Retirer de la sélection</button></div>';
+}
+function renderResolutionHand(){
+  resolutionHandSel = resolutionHandSel.filter(function(i, pos, arr){
+    const valid = Number.isInteger(i) && i >= 0 && i < 4 && arr.indexOf(i) === pos && S.hand[i] && resolutionHandSelIds[i] === S.hand[i];
+    if (!valid){
+      delete resolutionHandSelIds[i];
+      delete resolutionHandDest[i];
+    }
+    return valid;
+  }).sort(function(a, b){ return a - b; });
+  const count = S.hand.filter(Boolean).length;
+  $('resolutionHandCount').textContent = count + ' / 4 cartes';
+  let html = '';
+  for (let i = 0; i < 4; i++) html += resolutionHandCardHtml(i);
+  $('resolutionHandList').innerHTML = html;
+}
 function renderResolutionSelection(){
   let html = resolutionActionSel.map(function(i){ return resolutionActionReviewHtml(S.deck[i], i); }).join('');
+  html += resolutionHandSel.map(function(i){ return resolutionHandReviewHtml(S.hand[i], i); }).join('');
   html += resolutionBesaceSel.map(function(i){ return resolutionInventoryReviewHtml('besace', i); }).join('');
   html += resolutionQueteSel.map(function(i){ return resolutionInventoryReviewHtml('quetes', i); }).join('');
-  const count = resolutionActionSel.length + resolutionBesaceSel.length + resolutionQueteSel.length;
+  const count = resolutionActionSel.length + resolutionHandSel.length + resolutionBesaceSel.length + resolutionQueteSel.length;
   $('resolutionSelectionCount').textContent = count + ' carte' + (count > 1 ? 's' : '');
-  $('resolutionSelectionList').innerHTML = count ? html : '<p class="resolution-empty" style="grid-column:1/-1">Aucune carte sélectionnée. Appuyez sur le deck puis sur « Tirer », ou cliquez sur les cartes Besace et Quêtes ci-dessus.</p>';
+  $('resolutionSelectionList').innerHTML = count ? html : '<p class="resolution-empty" style="grid-column:1/-1">Aucune carte sélectionnée. Appuyez sur le deck puis sur « Tirer », ou cliquez sur les Actions en main, les cartes Besace et les Quêtes ci-dessus.</p>';
   const unconscious = isUnconscious();
   const ready = count > 0 && !!resolutionCell() && !unconscious;
   $('resolutionResolveBtn').disabled = !ready;
@@ -3392,6 +3486,7 @@ function renderResolution(){
   renderResolutionTarget();
   renderResolutionDeck();
   renderResolutionInventory();
+  renderResolutionHand();
   renderResolutionSelection();
 }
 function resolveCurrentAction(){
@@ -3401,25 +3496,42 @@ function resolveCurrentAction(){
   const actionIndices = resolutionActionSel.filter(function(i){
     return S.deck[i] && resolutionActionSelIds[i] === S.deck[i];
   }).sort(function(a, b){ return a - b; });
+  const handIndices = resolutionHandSel.filter(function(i){
+    return Number.isInteger(i) && i >= 0 && i < 4 && S.hand[i] && resolutionHandSelIds[i] === S.hand[i];
+  }).sort(function(a, b){ return a - b; });
   const besaceIndices = resolutionBesaceSel.filter(function(i){ return !!S.besace[i]; }).sort(function(a, b){ return a - b; });
   const queteIndices = resolutionQueteSel.filter(function(i){ return !!S.quetes[i]; }).sort(function(a, b){ return a - b; });
-  const total = actionIndices.length + besaceIndices.length + queteIndices.length;
+  const total = actionIndices.length + handIndices.length + besaceIndices.length + queteIndices.length;
   if (!total){ showToast('Sélectionnez au moins une carte'); return; }
   const toHand = actionIndices.filter(function(i){ return (resolutionActionDest[i] || 'discard') === 'hand'; }).length;
-  if (S.hand.filter(Boolean).length + toHand > 4){
+  const fromHand = handIndices.filter(function(i){ return (resolutionHandDest[i] || 'discard') !== 'keep'; }).length;
+  const finalHandCount = S.hand.filter(Boolean).length - fromHand + toHand;
+  if (finalHandCount > 4){
     showToast('Main pleine : 4 cartes maximum, aucune carte n’a été déplacée');
     return;
   }
   const actions = actionIndices.map(function(i){
     return {id:S.deck[i], dest:resolutionActionDest[i] || 'discard'};
   });
+  const handActions = handIndices.map(function(i){
+    return {index:i, id:S.hand[i], dest:resolutionHandDest[i] || 'discard'};
+  });
   for (let k = actionIndices.length - 1; k >= 0; k--) S.deck.splice(actionIndices[k], 1);
+  // Libérer d’abord les emplacements des Actions en main qui quittent la main.
+  // Les arrivées depuis le deck pourront ainsi les réutiliser sans dépasser quatre.
+  handActions.forEach(function(action){
+    if (action.dest !== 'keep') S.hand[action.index] = null;
+  });
   actions.forEach(function(action){
     if (action.dest === 'hand'){
       const empty = S.hand.findIndex(function(c){ return !c; });
       S.hand[empty] = action.id;
     } else if (action.dest === 'deck') S.deck.push(action.id);
     else S.discard.push(action.id);
+  });
+  handActions.forEach(function(action){
+    if (action.dest === 'deck') S.deck.push(action.id);
+    else if (action.dest !== 'keep') S.discard.push(action.id);
   });
   [['besace', besaceIndices], ['quetes', queteIndices]].forEach(function(group){
     const kind = group[0];
@@ -3441,7 +3553,8 @@ function resolveCurrentAction(){
   renderQuetes();
   renderGrid();
   const parts = [];
-  if (actionIndices.length) parts.push(actionIndices.length + ' Action' + (actionIndices.length > 1 ? 's' : ''));
+  if (actionIndices.length) parts.push(actionIndices.length + ' Action' + (actionIndices.length > 1 ? 's' : '') + ' du deck');
+  if (handIndices.length) parts.push(handIndices.length + ' Action' + (handIndices.length > 1 ? 's' : '') + ' en main');
   if (besaceIndices.length) parts.push(besaceIndices.length + ' Besace');
   if (queteIndices.length) parts.push(queteIndices.length + ' Quête' + (queteIndices.length > 1 ? 's' : ''));
   const message = 'Résolution terminée · ' + parts.join(', ') + ' · carte cible conservée sur la grille';
@@ -4145,7 +4258,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.15 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.16 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
