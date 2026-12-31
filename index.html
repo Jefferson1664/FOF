@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.8 : résolution des cartes dans le bac à sable -->
-<title>The 7th Citadel — Assistant de jeu solo — v2.8</title>
+<!-- Version 2.9 : onglet Résolution et sélection des cartes d’une action -->
+<title>The 7th Citadel — Assistant de jeu solo — v2.9</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -237,6 +237,41 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 .sandbox-leave{display:flex; justify-content:center; margin:20px 0 8px}
 .sandbox-leave button{padding:10px 22px; background:var(--acc); color:#1b1608; border-color:var(--acc); font-weight:bold}
 @media(max-width:600px){.sandbox-card-list{grid-template-columns:repeat(2,1fr)}.sandbox-focus{padding:9px}}
+
+/* ---------- Resolution tab ---------- */
+#tab-resolution{height:auto; min-height:100%}
+.resolution-panel{border:1px solid var(--border); border-radius:10px; background:var(--panel); padding:14px; margin:14px 0}
+.resolution-section-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.resolution-section-head h3{margin:0; color:var(--acc); font-size:16px}
+.resolution-count{color:var(--mut); font:12px 'Segoe UI',Arial,sans-serif}
+.resolution-toolbar{display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:12px 0}
+.resolution-toolbar button,.resolution-finish button,.resolution-card-read{
+  font:12px 'Segoe UI',Arial,sans-serif; padding:7px 12px; border-radius:6px;
+  border:1px solid var(--border); background:var(--panel2); color:var(--ink); cursor:pointer;
+}
+.resolution-toolbar button:hover,.resolution-card-read:hover{border-color:var(--acc)}
+.resolution-card-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin:12px 0 4px}
+.resolution-card{position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--panel2); color:var(--ink); font-family:'Segoe UI',Arial,sans-serif; text-align:center}
+button.resolution-card{width:100%; cursor:pointer}
+button.resolution-card:hover{border-color:var(--acc)}
+.resolution-card.sel{border-color:var(--acc); outline:2px solid var(--acc); outline-offset:-2px; background:#33401f}
+.resolution-card img{display:block; width:100%; aspect-ratio:1; object-fit:contain; border-radius:5px}
+.resolution-card-name{font-size:11px; line-height:1.25; overflow-wrap:anywhere}
+.resolution-card-pos{font-size:10px; color:var(--mut)}
+.resolution-card-select{width:100%; margin-top:4px; padding:5px; border:1px solid var(--border); border-radius:5px; background:var(--panel); color:var(--ink); font:10px 'Segoe UI',Arial,sans-serif}
+.resolution-card-read{font-size:10px; padding:4px 8px}
+.resolution-selected-number{position:absolute; top:5px; left:5px; min-width:22px; height:22px; padding:0 5px; border-radius:11px; background:var(--acc); color:#1b1608; font:bold 11px/22px 'Segoe UI',Arial,sans-serif; text-align:center}
+.resolution-target-layout{display:grid; grid-template-columns:minmax(0,560px) minmax(240px,1fr); gap:16px; align-items:start; max-width:900px; margin:0 auto}
+.resolution-target-layout .sandbox-focus-img{margin-bottom:0}
+.resolution-target-text{color:#cfc9ae; font:13px/1.5 'Segoe UI',Arial,sans-serif; text-align:left; white-space:pre-wrap}
+.resolution-note{color:var(--mut); font:12px/1.5 'Segoe UI',Arial,sans-serif; margin:8px 0}
+.resolution-empty{color:var(--mut); font:13px/1.5 'Segoe UI',Arial,sans-serif; text-align:center; padding:14px}
+.resolution-finish{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:18px 0 8px}
+.resolution-finish button{padding:10px 20px}
+#resolutionResolveBtn{background:var(--acc); color:#1b1608; border-color:var(--acc); font-weight:bold}
+#resolutionResolveBtn:disabled{opacity:.4; cursor:default}
+#resolutionSummary{text-align:center; min-height:18px}
+@media(max-width:800px){.resolution-target-layout{grid-template-columns:1fr}.resolution-card-list{grid-template-columns:repeat(2,1fr)}}
 #gridToolbar{
   position:absolute; top:8px; left:8px; z-index:10; display:flex; gap:6px; flex-wrap:wrap;
 }
@@ -467,7 +502,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.8</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.9</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -475,6 +510,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <!-- Tab bar -->
 <nav id="tabbar">
   <button class="tabbtn active" data-tab="personnage" onclick="switchTab('personnage')">Personnage</button>
+  <button class="tabbtn" data-tab="resolution" onclick="switchTab('resolution')">Résolution</button>
   <button class="tabbtn" data-tab="besace" onclick="switchTab('besace')">Besace</button>
   <button class="tabbtn" data-tab="quetes" onclick="switchTab('quetes')">Quêtes</button>
   <button class="tabbtn" data-tab="sandbox" onclick="switchTab('sandbox')">Bac à sable</button>
@@ -577,6 +613,63 @@ details.spoiler .mdsec{padding:4px 14px 12px}
       <button class="ghost" onclick="openBoot()">Menu / Nouvelle partie</button>
       <button class="ghost" onclick="exportSave()">Sauvegarder</button>
     </div>
+  </section>
+
+  <!-- ========== TAB: RÉSOLUTION ========== -->
+  <section id="tab-resolution" class="tabpane">
+    <h2 class="text-acc" style="font-size:18px; margin:0 0 4px; text-align:center">Résolution</h2>
+    <p class="text-mut" style="font-size:13px; text-align:center; margin:0 0 8px">
+      Préparez le deck, choisissez les cartes de l’action, vérifiez leurs rectos puis terminez la résolution. La carte cible reste sur la grille.
+    </p>
+    <div id="resolutionTarget"></div>
+
+    <section class="resolution-panel" id="resolutionDeckPanel">
+      <div class="resolution-section-head">
+        <h3>Deck d'action</h3>
+        <span class="resolution-count" id="resolutionDeckCount">0 carte</span>
+      </div>
+      <p class="resolution-note">Construisez le paquet réglementaire de 15 cartes Character + 5 cartes X, modifiez-le ou ajoutez d’autres compétences. Le dessus est affiché en premier.</p>
+      <div class="resolution-toolbar">
+        <button type="button" onclick="openDeckBuilder()">Construire / reconstituer (15 + 5)</button>
+        <button type="button" onclick="openDeckManager()">Modifier le deck</button>
+        <button type="button" onclick="openActionPickerForDeck()">Ajouter des cartes</button>
+        <button type="button" onclick="shuffleDeck()">Mélanger</button>
+      </div>
+      <p class="resolution-note" id="resolutionDeckHint">Cliquez sur une ou plusieurs cartes, dans l’ordre du deck, du dessus à la dernière.</p>
+      <div id="resolutionDeckList" class="resolution-card-list"></div>
+    </section>
+
+    <section class="resolution-panel">
+      <div class="resolution-section-head">
+        <h3>Besace</h3>
+        <span class="resolution-count" id="resolutionBesaceCount">0 carte</span>
+      </div>
+      <p class="resolution-note">Cliquez sur les cartes Besace à utiliser pendant « Gear up ». Elles sont conservées par défaut ; leur destination se règle dans la sélection ci-dessous.</p>
+      <div id="resolutionBesaceList" class="resolution-card-list"></div>
+    </section>
+
+    <section class="resolution-panel">
+      <div class="resolution-section-head">
+        <h3>Quêtes</h3>
+        <span class="resolution-count" id="resolutionQuetesCount">0 carte</span>
+      </div>
+      <p class="resolution-note">Cliquez sur les cartes Quête à utiliser. Ne les défaussez ou bannissez que si leur texte ou l’action en cours l’autorise explicitement.</p>
+      <div id="resolutionQuetesList" class="resolution-card-list"></div>
+    </section>
+
+    <section class="resolution-panel">
+      <div class="resolution-section-head">
+        <h3>Cartes sélectionnées · rectos</h3>
+        <span class="resolution-count" id="resolutionSelectionCount">0 carte</span>
+      </div>
+      <p class="resolution-note">Les Actions sont défaussées par défaut après les conséquences. Pour un effet particulier, choisissez Main ou Paquet sur la carte concernée. Les cartes Besace et Quêtes restent en jeu par défaut ; le texte de la carte prime sur ce réglage général.</p>
+      <div id="resolutionSelectionList" class="resolution-card-list"></div>
+      <div class="resolution-finish">
+        <button type="button" id="resolutionResolveBtn" onclick="resolveCurrentAction()" disabled>Résoudre l’action</button>
+        <button type="button" onclick="leaveResolution()">Quitter la résolution</button>
+      </div>
+      <p class="resolution-note" id="resolutionSummary"></p>
+    </section>
   </section>
 
   <!-- ========== TAB: BESACE ========== -->
@@ -1031,6 +1124,9 @@ function loadState(){
   S.disc = S.disc || {};
   S.zoneDrawn = S.zoneDrawn || {}; // cartes Exploration tirées au hasard dans le scénario
   S.sandbox = Array.isArray(S.sandbox) ? S.sandbox : []; // compatibilité avec les anciennes sauvegardes
+  const resolutionIndex = S.resolution && typeof S.resolution.gridIndex === 'number' ? S.resolution.gridIndex : null;
+  S.resolution = {gridIndex:resolutionIndex}; // carte suivie dans l’onglet Résolution, sans retrait de la grille
+  if (resolutionIndex !== null && !S.grid[resolutionIndex]) S.resolution.gridIndex = null;
   S.besace = S.besace || [];       // array of 12 slots (null or card cell)
   S.quetes = S.quetes || [];       // array of 12 slots (null or card cell)
   S.hand = S.hand || [null, null, null, null];
@@ -1363,6 +1459,14 @@ function isBanned(cell){
 // ---------------------------------------------------------------- tabs
 let currentTab = 'personnage';
 let sandboxFocusIndex = null; // carte du bac affichée en grand, session courante uniquement
+// Les sélections de l’onglet Résolution sont propres à la session. Seule la case
+// de la carte cible est persistée dans S.resolution.
+let resolutionActionSel = [];
+let resolutionActionSelIds = {};
+let resolutionActionDest = {};
+let resolutionBesaceSel = [];
+let resolutionQueteSel = [];
+let resolutionInventoryDest = {};
 function switchTab(tab){
   currentTab = tab;
   document.querySelectorAll('.tabbtn').forEach(function(b){
@@ -1372,6 +1476,7 @@ function switchTab(tab){
     p.classList.toggle('active', p.id === 'tab-' + tab);
   });
   if (tab === 'personnage') renderPersonnage();
+  else if (tab === 'resolution') renderResolution();
   else if (tab === 'besace') renderBesace();
   else if (tab === 'quetes') renderQuetes();
   else if (tab === 'sandbox') renderSandbox();
@@ -1593,6 +1698,7 @@ function returnHandToDeck(i){
   if (!id) return;
   S.hand[i] = null;
   S.deck.push(id);
+  resolutionDeckChanged();
   saveState(true);
   renderPersonnage();
   showToast('Carte remise dans le paquet');
@@ -1604,6 +1710,7 @@ function drawCard(){
   if (emptyIdx < 0) return;
   const id = S.deck.shift();
   S.hand[emptyIdx] = id;
+  resolutionDeckChanged();
   saveState(true);
   renderPersonnage();
 }
@@ -1625,6 +1732,7 @@ function doRest(){
       S.hand[i] = S.deck.shift();
     }
   }
+  resolutionDeckChanged();
   saveState(true);
   renderPersonnage();
   showToast('Repos effectué');
@@ -1690,13 +1798,14 @@ function pickActionCard(id){
     S.hand[actionPickerTarget.index] = id;
     // Remove from deck if present
     const di = S.deck.indexOf(id);
-    if (di >= 0) S.deck.splice(di, 1);
+    if (di >= 0){ S.deck.splice(di, 1); resolutionDeckChanged(); }
     closeModal('actionPickerModal');
     saveState(true);
     renderPersonnage();
   } else if (actionPickerTarget.type === 'deck'){
     if (S.deck.indexOf(id) < 0 && S.hand.indexOf(id) < 0){
       S.deck.push(id);
+      resolutionDeckChanged();
       saveState(true);
       renderActionPicker();
       renderDeckManager();
@@ -1749,6 +1858,7 @@ function removeFromDeck(id){
   const i = S.deck.indexOf(id);
   if (i >= 0){
     S.deck.splice(i, 1);
+    resolutionDeckChanged();
     saveState(true);
     renderDeckManager();
     renderPersonnage();
@@ -1760,6 +1870,7 @@ function shuffleDeck(){
     const j = Math.floor(Math.random() * (i + 1));
     const tmp = S.deck[i]; S.deck[i] = S.deck[j]; S.deck[j] = tmp;
   }
+  resolutionDeckChanged();
   saveState(true);
   showToast('Paquet mélangé');
 }
@@ -1787,8 +1898,10 @@ function openDeckBuilder(){
 function renderDeckBuilder(){
   const initial = charInitial();
   const ids = charDeckIds();
+  const existingWarning = (S.deck.length || S.discard.length || S.blocked.length || S.hand.some(Boolean))
+    ? ' Attention : la validation remplacera le paquet, la défausse, les cartes bloquées et la main actuels.' : '';
   $('deckBuilderSub').textContent = S.character.name + ' : les 15 cartes Character portant l\'initiale « ' + initial
-    + ' » sont prises automatiquement. Ajoutez 5 cartes X de votre choix, puis les 20 cartes sont mélangées.';
+    + ' » sont prises automatiquement. Ajoutez 5 cartes X de votre choix, puis les 20 cartes sont mélangées.' + existingWarning;
   $('deckBuilderCharTitle').textContent = 'Cartes Character — initiale « ' + initial + ' » (' + ids.length + '/15)';
   $('deckBuilderChar').innerHTML = ids.length ? ids.map(function(id){
     const sk = skillById(id);
@@ -1833,6 +1946,8 @@ function confirmDeckBuilder(){
   const ids = charDeckIds();
   if (ids.length !== 15){ showToast('Cartes Character incomplètes'); return; }
   if (builderSel.length !== 5){ showToast('Choisissez exactement 5 cartes X'); return; }
+  const hasExistingCards = S.deck.length > 0 || S.discard.length > 0 || S.blocked.length > 0 || S.hand.some(Boolean);
+  if (hasExistingCards && !confirm('Reconstituer le deck remplacera le paquet, la défausse, les cartes bloquées et la main actuels. Continuer ?')) return;
   const deck = ids.concat(builderSel);
   for (let i = deck.length - 1; i > 0; i--){
     const j = Math.floor(Math.random() * (i + 1));
@@ -1843,6 +1958,7 @@ function confirmDeckBuilder(){
   S.blocked = [];
   S.hand = [null, null, null, null];
   S.deckCamp = S.camp || null;
+  resolutionDeckChanged();
   saveState(true);
   closeModal('deckBuilderModal');
   renderPersonnage();
@@ -1874,6 +1990,7 @@ function restoreFromDiscard(idx){
   if (!id) return;
   S.discard.splice(idx, 1);
   S.deck.push(id);
+  resolutionDeckChanged();
   saveState(true);
   showDiscard();
   renderPersonnage();
@@ -1931,6 +2048,7 @@ function besaceSlotClick(i){
 
 function removeFromBesace(i){
   S.besace[i] = null;
+  resolutionInventoryChanged('besace');
   saveState(true);
   renderBesace();
 }
@@ -1983,6 +2101,7 @@ function queteSlotClick(i){
 
 function removeFromQuetes(i){
   S.quetes[i] = null;
+  resolutionInventoryChanged('quetes');
   saveState(true);
   renderQuetes();
 }
@@ -2401,12 +2520,14 @@ function placeCardInTarget(cell){
   if (besaceTarget !== null){
     S.besace[besaceTarget] = cell;
     besaceTarget = null;
+    resolutionInventoryChanged('besace');
     saveState(true);
     renderBesace();
     showToast('Carte ajoutée à la besace');
   } else if (queteTarget !== null){
     S.quetes[queteTarget] = cell;
     queteTarget = null;
+    resolutionInventoryChanged('quetes');
     saveState(true);
     renderQuetes();
     showToast('Quête ajoutée');
@@ -2577,6 +2698,7 @@ function moveSandboxActionCard(from, index, to){
   if (to === 'hand') S.hand[handIndex] = id;
   else if (to === 'deck') S.deck.push(id);
   else S.discard.push(id);
+  if (from === 'deck' || to === 'deck') resolutionDeckChanged();
   saveState(true);
   renderSandbox();
   renderPersonnage();
@@ -2595,6 +2717,7 @@ function drawCardsInSandbox(){
     const empty = S.hand.findIndex(function(c){ return !c; });
     S.hand[empty] = S.deck.shift();
   }
+  resolutionDeckChanged();
   saveState(true);
   renderSandbox();
   renderPersonnage();
@@ -2604,6 +2727,308 @@ function drawCardsInSandbox(){
 function leaveSandbox(){
   closeModal('cardDetailModal');
   switchTab('grille');
+}
+
+// ================================================================ RÉSOLUTION
+
+function clearResolutionSelections(){
+  resolutionActionSel = [];
+  resolutionActionSelIds = {};
+  resolutionActionDest = {};
+  resolutionBesaceSel = [];
+  resolutionQueteSel = [];
+  resolutionInventoryDest = {};
+}
+function resetResolution(){
+  S.resolution = {gridIndex:null};
+  clearResolutionSelections();
+}
+function resolutionDeckChanged(){
+  resolutionActionSel = [];
+  resolutionActionSelIds = {};
+  resolutionActionDest = {};
+  if (currentTab === 'resolution') renderResolution();
+}
+function resolutionInventoryChanged(kind){
+  if (kind === 'besace') resolutionBesaceSel = [];
+  else if (kind === 'quetes') resolutionQueteSel = [];
+  else return;
+  Object.keys(resolutionInventoryDest).forEach(function(key){
+    if (key.indexOf(kind + ':') === 0) delete resolutionInventoryDest[key];
+  });
+  if (currentTab === 'resolution') renderResolution();
+}
+function resolutionCell(){
+  if (!S.resolution || typeof S.resolution.gridIndex !== 'number') return null;
+  return S.grid[S.resolution.gridIndex] || null;
+}
+function startResolution(i){
+  if (!S.grid[i]) return;
+  S.resolution = {gridIndex:i};
+  clearResolutionSelections();
+  saveState(true);
+  switchTab('resolution');
+  $('content').scrollTop = 0;
+}
+function leaveResolution(){
+  closeModal('cardDetailModal');
+  switchTab('grille');
+}
+function resolutionCardImage(cell, className){
+  const ci = cardInfo(cell, 'f');
+  const img = ci && ci.img && IMG[ci.img] ? IMG[ci.img] : '';
+  return {
+    ci:ci,
+    html:img ? '<img' + (className ? ' class="' + className + '"' : '') + ' src="' + img + '" alt="">' : ''
+  };
+}
+function showResolutionCardDetail(source, index){
+  const cell = source === 'target' ? S.grid[index] : S[source] && S[source][index];
+  if (!cell) return;
+  const visual = resolutionCardImage(cell, '');
+  const ci = visual.ci;
+  const label = ci ? ci.label : (cell.text || 'Carte');
+  let body = '';
+  if (cell.t === 'E'){
+    const color = cell.color || '#c96a4a';
+    body = '<div style="display:inline-block;padding:16px 22px;border-radius:8px;background:' + esc(color) + '22;border:2px solid ' + esc(color) + ';color:' + esc(color) + ';font-size:18px">' + esc(cell.text) + '</div>';
+  } else {
+    const text = ci ? (S.lang === 'it' ? (ci.it || '') : (ci.fr || '')) : '';
+    body = (visual.html ? '<div style="max-width:300px;margin:0 auto 12px">' + visual.html.replace('<img', '<img style="width:100%;border-radius:8px"') + '</div>' : '')
+      + '<p style="font-size:13px;line-height:1.5;color:#cfc9ae;text-align:left;white-space:pre-wrap">' + esc(text || label) + '</p>';
+  }
+  $('cardDetailTitle').textContent = label;
+  $('cardDetailBody').innerHTML = body;
+  openModal('cardDetailModal');
+}
+function renderResolutionTarget(){
+  const el = $('resolutionTarget');
+  const cell = resolutionCell();
+  if (!cell){
+    el.innerHTML = '<div class="resolution-panel resolution-empty">Aucune carte suivie. Sur la grille, ouvrez la croix d’une carte puis choisissez « Résolution ». La carte restera à sa place.</div>';
+    return;
+  }
+  const index = S.resolution.gridIndex;
+  const visual = resolutionCardImage(cell, 'sandbox-focus-img');
+  const ci = visual.ci;
+  const label = ci ? ci.label : (cell.text || 'Carte à résoudre');
+  let cardVisual = visual.html;
+  if (cell.t === 'E'){
+    const color = cell.color || '#c96a4a';
+    cardVisual = '<div class="sandbox-focus-event" style="background:' + esc(color) + '22;border:2px solid ' + esc(color) + ';color:' + esc(color) + '">' + esc(cell.text) + '</div>';
+  }
+  if (!cardVisual) cardVisual = '<p class="resolution-empty">' + esc(label) + '</p>';
+  const text = cell.t !== 'E' && ci ? (S.lang === 'it' ? (ci.it || '') : (ci.fr || '')) : '';
+  el.innerHTML = '<div class="sandbox-focus resolution-target">'
+    + '<div class="sandbox-focus-head"><h3>Carte à résoudre · ' + esc(label) + '</h3>'
+    + '<button type="button" onclick="showResolutionCardDetail(\'target\',' + index + ')">Lire la carte</button></div>'
+    + '<div class="resolution-target-layout"><div>' + cardVisual + '</div>'
+    + '<div class="resolution-target-text">' + esc(text || label) + '</div></div>'
+    + '<p class="resolution-note" style="text-align:center">Case ' + (index % 20 + 1) + ' / ' + (Math.floor(index / 20) + 1)
+    + ' · cette carte reste sur la grille pendant et après la résolution.</p></div>';
+}
+function toggleResolutionAction(i){
+  if (!S.deck[i]) return;
+  const pos = resolutionActionSel.indexOf(i);
+  if (pos >= 0){
+    resolutionActionSel.splice(pos, 1);
+    delete resolutionActionSelIds[i];
+    delete resolutionActionDest[i];
+  } else {
+    resolutionActionSel.push(i);
+    resolutionActionSel.sort(function(a, b){ return a - b; });
+    resolutionActionSelIds[i] = S.deck[i];
+    resolutionActionDest[i] = 'discard';
+  }
+  renderResolution();
+}
+function setResolutionActionDestination(i, value){
+  if (resolutionActionSel.indexOf(i) < 0 || ['discard', 'hand', 'deck'].indexOf(value) < 0) return;
+  resolutionActionDest[i] = value;
+  renderResolution();
+}
+function resolutionActionDeckHtml(id, i){
+  const sk = skillById(id);
+  const img = sk ? skillImage(sk, 'f') : '';
+  const name = sk ? skillName(sk) : id;
+  const selected = resolutionActionSel.indexOf(i) >= 0;
+  const number = selected ? resolutionActionSel.indexOf(i) + 1 : 0;
+  return '<button type="button" class="resolution-card' + (selected ? ' sel' : '') + '" onclick="toggleResolutionAction(' + i + ')">'
+    + (number ? '<span class="resolution-selected-number">' + number + '</span>' : '')
+    + (img ? '<img src="' + img + '" alt="">' : '')
+    + '<span class="resolution-card-name">' + esc(name) + '</span>'
+    + '<span class="resolution-card-pos">' + (i === 0 ? 'Dessus · carte 1' : 'Carte ' + (i + 1) + ' depuis le dessus') + '</span></button>';
+}
+function resolutionActionReviewHtml(id, i){
+  const sk = skillById(id);
+  const img = sk ? skillImage(sk, 'f') : '';
+  const name = sk ? skillName(sk) : id;
+  const dest = resolutionActionDest[i] || 'discard';
+  return '<div class="resolution-card sel">'
+    + '<span class="resolution-selected-number">' + (resolutionActionSel.indexOf(i) + 1) + '</span>'
+    + (img ? '<img src="' + img + '" alt="">' : '')
+    + '<span class="resolution-card-name">' + esc(name) + '</span>'
+    + '<span class="resolution-card-pos">Action · carte ' + (i + 1) + ' du deck</span>'
+    + '<select class="resolution-card-select" aria-label="Destination de l’Action" onchange="setResolutionActionDestination(' + i + ',this.value)">'
+    + '<option value="discard"' + (dest === 'discard' ? ' selected' : '') + '>Défausser après les conséquences</option>'
+    + '<option value="hand"' + (dest === 'hand' ? ' selected' : '') + '>Mettre en main (effet explicite)</option>'
+    + '<option value="deck"' + (dest === 'deck' ? ' selected' : '') + '>Remettre dans le paquet</option></select>'
+    + '<button type="button" class="resolution-card-read" onclick="toggleResolutionAction(' + i + ')">Retirer de la sélection</button></div>';
+}
+function renderResolutionDeck(){
+  resolutionActionSel = resolutionActionSel.filter(function(i, pos, arr){
+    const valid = Number.isInteger(i) && arr.indexOf(i) === pos && S.deck[i] && resolutionActionSelIds[i] === S.deck[i];
+    if (!valid){
+      delete resolutionActionSelIds[i];
+      delete resolutionActionDest[i];
+    }
+    return valid;
+  }).sort(function(a, b){ return a - b; });
+  $('resolutionDeckCount').textContent = S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + ' · dessus en premier';
+  $('resolutionDeckList').innerHTML = S.deck.length ? S.deck.map(function(id, i){
+    return resolutionActionDeckHtml(id, i);
+  }).join('') : '<p class="resolution-empty" style="grid-column:1/-1">Le deck est vide. Utilisez le constructeur 15 + 5 ou ajoutez des cartes.</p>';
+}
+function resolutionDestKey(kind, i){ return kind + ':' + i; }
+function toggleResolutionInventory(kind, i){
+  if ((kind !== 'besace' && kind !== 'quetes') || !S[kind] || !S[kind][i]) return;
+  const list = kind === 'besace' ? resolutionBesaceSel : resolutionQueteSel;
+  const pos = list.indexOf(i);
+  if (pos >= 0){
+    list.splice(pos, 1);
+    delete resolutionInventoryDest[resolutionDestKey(kind, i)];
+  } else {
+    list.push(i);
+    list.sort(function(a, b){ return a - b; });
+  }
+  renderResolution();
+}
+function setResolutionInventoryDestination(kind, i, value){
+  const list = kind === 'besace' ? resolutionBesaceSel : (kind === 'quetes' ? resolutionQueteSel : []);
+  if (list.indexOf(i) < 0 || ['keep', 'store', 'discard', 'banish'].indexOf(value) < 0) return;
+  resolutionInventoryDest[resolutionDestKey(kind, i)] = value;
+  renderResolution();
+}
+function resolutionInventoryCardHtml(kind, i){
+  const cell = S[kind][i];
+  const visual = resolutionCardImage(cell, '');
+  const ci = visual.ci;
+  const label = ci ? ci.label : (cell.text || 'Carte');
+  const list = kind === 'besace' ? resolutionBesaceSel : resolutionQueteSel;
+  const selected = list.indexOf(i) >= 0;
+  return '<button type="button" class="resolution-card' + (selected ? ' sel' : '') + '" onclick="toggleResolutionInventory(\'' + kind + '\',' + i + ')">'
+    + (selected ? '<span class="resolution-selected-number">' + (list.indexOf(i) + 1) + '</span>' : '')
+    + (visual.html || '<span class="resolution-card-name">' + esc(label) + '</span>')
+    + '<span class="resolution-card-name">' + esc(label) + '</span>'
+    + '<span class="resolution-card-pos">' + (kind === 'besace' ? 'Besace' : 'Quête') + ' · emplacement ' + (i + 1) + '</span></button>';
+}
+function resolutionInventoryReviewHtml(kind, i){
+  const cell = S[kind][i];
+  const visual = resolutionCardImage(cell, '');
+  const ci = visual.ci;
+  const label = ci ? ci.label : (cell.text || 'Carte');
+  const dest = resolutionInventoryDest[resolutionDestKey(kind, i)] || 'keep';
+  const keepLabel = kind === 'besace' ? 'Conserver en besace' : 'Conserver dans les quêtes';
+  return '<div class="resolution-card sel">'
+    + (visual.html || '<span class="resolution-card-name">' + esc(label) + '</span>')
+    + '<span class="resolution-card-name">' + esc(label) + '</span>'
+    + '<span class="resolution-card-pos">' + (kind === 'besace' ? 'Besace' : 'Quête') + ' · emplacement ' + (i + 1) + '</span>'
+    + '<select class="resolution-card-select" aria-label="Destination de la carte" onchange="setResolutionInventoryDestination(\'' + kind + '\',' + i + ',this.value)">'
+    + '<option value="keep"' + (dest === 'keep' ? ' selected' : '') + '>' + keepLabel + '</option>'
+    + '<option value="store"' + (dest === 'store' ? ' selected' : '') + '>Ranger dans le paquet</option>'
+    + '<option value="discard"' + (dest === 'discard' ? ' selected' : '') + '>Défausser si le texte l’autorise</option>'
+    + '<option value="banish"' + (dest === 'banish' ? ' selected' : '') + '>Bannir si le texte l’autorise</option></select>'
+    + '<button type="button" class="resolution-card-read" onclick="showResolutionCardDetail(\'' + kind + '\',' + i + ')">Lire</button>'
+    + '<button type="button" class="resolution-card-read" onclick="toggleResolutionInventory(\'' + kind + '\',' + i + ')">Retirer</button></div>';
+}
+function renderResolutionInventory(){
+  resolutionBesaceSel = resolutionBesaceSel.filter(function(i){ return !!S.besace[i]; });
+  resolutionQueteSel = resolutionQueteSel.filter(function(i){ return !!S.quetes[i]; });
+  const besaceCount = S.besace.filter(Boolean).length;
+  const queteCount = S.quetes.filter(Boolean).length;
+  $('resolutionBesaceCount').textContent = besaceCount + ' carte' + (besaceCount > 1 ? 's' : '');
+  $('resolutionQuetesCount').textContent = queteCount + ' carte' + (queteCount > 1 ? 's' : '');
+  $('resolutionBesaceList').innerHTML = besaceCount ? S.besace.map(function(cell, i){
+    return cell ? resolutionInventoryCardHtml('besace', i) : '';
+  }).join('') : '<p class="resolution-empty" style="grid-column:1/-1">Aucune carte dans la besace.</p>';
+  $('resolutionQuetesList').innerHTML = queteCount ? S.quetes.map(function(cell, i){
+    return cell ? resolutionInventoryCardHtml('quetes', i) : '';
+  }).join('') : '<p class="resolution-empty" style="grid-column:1/-1">Aucune carte Quête.</p>';
+}
+function renderResolutionSelection(){
+  let html = resolutionActionSel.map(function(i){ return resolutionActionReviewHtml(S.deck[i], i); }).join('');
+  html += resolutionBesaceSel.map(function(i){ return resolutionInventoryReviewHtml('besace', i); }).join('');
+  html += resolutionQueteSel.map(function(i){ return resolutionInventoryReviewHtml('quetes', i); }).join('');
+  const count = resolutionActionSel.length + resolutionBesaceSel.length + resolutionQueteSel.length;
+  $('resolutionSelectionCount').textContent = count + ' carte' + (count > 1 ? 's' : '');
+  $('resolutionSelectionList').innerHTML = count ? html : '<p class="resolution-empty" style="grid-column:1/-1">Aucune carte sélectionnée. Cliquez sur les Actions, les cartes Besace ou les Quêtes ci-dessus.</p>';
+  const ready = count > 0 && !!resolutionCell();
+  $('resolutionResolveBtn').disabled = !ready;
+  $('resolutionResolveBtn').textContent = 'Résoudre l’action' + (count ? ' (' + count + ')' : '');
+  $('resolutionSummary').textContent = resolutionCell()
+    ? (count ? count + ' carte' + (count > 1 ? 's' : '') + ' prête' + (count > 1 ? 's' : '') + ' · vérifiez les destinations avant de terminer.' : 'Sélectionnez au moins une carte pour terminer l’action.')
+    : 'Choisissez d’abord une carte sur la grille.';
+}
+function renderResolution(){
+  if (!S.resolution) S.resolution = {gridIndex:null};
+  if (S.resolution.gridIndex !== null && !resolutionCell()) resetResolution();
+  renderResolutionTarget();
+  renderResolutionDeck();
+  renderResolutionInventory();
+  renderResolutionSelection();
+}
+function resolveCurrentAction(){
+  const target = resolutionCell();
+  if (!target){ showToast('Choisissez d’abord une carte sur la grille'); return; }
+  const actionIndices = resolutionActionSel.filter(function(i){
+    return S.deck[i] && resolutionActionSelIds[i] === S.deck[i];
+  }).sort(function(a, b){ return a - b; });
+  const besaceIndices = resolutionBesaceSel.filter(function(i){ return !!S.besace[i]; }).sort(function(a, b){ return a - b; });
+  const queteIndices = resolutionQueteSel.filter(function(i){ return !!S.quetes[i]; }).sort(function(a, b){ return a - b; });
+  const total = actionIndices.length + besaceIndices.length + queteIndices.length;
+  if (!total){ showToast('Sélectionnez au moins une carte'); return; }
+  const toHand = actionIndices.filter(function(i){ return (resolutionActionDest[i] || 'discard') === 'hand'; }).length;
+  if (S.hand.filter(Boolean).length + toHand > 4){
+    showToast('Main pleine : 4 cartes maximum, aucune carte n’a été déplacée');
+    return;
+  }
+  const actions = actionIndices.map(function(i){
+    return {id:S.deck[i], dest:resolutionActionDest[i] || 'discard'};
+  });
+  for (let k = actionIndices.length - 1; k >= 0; k--) S.deck.splice(actionIndices[k], 1);
+  actions.forEach(function(action){
+    if (action.dest === 'hand'){
+      const empty = S.hand.findIndex(function(c){ return !c; });
+      S.hand[empty] = action.id;
+    } else if (action.dest === 'deck') S.deck.push(action.id);
+    else S.discard.push(action.id);
+  });
+  [['besace', besaceIndices], ['quetes', queteIndices]].forEach(function(group){
+    const kind = group[0];
+    group[1].forEach(function(i){
+      const cell = S[kind][i];
+      const dest = resolutionInventoryDest[resolutionDestKey(kind, i)] || 'keep';
+      if (dest === 'keep') return;
+      S[kind][i] = null;
+      if (dest === 'discard') S.disc[copyKey(cell)] = true;
+      else if (dest === 'banish') S.banned[typeKey(cell)] = true;
+      // « store » se contente de libérer l’emplacement : la carte redevient disponible.
+    });
+  });
+  saveState(true);
+  clearResolutionSelections();
+  renderResolution();
+  renderPersonnage();
+  renderBesace();
+  renderQuetes();
+  renderGrid();
+  const parts = [];
+  if (actionIndices.length) parts.push(actionIndices.length + ' Action' + (actionIndices.length > 1 ? 's' : ''));
+  if (besaceIndices.length) parts.push(besaceIndices.length + ' Besace');
+  if (queteIndices.length) parts.push(queteIndices.length + ' Quête' + (queteIndices.length > 1 ? 's' : ''));
+  const message = 'Résolution terminée · ' + parts.join(', ') + ' · carte cible conservée sur la grille';
+  $('resolutionSummary').textContent = message;
+  showToast(message);
 }
 
 // ================================================================ GRILLE TAB
@@ -2946,7 +3371,7 @@ function openGridRemove(i){
     $('removeTitle').textContent = 'Événement : ' + cell.text;
     $('removeSub').textContent = 'Que faites-vous de cet événement ?';
     acts.innerHTML =
-      '<button onclick="gridRemoveAction(\'resolve\')">Résoudre<span class="desc">Envoyer dans le bac à sable et afficher la carte en grand.</span></button>'
+      '<button onclick="gridRemoveAction(\'resolve\')">Résolution<span class="desc">Ouvrir l’onglet Résolution et conserver la carte sur la grille.</span></button>'
       + '<button onclick="gridRemoveAction(\'store\')">Retirer de la grille<span class="desc">L\'événement est effacé de la case</span></button>';
     openModal('removeModal');
     return;
@@ -2955,7 +3380,7 @@ function openGridRemove(i){
   $('removeTitle').textContent = 'Retirer : ' + (ci ? ci.label : 'carte');
   $('removeSub').textContent = 'Que faites-vous de cette carte ?';
   acts.innerHTML =
-    '<button onclick="gridRemoveAction(\'resolve\')">Résoudre<span class="desc">Envoyer dans le bac à sable et afficher la carte au zoom maximal.</span></button>'
+    '<button onclick="gridRemoveAction(\'resolve\')">Résolution<span class="desc">Ouvrir l’onglet Résolution et conserver la carte sur la grille.</span></button>'
     + '<button onclick="gridRemoveAction(\'ban\')">Bannir<span class="desc">Seul cet exemplaire est banni, avec son dos. Les autres cartes portant le même numéro restent disponibles.</span></button>'
     + '<button onclick="gridRemoveAction(\'disc\')">Défausser<span class="desc">Supprimée pour le scénario en cours</span></button>'
     + '<button onclick="gridRemoveAction(\'store\')">Ranger<span class="desc">La carte retourne dans le paquet</span></button>'
@@ -2966,16 +3391,17 @@ function openGridRemove(i){
 
 function gridRemoveAction(kind){
   if (gridRemoveTarget === null) return;
-  const cell = S.grid[gridRemoveTarget];
-  let resolved = false;
+  const target = gridRemoveTarget;
+  const cell = S.grid[target];
+  if (cell && kind === 'resolve'){
+    gridRemoveTarget = null;
+    closeModal('removeModal');
+    startResolution(target);
+    showToast('Carte conservée sur la grille · onglet Résolution ouvert');
+    return;
+  }
   if (cell){
-    if (kind === 'resolve'){
-      cell.sbReason = 'À résoudre';
-      S.sandbox.push(cell);
-      sandboxFocusIndex = S.sandbox.length - 1;
-      resolved = true;
-    }
-    else if (kind === 'ban') S.banned[typeKey(cell)] = true;
+    if (kind === 'ban') S.banned[typeKey(cell)] = true;
     else if (kind === 'disc') S.disc[copyKey(cell)] = true;
     else if (kind === 'besace'){
       const idx = S.besace.indexOf(null);
@@ -2987,24 +3413,25 @@ function gridRemoveAction(kind){
       if (idx >= 0) S.quetes[idx] = cell;
       else showToast('Quêtes pleines');
     }
-    delete S.grid[gridRemoveTarget];
+    if (S.resolution && S.resolution.gridIndex === target) resetResolution();
+    delete S.grid[target];
   }
   gridRemoveTarget = null;
   closeModal('removeModal');
+  if (kind === 'besace') resolutionInventoryChanged('besace');
+  else if (kind === 'quete') resolutionInventoryChanged('quetes');
   saveState(true);
   renderGrid();
-  if (resolved){
-    switchTab('sandbox');
-    $('content').scrollTop = 0;
-    showToast('Carte envoyée dans le bac à sable');
-  }
+  if (currentTab === 'resolution') renderResolution();
 }
 
 function clearGrid(){
   if (!confirm('Retirer toutes les cartes de la grille ?')) return;
   S.grid = {};
+  resetResolution();
   saveState(true);
   renderGrid();
+  if (currentTab === 'resolution') renderResolution();
 }
 
 // ================================================================ RÈGLES TAB
@@ -3190,7 +3617,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.8 — outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.9 — outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -3231,6 +3658,7 @@ function pickCamp(cid){
   S.camp = cid;
   S.banned = {}; S.disc = {}; S.zoneDrawn = {}; S.sandbox = [];
   sandboxFocusIndex = null;
+  resetResolution();
   S.besace = Array(12).fill(null);
   S.quetes = Array(12).fill(null);
   // Nouvelle menace : on reconstitue le paquet Action (15 cartes Character + 5 cartes X).
@@ -3334,6 +3762,7 @@ function drawStartingHand(n){
     if (emptyIdx < 0 || !S.deck.length) break;
     S.hand[emptyIdx] = S.deck.shift();
   }
+  resolutionDeckChanged();
 }
 function applyScenInit(){
   const n = parseInt($('scenInitPlayers').value, 10) || 1;
@@ -3355,6 +3784,7 @@ function applyScenInit(){
   S.zoneDrawn = {}; // les tirages aléatoires sont propres à chaque scénario
   S.sandbox = [];
   sandboxFocusIndex = null;
+  resetResolution();
   // Première carte Aventure, posée côté recto sur la grille
   let num = null;
   const sel = $('scenInitCardSel').value;
@@ -3415,7 +3845,7 @@ function exportSave(){
     deck:S.deck, discard:S.discard, blocked:S.blocked, hand:S.hand,
     besace:S.besace, quetes:S.quetes,
     banned:S.banned, disc:S.disc, zoneDrawn:S.zoneDrawn, grid:S.grid, sandbox:S.sandbox,
-    cs:S.cs, tx:S.tx, ty:S.ty
+    resolution:S.resolution, cs:S.cs, tx:S.tx, ty:S.ty
   };
   const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
   const a = document.createElement('a');
@@ -3448,6 +3878,10 @@ function importSave(input){
       S.grid = d.grid || {};
       S.sandbox = Array.isArray(d.sandbox) ? d.sandbox : [];
       sandboxFocusIndex = null;
+      resetResolution();
+      if (d.resolution && typeof d.resolution.gridIndex === 'number' && S.grid[d.resolution.gridIndex]){
+        S.resolution = {gridIndex:d.resolution.gridIndex};
+      }
       S.cs = d.cs || 60; S.tx = d.tx; S.ty = d.ty;
       while (S.besace.length < 12) S.besace.push(null);
       while (S.quetes.length < 12) S.quetes.push(null);
@@ -3468,6 +3902,7 @@ function importSave(input){
 function renderAll(){
   renderStatusBadges();
   renderPersonnage();
+  renderResolution();
   renderBesace();
   renderQuetes();
   renderSandbox();
