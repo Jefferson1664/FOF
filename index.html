@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.14 : cartes Personnage, Besace et Quêtes quatre fois plus grandes -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.14</title>
+<!-- Version 2.15 : cartes 3× et retrait des commandes PV et repos de Personnage -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.15</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -554,16 +554,16 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   .tabbtn{padding:8px 12px; font-size:12px}
 }
 
-/* Cartes 4 fois plus grandes en largeur et hauteur : Personnage, Besace et Quêtes. */
+/* Cartes 3 fois plus grandes en largeur et hauteur : Personnage, Besace et Quêtes. */
 #tab-personnage,#tab-besace,#tab-quetes{max-width:none;overflow-x:auto}
-#persoGrid{grid-template-columns:repeat(auto-fit,440px);justify-content:center;justify-content:safe center}
-#tab-personnage #charCard .slotbox{width:440px!important;height:440px!important}
-#tab-personnage #deckSlot,#tab-personnage #discardSlot,#tab-personnage #hand0,#tab-personnage #hand1,#tab-personnage #hand2,#tab-personnage #hand3{width:360px!important;height:360px!important}
-#tab-personnage #blockedSlot .slotbox{width:360px!important;height:360px!important}
-#tab-personnage #blockedList{gap:8px;padding:16px}
-#tab-personnage #blockedSlot .mini-card{width:144px;height:192px;border-width:4px;border-radius:12px;font-size:28px;padding:4px}
-.grid-tabs{grid-template-columns:repeat(auto-fit,400px);justify-content:center;justify-content:safe center}
-.grid-tabs .slotbox{width:400px!important;height:400px!important}
+#persoGrid{grid-template-columns:repeat(auto-fit,330px);justify-content:center;justify-content:safe center}
+#tab-personnage #charCard .slotbox{width:330px!important;height:330px!important}
+#tab-personnage #deckSlot,#tab-personnage #discardSlot,#tab-personnage #hand0,#tab-personnage #hand1,#tab-personnage #hand2,#tab-personnage #hand3{width:270px!important;height:270px!important}
+#tab-personnage #blockedSlot .slotbox{width:270px!important;height:270px!important}
+#tab-personnage #blockedList{gap:6px;padding:12px}
+#tab-personnage #blockedSlot .mini-card{width:108px;height:144px;border-width:3px;border-radius:9px;font-size:21px;padding:3px}
+.grid-tabs{grid-template-columns:repeat(auto-fit,300px);justify-content:center;justify-content:safe center}
+.grid-tabs .slotbox{width:300px!important;height:300px!important}
 @media(max-width:700px){
   #persoGrid{gap:10px}
   .grid-tabs{gap:10px}
@@ -582,7 +582,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.14</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.15</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -612,20 +612,6 @@ details.spoiler .mdsec{padding:4px 14px 12px}
           <span class="placeholder">Choisir<br>un personnage</span>
         </div>
       </div>
-      <div class="perso-cell" id="hpDisplay">
-        <span class="cellnum">2 · Points de vie</span>
-        <div class="slotbox">
-          <span id="hpValue">—</span>
-          <span id="hpMax"></span>
-        </div>
-      </div>
-      <div class="perso-cell">
-        <span class="cellnum">3 · Ajuster PV</span>
-        <div id="hpButtons">
-          <button id="hpPlus" onclick="adjustHP(1)">+</button>
-          <button id="hpMinus" onclick="adjustHP(-1)">−</button>
-        </div>
-      </div>
 
       <!-- Row 2: slots 4, 5, 6 -->
       <div class="perso-cell">
@@ -641,13 +627,6 @@ details.spoiler .mdsec{padding:4px 14px 12px}
           <span class="placeholder">Vide</span>
         </div>
         <button type="button" class="slot-manage" onclick="showDiscard()">Gérer la défausse</button>
-      </div>
-      <div class="perso-cell" id="restBtn">
-        <span class="cellnum">6 · Repos</span>
-        <div class="slotbox" onclick="doRest()">
-          <span class="rest-icon">😴</span>
-          <span class="rest-label">Se reposer</span>
-        </div>
       </div>
 
       <!-- Row 3: slots 7, 8, 9 -->
@@ -1651,7 +1630,6 @@ function renderStatusBadges(){
 function renderPersonnage(){
   renderStatusBadges();
   renderCharSlot();
-  renderHP();
   renderPersonnageRecoveryMode();
   renderDeckSlot();
   renderDiscardSlot();
@@ -1672,11 +1650,6 @@ function renderCharSlot(){
     slot.className = 'slotbox empty';
     slot.innerHTML = '<span class="placeholder">Choisir<br>un personnage</span>';
   }
-}
-
-function renderHP(){
-  $('hpValue').textContent = S.character ? S.hp : '—';
-  $('hpMax').textContent = S.character ? '/ ' + S.hpMax : '';
 }
 
 function renderDeckSlot(){
@@ -1796,7 +1769,6 @@ function adjustHP(delta){
   if (!S.character) return;
   S.hp = Math.max(0, Math.min(S.hpMax, S.hp + delta));
   saveState(true);
-  renderHP();
   renderStatusBadges();
   updateDrawBtn();
   if (currentTab === 'resolution') renderResolution();
@@ -4173,7 +4145,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.14 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.15 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
