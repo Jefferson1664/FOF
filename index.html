@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.17 : traductions FR/IT sous les cartes de Résolution -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.17</title>
+<!-- Version 2.18 : traductions FR/IT sur la grille et dans Résolution -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.18</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -180,7 +180,7 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 /* ---------- Grille tab ---------- */
 #gridWrap{
   flex:1; min-height:0; position:relative; overflow:hidden; cursor:grab;
-  user-select:none; touch-action:none; -webkit-user-select:none;
+  user-select:none; touch-action:none; -webkit-user-select:none; -webkit-touch-callout:none;
 }
 #gridWrap.drag{cursor:grabbing}
 #worldGrid{
@@ -479,14 +479,20 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 /* Tooltip */
 #tip{
   position:fixed; z-index:200; background:var(--panel); border:1px solid var(--border);
-  border-radius:8px; padding:12px; max-width:500px; display:none; pointer-events:none;
-  box-shadow:0 4px 20px rgba(0,0,0,.6);
+  border-radius:8px; padding:12px; max-width:500px; max-height:calc(100vh - 16px); overflow:auto;
+  display:none; pointer-events:none; box-shadow:0 4px 20px rgba(0,0,0,.6);
+}
+#tip.touch-preview{
+  left:50%!important; top:50%!important; transform:translate(-50%,-50%);
+  width:min(600px,calc(100vw - 32px)); max-width:none; max-height:92vh;
+  box-shadow:0 8px 30px rgba(0,0,0,.75);
 }
 #tip img.card{display:block; width:360px; max-width:calc(100vw - 24px); height:auto; border-radius:5px; margin:0 0 8px; background:#0d1208}
+#tip.touch-preview img.card{width:min(420px,calc(100vw - 64px)); max-width:none; max-height:52vh; object-fit:contain; margin-left:auto; margin-right:auto}
 #tip .tip-num{color:var(--acc); font-size:12px; letter-spacing:.06em; margin-bottom:6px}
 #tip .tip-tr{margin:0 0 8px}
 #tip .tip-lg{display:inline-block; font-size:10px; letter-spacing:.12em; background:#33401f; color:var(--acc); border-radius:3px; padding:1px 6px; margin-bottom:3px}
-#tip p{margin:0; font-size:12.5px; line-height:1.45; color:#cfc9ae; font-family:'Segoe UI',Arial,sans-serif; white-space:normal}
+#tip p{margin:0; font-size:12.5px; line-height:1.45; color:#cfc9ae; font-family:'Segoe UI',Arial,sans-serif; white-space:normal; overflow-wrap:anywhere}
 
 /* Toast */
 #toast{
@@ -587,7 +593,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.17</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.18</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -839,7 +845,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
         <button type="button" id="figureCancelBtn" onclick="cancelFigureAction();showToast('Déplacement annulé')" style="display:none">Annuler</button>
         <button onclick="clearGrid()" style="color:var(--red)">Vider</button>
         <span id="figureHint"></span>
-        <span style="font-size:11px;color:var(--mut);align-self:center;margin-left:6px">Molette : zoom · Glisser : déplacer · iPad : pincer pour zoomer</span>
+        <span style="font-size:11px;color:var(--mut);align-self:center;margin-left:6px">Molette : zoom · Glisser : déplacer · iPad : pincer pour zoomer<br>Survol ou appui long sur une carte Aventure : traduction</span>
       </div>
       <div id="worldGrid"></div>
       <div id="gridCount"></div>
@@ -1248,13 +1254,32 @@ function cellTranslationHtml(cell, ci, extraClass){
 function skillTranslationHtml(sk, extraClass){
   return translationHtml(sk ? sk.fr : '', sk ? sk.it : '', extraClass);
 }
+// Infobulle de traduction de la grille : état de session, jamais exporté.
+let gridTipTimer = null;
+let gridTipLongPress = false;
+function cancelGridTipTimer(){
+  if (gridTipTimer !== null){ clearTimeout(gridTipTimer); gridTipTimer = null; }
+}
+function hideGridTip(){
+  const tip = $('tip');
+  if (!tip) return;
+  tip.style.display = 'none';
+  tip.classList.remove('touch-preview');
+  tip.style.transform = '';
+  tip.innerHTML = '';
+}
 function showToast(msg){
   const t = $('toast');
   t.textContent = msg;
   t.classList.add('show');
   setTimeout(function(){ t.classList.remove('show'); }, 1500);
 }
-function openModal(id){ $(id).classList.add('open'); }
+function openModal(id){
+  cancelGridTipTimer();
+  gridTipLongPress = false;
+  hideGridTip();
+  $(id).classList.add('open');
+}
 function closeModal(id){ $(id).classList.remove('open'); }
 function focusNumericInput(input){
   if (!input) return;
@@ -1625,6 +1650,9 @@ let resolutionBesaceSel = [];
 let resolutionQueteSel = [];
 let resolutionInventoryDest = {};
 function switchTab(tab){
+  cancelGridTipTimer();
+  gridTipLongPress = false;
+  hideGridTip();
   currentTab = tab;
   document.querySelectorAll('.tabbtn').forEach(function(b){
     b.classList.toggle('active', b.dataset.tab === tab);
@@ -3696,7 +3724,85 @@ function handleFigureCellClick(i){
   return true;
 }
 
+// Traduction des cartes Aventure sur la grille, dans la langue de la partie.
+function gridTipHtml(cell){
+  if (!cell || cell.t !== 'A') return '';
+  const ci = cardInfo(cell);
+  if (!ci) return '';
+  const text = translatedText(ci.fr, ci.it);
+  const missing = S.lang === 'it' ? 'Traduzione non disponibile per questa face.' : 'Traduction non disponible pour cette face.';
+  let h = '<div class="tip-num">' + esc(ci.label) + '</div>';
+  if (ci.img && IMG[ci.img]) h += '<img class="card" src="' + IMG[ci.img] + '" alt="">';
+  h += '<div class="tip-tr"><span class="tip-lg">' + esc(S.lang.toUpperCase()) + '</span><p>'
+    + (text ? trTxt(text) : esc(missing)) + '</p></div>';
+  return h;
+}
+function gridTipMove(e){
+  const tip = $('tip');
+  if (!tip || tip.style.display !== 'block' || tip.classList.contains('touch-preview')
+    || gridDragMoved || gridPointers.size || !e
+    || typeof e.clientX !== 'number' || typeof e.clientY !== 'number') return;
+  let x = e.clientX + 16, y = e.clientY + 16;
+  const r = tip.getBoundingClientRect ? tip.getBoundingClientRect() : {width:500, height:300};
+  const vw = window.innerWidth || 1024, vh = window.innerHeight || 768;
+  if (x + r.width > vw - 8) x = Math.max(8, vw - r.width - 8);
+  if (y + r.height > vh - 8) y = Math.max(8, vh - r.height - 8);
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function showGridTip(cell, e, touch){
+  const tip = $('tip');
+  const html = gridTipHtml(cell);
+  if (!tip || !html){ hideGridTip(); return false; }
+  tip.classList.remove('touch-preview');
+  tip.style.transform = '';
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  if (touch){
+    gridTipLongPress = true;
+    tip.classList.add('touch-preview');
+    tip.style.left = '50%';
+    tip.style.top = '50%';
+  } else {
+    gridTipLongPress = false;
+    gridTipMove(e);
+  }
+  return true;
+}
+function gridCellHover(e, i){
+  if (gridDragMoved || gridPointers.size || figureAction){ hideGridTip(); return; }
+  showGridTip(S.grid[i], e, false);
+}
+function gridEventCellIndex(e){
+  const el = e && e.target && e.target.closest ? e.target.closest('.gcell') : null;
+  const match = el ? /^gc(\d+)$/.exec(el.id) : null;
+  return match ? Number(match[1]) : null;
+}
+function scheduleGridTip(e){
+  cancelGridTipTimer();
+  if (!e || e.pointerType === 'mouse' || figureAction) return;
+  const index = gridEventCellIndex(e);
+  const cell = index === null ? null : S.grid[index];
+  if (!cell || cell.t !== 'A') return;
+  const pointerId = e.pointerId;
+  gridTipTimer = setTimeout(function(){
+    gridTipTimer = null;
+    const p = gridPointers.get(pointerId);
+    const current = index === null ? null : S.grid[index];
+    if (!p || gridPointers.size !== 1 || gridDragMoved || figureAction || !current || current.t !== 'A') return;
+    gridDragMoved = true; // bloque le retournement parasite au relâchement
+    showGridTip(current, {clientX:p.clientX, clientY:p.clientY}, true);
+  }, 550);
+}
+function clearGridLongPress(){
+  cancelGridTipTimer();
+  if (gridTipLongPress){ gridTipLongPress = false; hideGridTip(); }
+}
+
 function renderGrid(){
+  cancelGridTipTimer();
+  gridTipLongPress = false;
+  hideGridTip();
   const g = $('worldGrid');
   let h = '';
   for (let i = 0; i < 400; i++){
@@ -3744,7 +3850,8 @@ function renderGrid(){
           + esc(charInitial()) + '</button>';
       }
     }
-    h += '<div class="' + cellClass + '" id="gc' + i + '"' + cellStyle + ' onclick="gridCellClick(' + i + ',event)" oncontextmenu="gridCellRightClick(event,' + i + ')">' + inner + '</div>';
+    h += '<div class="' + cellClass + '" id="gc' + i + '"' + cellStyle + ' onclick="gridCellClick(' + i + ',event)" oncontextmenu="gridCellRightClick(event,' + i + ')"'
+      + ' onmouseenter="gridCellHover(event,' + i + ')" onmousemove="gridTipMove(event)" onmouseleave="hideGridTip()">' + inner + '</div>';
   }
   g.innerHTML = h;
   const n = Object.keys(S.grid).length;
@@ -3820,6 +3927,8 @@ function gridMidpoint(a, b){
   return {x:(a.clientX + b.clientX) / 2, y:(a.clientY + b.clientY) / 2};
 }
 function gridBeginPinch(){
+  clearGridLongPress();
+  hideGridTip();
   const pair = gridPointerPair();
   if (!pair[0] || !pair[1]) return;
   const mid = gridMidpoint(pair[0], pair[1]);
@@ -3836,6 +3945,8 @@ function gridBeginPinch(){
 
 $('gridWrap').addEventListener('pointerdown', function(e){
   if (e.pointerType === 'mouse' && e.button !== 0) return;
+  clearGridLongPress();
+  hideGridTip();
   // Numéros verts, croix et pastille ont leurs propres actions tactiles :
   // ils ne doivent ni déplacer la grille ni hériter d'un ancien glissement.
   if (e.target && e.target.closest && e.target.closest('.numbox-hotspot, .del, .character-token')){
@@ -3848,6 +3959,7 @@ $('gridWrap').addEventListener('pointerdown', function(e){
   gridDragMoved = false;
   gridDrag = {x:e.clientX, y:e.clientY, tx:gtx, ty:gty};
   $('gridWrap').classList.add('drag');
+  scheduleGridTip(e);
 });
 
 window.addEventListener('pointermove', function(e){
@@ -3869,9 +3981,14 @@ window.addEventListener('pointermove', function(e){
     e.preventDefault();
     return;
   }
+  if (gridTipLongPress) return;
   if (!gridDrag) return;
   const dx = e.clientX - gridDrag.x, dy = e.clientY - gridDrag.y;
-  if (Math.hypot(dx, dy) > 5) gridDragMoved = true;
+  if (Math.hypot(dx, dy) > 5){
+    gridDragMoved = true;
+    cancelGridTipTimer();
+    hideGridTip();
+  }
   if (gridDragMoved){
     gtx = gridDrag.tx + dx;
     gty = gridDrag.ty + dy;
@@ -3882,6 +3999,9 @@ window.addEventListener('pointermove', function(e){
 
 function gridEndPointer(e){
   const had = gridPointers.has(e.pointerId);
+  const wasGridTipLongPress = gridTipLongPress;
+  cancelGridTipTimer();
+  if (gridTipLongPress){ gridTipLongPress = false; hideGridTip(); }
   gridPointers.delete(e.pointerId);
   if (gridPointers.size === 1){
     // Reset drag origin for remaining pointer
@@ -3895,7 +4015,7 @@ function gridEndPointer(e){
   if (gridPointers.size === 0){
     gridPinch = null;
     $('gridWrap').classList.remove('drag');
-    if (gridDragMoved) saveState(true);
+    if (gridDragMoved && !wasGridTipLongPress) saveState(true);
     if (had && gridDragMoved) setTimeout(function(){ gridDragMoved = false; }, 50);
     gridDrag = null;
   } else {
@@ -3908,6 +4028,8 @@ window.addEventListener('pointercancel', gridEndPointer);
 // Wheel zoom
 $('gridWrap').addEventListener('wheel', function(e){
   e.preventDefault();
+  clearGridLongPress();
+  hideGridTip();
   const old = gcs;
   const f = e.deltaY < 0 ? 1.25 : 1 / 1.25;
   gcs = Math.max(32, Math.min(560, Math.round(gcs * f)));
@@ -3961,6 +4083,9 @@ function numboxHitTest(sourceIndex, e){
 }
 
 function gridCellClick(i, e){
+  if (gridTipLongPress) return;
+  cancelGridTipTimer();
+  hideGridTip();
   // Même si le gestionnaire du bouton a déjà agi, ne jamais laisser son clic
   // remonter jusqu'au retournement de la carte parente.
   if (e && e.target && e.target.closest
@@ -3995,6 +4120,9 @@ function gridCellClick(i, e){
 
 function gridCellRightClick(e, i){
   e.preventDefault();
+  // iPad peut émettre contextmenu pendant le geste : ne pas ouvrir les options.
+  // Hors appui long, glissement ou pincement, l’ancien menu tactile reste disponible.
+  if (gridTipLongPress || gridTipTimer !== null || gridDragMoved) return;
   if (S.grid[i]) openGridRemove(i);
 }
 
@@ -4278,7 +4406,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.17 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.18 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
