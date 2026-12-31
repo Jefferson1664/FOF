@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.9 : onglet Résolution et sélection des cartes d’une action -->
-<title>The 7th Citadel — Assistant de jeu solo — v2.9</title>
+<!-- Version 2.10 : Résolution avec PV, récupération de la défausse et deck Action empilé face cachée -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.10</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -271,7 +271,31 @@ button.resolution-card:hover{border-color:var(--acc)}
 #resolutionResolveBtn{background:var(--acc); color:#1b1608; border-color:var(--acc); font-weight:bold}
 #resolutionResolveBtn:disabled{opacity:.4; cursor:default}
 #resolutionSummary{text-align:center; min-height:18px}
-@media(max-width:800px){.resolution-target-layout{grid-template-columns:1fr}.resolution-card-list{grid-template-columns:repeat(2,1fr)}}
+.resolution-hp-controls{display:flex; align-items:center; justify-content:center; gap:18px; margin:12px 0 4px}
+.resolution-hp-controls button{width:52px; height:44px; border-radius:7px; border:1px solid var(--border); cursor:pointer; font:bold 24px 'Segoe UI',Arial,sans-serif}
+.resolution-hp-controls button:disabled{opacity:.35; cursor:default}
+#resolutionHpMinus{background:#3a1a1a; color:#e88a6a; border-color:#6a3a3a}
+#resolutionHpPlus{background:#1a3a1a; color:#8aca6a; border-color:#3a6a3a}
+#resolutionHpValue{min-width:110px; color:#e89a8a; font:bold 28px 'Segoe UI',Arial,sans-serif; text-align:center}
+.resolution-stack-list{display:flex; justify-content:center; min-height:270px; margin:14px 0 4px}
+.resolution-deck-stack{display:flex; flex-direction:column; align-items:center; gap:14px}
+.resolution-stack-card{position:relative; display:block; width:min(230px,68vw); aspect-ratio:1; padding:0; border:0; border-radius:10px; background:transparent; cursor:pointer; overflow:visible; -webkit-tap-highlight-color:transparent}
+.resolution-stack-layer{position:absolute; inset:0; border:2px solid var(--border); border-radius:10px; background:var(--panel2); box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.resolution-stack-layer.layer-two{transform:translate(10px,10px); opacity:.55}
+.resolution-stack-layer.layer-one{transform:translate(5px,5px); opacity:.8}
+.resolution-stack-back{position:relative; z-index:2; display:block; width:100%; height:100%; object-fit:cover; border:2px solid var(--acc); border-radius:10px; background:var(--panel2)}
+.resolution-stack-card:hover .resolution-stack-back,.resolution-stack-card:focus .resolution-stack-back{border-color:#e8c86a; outline:2px solid #e8c86a; outline-offset:2px}
+.resolution-stack-card.sel .resolution-stack-back{border-color:var(--acc); outline:3px solid var(--acc); outline-offset:2px}
+.resolution-stack-fallback{position:relative; z-index:2; display:flex; align-items:center; justify-content:center; width:100%; height:100%; border:2px solid var(--acc); border-radius:10px; background:var(--panel2); color:var(--mut); font:14px 'Segoe UI',Arial,sans-serif}
+.resolution-stack-card .resolution-selected-number{z-index:3; top:8px; left:8px}
+.resolution-stack-caption{color:var(--mut); font:12px/1.5 'Segoe UI',Arial,sans-serif; text-align:center}
+.resolution-stack-caption .selected{color:var(--acc); font-weight:bold}
+.resolution-stack-nav{display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap; margin:4px 0 10px}
+.resolution-stack-nav button{font:12px 'Segoe UI',Arial,sans-serif; padding:8px 14px; border-radius:6px; border:1px solid var(--border); background:var(--panel2); color:var(--ink); cursor:pointer}
+.resolution-stack-nav button:hover{border-color:var(--acc)}
+.resolution-stack-nav button:disabled{opacity:.35; cursor:default; border-color:var(--border)}
+#resolutionDeckPosition{min-width:150px; color:var(--mut); font:12px/1.5 'Segoe UI',Arial,sans-serif; text-align:center}
+@media(max-width:800px){.resolution-target-layout{grid-template-columns:1fr}.resolution-card-list{grid-template-columns:repeat(2,1fr)}.resolution-stack-list{min-height:240px}}
 #gridToolbar{
   position:absolute; top:8px; left:8px; z-index:10; display:flex; gap:6px; flex-wrap:wrap;
 }
@@ -502,7 +526,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.9</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.10</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -623,20 +647,39 @@ details.spoiler .mdsec{padding:4px 14px 12px}
     </p>
     <div id="resolutionTarget"></div>
 
+    <section class="resolution-panel" id="resolutionHpPanel">
+      <div class="resolution-section-head">
+        <h3>Points de vie</h3>
+        <span class="resolution-count">Mêmes PV que l’onglet Personnage</span>
+      </div>
+      <div class="resolution-hp-controls">
+        <button type="button" id="resolutionHpMinus" onclick="adjustHP(-1)" aria-label="Retirer un point de vie">−</button>
+        <span id="resolutionHpValue" aria-live="polite">Aucun</span>
+        <button type="button" id="resolutionHpPlus" onclick="adjustHP(1)" aria-label="Ajouter un point de vie">+</button>
+      </div>
+      <p class="resolution-note" style="text-align:center">Ajoutez ou retirez un point par clic, dans la limite de 0 et du maximum du personnage.</p>
+    </section>
+
     <section class="resolution-panel" id="resolutionDeckPanel">
       <div class="resolution-section-head">
         <h3>Deck d'action</h3>
         <span class="resolution-count" id="resolutionDeckCount">0 carte</span>
       </div>
-      <p class="resolution-note">Construisez le paquet réglementaire de 15 cartes Character + 5 cartes X, modifiez-le ou ajoutez d’autres compétences. Le dessus est affiché en premier.</p>
+      <p class="resolution-note">Construisez le paquet réglementaire de 15 cartes Character + 5 cartes X, modifiez-le ou ajoutez d’autres compétences. La carte 1 est le dessus du paquet.</p>
       <div class="resolution-toolbar">
         <button type="button" onclick="openDeckBuilder()">Construire / reconstituer (15 + 5)</button>
         <button type="button" onclick="openDeckManager()">Modifier le deck</button>
         <button type="button" onclick="openActionPickerForDeck()">Ajouter des cartes</button>
+        <button type="button" id="resolutionDiscardBtn" onclick="showDiscard()">Défausse → deck (0)</button>
         <button type="button" onclick="shuffleDeck()">Mélanger</button>
       </div>
-      <p class="resolution-note" id="resolutionDeckHint">Cliquez sur une ou plusieurs cartes, dans l’ordre du deck, du dessus à la dernière.</p>
-      <div id="resolutionDeckList" class="resolution-card-list"></div>
+      <p class="resolution-note" id="resolutionDeckHint">Le deck reste face cachée, avec les cartes empilées une sur l’autre. Parcourez-le une carte à la fois, puis cliquez sur le dos affiché pour la sélectionner. Son recto apparaîtra uniquement dans les cartes sélectionnées. Dans la défausse, cliquez sur une carte pour la remettre sous le deck.</p>
+      <div id="resolutionDeckList" class="resolution-stack-list"></div>
+      <div class="resolution-stack-nav" id="resolutionDeckNav">
+        <button type="button" id="resolutionDeckPrev" onclick="moveResolutionDeckCursor(-1)">← Précédente</button>
+        <span id="resolutionDeckPosition" aria-live="polite">Deck vide</span>
+        <button type="button" id="resolutionDeckNext" onclick="moveResolutionDeckCursor(1)">Suivante →</button>
+      </div>
     </section>
 
     <section class="resolution-panel">
@@ -1464,6 +1507,7 @@ let sandboxFocusIndex = null; // carte du bac affichée en grand, session couran
 let resolutionActionSel = [];
 let resolutionActionSelIds = {};
 let resolutionActionDest = {};
+let resolutionDeckCursor = 0; // position affichée dans le paquet empilé, session courante uniquement
 let resolutionBesaceSel = [];
 let resolutionQueteSel = [];
 let resolutionInventoryDest = {};
@@ -1647,6 +1691,7 @@ function adjustHP(delta){
   saveState(true);
   renderHP();
   renderStatusBadges();
+  renderResolutionHP();
 }
 
 function handSlotClick(i){
@@ -1968,7 +2013,7 @@ function confirmDeckBuilder(){
 // ---------------------------------------------------------------- discard viewer
 
 function showDiscard(){
-  $('discardModalSub').textContent = S.discard.length + ' carte' + (S.discard.length > 1 ? 's' : '') + ' dans la défausse';
+  $('discardModalSub').textContent = S.discard.length + ' carte' + (S.discard.length > 1 ? 's' : '') + ' dans la défausse · cliquez sur une carte pour la remettre sous le paquet Action';
   const grid = $('discardGrid');
   if (!S.discard.length){
     grid.innerHTML = '<p class="text-mut" style="grid-column:1/-1">La défausse est vide.</p>';
@@ -2735,6 +2780,7 @@ function clearResolutionSelections(){
   resolutionActionSel = [];
   resolutionActionSelIds = {};
   resolutionActionDest = {};
+  resolutionDeckCursor = 0;
   resolutionBesaceSel = [];
   resolutionQueteSel = [];
   resolutionInventoryDest = {};
@@ -2747,6 +2793,7 @@ function resolutionDeckChanged(){
   resolutionActionSel = [];
   resolutionActionSelIds = {};
   resolutionActionDest = {};
+  resolutionDeckCursor = 0;
   if (currentTab === 'resolution') renderResolution();
 }
 function resolutionInventoryChanged(kind){
@@ -2801,6 +2848,12 @@ function showResolutionCardDetail(source, index){
   $('cardDetailBody').innerHTML = body;
   openModal('cardDetailModal');
 }
+function renderResolutionHP(){
+  const hasCharacter = !!S.character;
+  $('resolutionHpValue').textContent = hasCharacter ? S.hp + ' / ' + S.hpMax : 'Aucun';
+  $('resolutionHpMinus').disabled = !hasCharacter || S.hp <= 0;
+  $('resolutionHpPlus').disabled = !hasCharacter || S.hp >= S.hpMax;
+}
 function renderResolutionTarget(){
   const el = $('resolutionTarget');
   const cell = resolutionCell();
@@ -2828,7 +2881,8 @@ function renderResolutionTarget(){
     + ' · cette carte reste sur la grille pendant et après la résolution.</p></div>';
 }
 function toggleResolutionAction(i){
-  if (!S.deck[i]) return;
+  if (!Number.isInteger(i) || !S.deck[i]) return;
+  resolutionDeckCursor = i;
   const pos = resolutionActionSel.indexOf(i);
   if (pos >= 0){
     resolutionActionSel.splice(pos, 1);
@@ -2842,6 +2896,11 @@ function toggleResolutionAction(i){
   }
   renderResolution();
 }
+function moveResolutionDeckCursor(delta){
+  if (!S.deck.length || !Number.isFinite(delta)) return;
+  resolutionDeckCursor = Math.max(0, Math.min(S.deck.length - 1, resolutionDeckCursor + Math.trunc(delta)));
+  renderResolution();
+}
 function setResolutionActionDestination(i, value){
   if (resolutionActionSel.indexOf(i) < 0 || ['discard', 'hand', 'deck'].indexOf(value) < 0) return;
   resolutionActionDest[i] = value;
@@ -2849,15 +2908,17 @@ function setResolutionActionDestination(i, value){
 }
 function resolutionActionDeckHtml(id, i){
   const sk = skillById(id);
-  const img = sk ? skillImage(sk, 'f') : '';
-  const name = sk ? skillName(sk) : id;
+  const back = (sk ? skillImage(sk, 'b') : '') || skillBackImg();
   const selected = resolutionActionSel.indexOf(i) >= 0;
   const number = selected ? resolutionActionSel.indexOf(i) + 1 : 0;
-  return '<button type="button" class="resolution-card' + (selected ? ' sel' : '') + '" onclick="toggleResolutionAction(' + i + ')">'
+  const position = (i === 0 ? 'Dessus · carte ' : 'Carte ') + (i + 1) + ' / ' + S.deck.length;
+  return '<div class="resolution-deck-stack">'
+    + '<button type="button" class="resolution-stack-card' + (selected ? ' sel' : '') + '" onclick="toggleResolutionAction(' + i + ')" aria-pressed="' + (selected ? 'true' : 'false') + '" aria-label="Sélectionner ou retirer la carte ' + (i + 1) + ' du paquet, face cachée">'
+    + '<span class="resolution-stack-layer layer-two" aria-hidden="true"></span><span class="resolution-stack-layer layer-one" aria-hidden="true"></span>'
+    + (back ? '<img class="resolution-stack-back" src="' + back + '" alt="Dos de la carte Action">' : '<span class="resolution-stack-fallback">Dos Action</span>')
     + (number ? '<span class="resolution-selected-number">' + number + '</span>' : '')
-    + (img ? '<img src="' + img + '" alt="">' : '')
-    + '<span class="resolution-card-name">' + esc(name) + '</span>'
-    + '<span class="resolution-card-pos">' + (i === 0 ? 'Dessus · carte 1' : 'Carte ' + (i + 1) + ' depuis le dessus') + '</span></button>';
+    + '</button><div class="resolution-stack-caption">' + position + '<br><span class="' + (selected ? 'selected' : '') + '">'
+    + (selected ? 'Sélectionnée · recto visible ci-dessous' : 'Face cachée · cliquez pour sélectionner') + '</span></div></div>';
 }
 function resolutionActionReviewHtml(id, i){
   const sk = skillById(id);
@@ -2884,10 +2945,20 @@ function renderResolutionDeck(){
     }
     return valid;
   }).sort(function(a, b){ return a - b; });
-  $('resolutionDeckCount').textContent = S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + ' · dessus en premier';
-  $('resolutionDeckList').innerHTML = S.deck.length ? S.deck.map(function(id, i){
-    return resolutionActionDeckHtml(id, i);
-  }).join('') : '<p class="resolution-empty" style="grid-column:1/-1">Le deck est vide. Utilisez le constructeur 15 + 5 ou ajoutez des cartes.</p>';
+  if (!Number.isInteger(resolutionDeckCursor)) resolutionDeckCursor = 0;
+  resolutionDeckCursor = Math.max(0, Math.min(Math.max(0, S.deck.length - 1), resolutionDeckCursor));
+  $('resolutionDeckCount').textContent = S.deck.length + ' carte' + (S.deck.length > 1 ? 's' : '') + ' · paquet face cachée';
+  $('resolutionDiscardBtn').textContent = 'Défausse → deck (' + S.discard.length + ')';
+  $('resolutionDiscardBtn').disabled = S.discard.length === 0;
+  $('resolutionDeckNav').style.display = S.deck.length ? 'flex' : 'none';
+  $('resolutionDeckPrev').disabled = !S.deck.length || resolutionDeckCursor <= 0;
+  $('resolutionDeckNext').disabled = !S.deck.length || resolutionDeckCursor >= S.deck.length - 1;
+  $('resolutionDeckPosition').textContent = S.deck.length
+    ? 'Carte ' + (resolutionDeckCursor + 1) + ' / ' + S.deck.length + (resolutionDeckCursor === 0 ? ' · dessus du paquet' : ' · face cachée')
+    : 'Deck vide';
+  $('resolutionDeckList').innerHTML = S.deck.length
+    ? resolutionActionDeckHtml(S.deck[resolutionDeckCursor], resolutionDeckCursor)
+    : '<p class="resolution-empty">Le deck est vide. Utilisez le constructeur 15 + 5, ajoutez des cartes ou récupérez la défausse.</p>';
 }
 function resolutionDestKey(kind, i){ return kind + ':' + i; }
 function toggleResolutionInventory(kind, i){
@@ -2972,6 +3043,7 @@ function renderResolutionSelection(){
 function renderResolution(){
   if (!S.resolution) S.resolution = {gridIndex:null};
   if (S.resolution.gridIndex !== null && !resolutionCell()) resetResolution();
+  renderResolutionHP();
   renderResolutionTarget();
   renderResolutionDeck();
   renderResolutionInventory();
@@ -3617,7 +3689,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.9 — outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.10 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
