@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.13 : raccourcis Personnage, mode de récupération et transferts par clic -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.13</title>
+<!-- Version 2.14 : cartes Personnage, Besace et Quêtes quatre fois plus grandes -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.14</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -553,6 +553,21 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   header h1{font-size:15px}
   .tabbtn{padding:8px 12px; font-size:12px}
 }
+
+/* Cartes 4 fois plus grandes en largeur et hauteur : Personnage, Besace et Quêtes. */
+#tab-personnage,#tab-besace,#tab-quetes{max-width:none;overflow-x:auto}
+#persoGrid{grid-template-columns:repeat(auto-fit,440px);justify-content:center;justify-content:safe center}
+#tab-personnage #charCard .slotbox{width:440px!important;height:440px!important}
+#tab-personnage #deckSlot,#tab-personnage #discardSlot,#tab-personnage #hand0,#tab-personnage #hand1,#tab-personnage #hand2,#tab-personnage #hand3{width:360px!important;height:360px!important}
+#tab-personnage #blockedSlot .slotbox{width:360px!important;height:360px!important}
+#tab-personnage #blockedList{gap:8px;padding:16px}
+#tab-personnage #blockedSlot .mini-card{width:144px;height:192px;border-width:4px;border-radius:12px;font-size:28px;padding:4px}
+.grid-tabs{grid-template-columns:repeat(auto-fit,400px);justify-content:center;justify-content:safe center}
+.grid-tabs .slotbox{width:400px!important;height:400px!important}
+@media(max-width:700px){
+  #persoGrid{gap:10px}
+  .grid-tabs{gap:10px}
+}
 </style>
 </head>
 <body>
@@ -567,7 +582,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.13</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.14</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -4158,7 +4173,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.13 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.14 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
