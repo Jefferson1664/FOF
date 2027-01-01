@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.25 : Table de jeu avec transferts par glisser-déposer -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.25</title>
+<!-- Version 2.26 : Table de jeu avec transferts par glisser-déposer -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.26</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -741,6 +741,62 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   #tableViewer.open{max-height:164px}
   #tableViewerCards{max-height:105px}
 }
+
+/* ================================================================ v2.26 : cartes carrées et survol */
+#blockedList .mini-card{
+  position:relative; width:48px; height:48px; flex:0 0 48px; padding:0;
+}
+#blockedList .mini-card>img{
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block;
+}
+#blockedList .mini-card>span:not(.blocked-unlock){
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:3px;
+}
+#tab-personnage #blockedSlot .mini-card{width:108px; height:108px; flex-basis:108px; font-size:12px; padding:0}
+#blockedList .blocked-unlock{
+  position:absolute; z-index:2; left:2px; right:2px; bottom:2px; width:auto; padding:2px;
+  background:rgba(20,26,16,.88); font-size:8px; line-height:1.2;
+}
+#tab-personnage #blockedList .blocked-unlock{font-size:11px; padding:4px}
+.table-card img,.table-hand-card img,.table-viewer-card img,.table-blocked-card img{
+  width:100%; height:100%; object-fit:cover; display:block; -webkit-user-drag:none;
+}
+.table-zone.table-hand-zone{flex-basis:280px; min-width:280px}
+.table-hand-card{width:64px; height:64px; flex:0 0 64px}
+#tableBlocked{
+  width:112px; height:72px; overflow:auto; align-content:flex-start; justify-content:flex-start;
+  overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+}
+.table-blocked-card{
+  position:relative; width:34px; height:34px; max-width:none; max-height:none; flex:0 0 34px;
+  padding:0; overflow:hidden; cursor:pointer;
+}
+.table-blocked-card.filled{border-color:var(--orange)}
+.table-viewer-card{width:72px; height:72px; flex:0 0 72px; display:block}
+.table-viewer-card>img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+.table-viewer-card>span:not(.table-placeholder){
+  position:absolute; z-index:2; left:0; right:0; bottom:0; max-height:25px; padding:2px;
+  overflow:hidden; overflow-wrap:anywhere; background:rgba(15,20,12,.86); color:#fff;
+}
+.table-viewer-card>.table-placeholder{position:absolute; inset:0; display:flex; align-items:center; justify-content:center}
+#tip.table-hover-preview{
+  width:min(430px,calc(100vw - 16px)); max-width:none; max-height:calc(100vh - 16px);
+  transform:none; box-shadow:0 8px 30px rgba(0,0,0,.78);
+}
+#tip.table-hover-preview img.card{
+  width:min(360px,calc(100vw - 40px)); max-width:none; max-height:52vh; object-fit:contain;
+  margin-left:auto; margin-right:auto;
+}
+.table-hover-auto{margin-top:7px; color:var(--mut); font:10px/1.35 'Segoe UI',Arial,sans-serif}
+.character-token{cursor:grab}
+.character-token:active{cursor:grabbing}
+@media(max-width:700px){
+  .table-zone.table-hand-zone{flex-basis:248px; min-width:248px}
+  .table-hand-card{width:56px; height:56px; flex-basis:56px}
+  #tableBlocked{width:100px; height:62px}
+  .table-blocked-card{width:29px; height:29px; flex-basis:29px}
+  .table-viewer-card{width:64px; height:64px; flex-basis:64px}
+}
 </style>
 </head>
 <body>
@@ -755,7 +811,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.25</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.26</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -1507,11 +1563,15 @@ function skillTranslationHtml(sk, extraClass){
 let gridTipTarget = null;
 function hideGridTip(){
   gridTipTarget = null;
+  tableHoverTarget = null;
   const tip = $('tip');
   if (!tip) return;
   tip.style.display = 'none';
   tip.classList.remove('translation-preview');
+  tip.classList.remove('table-hover-preview');
   tip.style.transform = '';
+  tip.style.left = '';
+  tip.style.top = '';
   tip.innerHTML = '';
 }
 function showToast(msg){
@@ -1536,11 +1596,23 @@ function focusNumericInput(input){
 const SKEY = 'citadel-v2';
 let S = {};
 
+function normalizeV226Grid(grid){
+  Object.keys(grid || {}).forEach(function(key){
+    const cell = grid[key];
+    if (cell && cell.t === 'A' && cell.face === 'f' && cell.arrowsDone === undefined) cell.arrowsDone = true;
+  });
+  return grid;
+}
+function persistedFigureIndex(grid, value){
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value >= 400) return null;
+  const cell = grid && grid[value];
+  return cell && cell.t === 'A' && cell.face === 'f' ? value : null;
+}
 function loadState(){
   try { S = JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e){ S = {}; }
   S.lang = S.lang || 'fr';
-  S.grid = S.grid || {};
-  S.figure = (typeof S.figure === 'number' && Number.isInteger(S.figure) && S.figure >= 0 && S.figure < 400 && S.grid[S.figure]) ? S.figure : null;
+  S.grid = normalizeV226Grid(S.grid || {});
+  S.figure = persistedFigureIndex(S.grid, S.figure);
   S.banned = S.banned || {};
   S.disc = S.disc || {};
   S.zoneDrawn = S.zoneDrawn || {}; // cartes Exploration tirées au hasard dans le scénario
@@ -2021,19 +2093,21 @@ function renderBlocked(){
     el.innerHTML = '<span class="placeholder" style="font-size:10px">Aucune</span>';
     return;
   }
-  el.innerHTML = S.blocked.map(function(id){
+  el.innerHTML = S.blocked.map(function(id, i){
     const sk = skillById(id);
     const name = skillName(sk) || '?';
+    const img = skillImage(sk, 'f');
     const label = 'Débloquer ' + name + ' et la mettre en main';
-    return '<div class="mini-card" title="' + esc(name) + '"><span>' + esc(name.slice(0, 12)) + '</span>'
-      + '<button type="button" class="blocked-unlock" onclick="unblockCardToHand(\'' + esc(id) + '\')"'
+    return '<div class="mini-card" title="' + esc(name) + '">'
+      + (img ? '<img src="' + img + '" alt="">' : '<span>' + esc(name) + '</span>')
+      + '<button type="button" class="blocked-unlock" onclick="unblockCardToHand(\'' + esc(id) + '\',' + i + ')"'
       + ' title="' + esc(label) + '" aria-label="' + esc(label) + '">Débloquer</button></div>';
   }).join('') + '<div style="width:100%;text-align:center;font-size:11px;color:var(--orange);margin-top:2px">' + S.blocked.length + ' carte' + (S.blocked.length > 1 ? 's' : '') + '</div>';
 }
 
-function unblockCardToHand(id){
-  const blockedIndex = S.blocked.indexOf(id);
-  if (blockedIndex < 0){
+function unblockCardToHand(id, blockedIndex){
+  const index = Number.isInteger(blockedIndex) && S.blocked[blockedIndex] === id ? blockedIndex : S.blocked.indexOf(id);
+  if (index < 0){
     showToast('Carte bloquée introuvable');
     return false;
   }
@@ -2042,7 +2116,7 @@ function unblockCardToHand(id){
     showToast('Main pleine : retirez ou jouez une carte avant de débloquer.');
     return false;
   }
-  S.blocked.splice(blockedIndex, 1);
+  S.blocked.splice(index, 1);
   S.hand[handIndex] = id;
   resolutionDeckChanged();
   saveState(true);
@@ -2181,27 +2255,8 @@ function drawCard(){
 }
 
 function doRest(){
-  if (isUnconscious()){ showToast('Personnage inconscient : repos et pioche impossibles'); return; }
-  if (!S.character){ showToast('Choisissez d\'abord un personnage'); return; }
-  if (!confirm('Se reposer : mélangez la défausse dans le paquet et piochez jusqu\'à 4 cartes. Continuer ?')) return;
-  // Shuffle discard into deck
-  const combined = S.deck.concat(S.discard);
-  for (let i = combined.length - 1; i > 0; i--){
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = combined[i]; combined[i] = combined[j]; combined[j] = tmp;
-  }
-  S.deck = combined;
-  S.discard = [];
-  // Draw back up to 4
-  for (let i = 0; i < 4; i++){
-    if (!S.hand[i] && S.deck.length > 0){
-      S.hand[i] = S.deck.shift();
-    }
-  }
-  resolutionDeckChanged();
-  saveState(true);
-  renderPersonnage();
-  showToast('Repos effectué');
+  // Même récupération que Résolution : nombre, hasard, mode, mélange et coût PV.
+  openResolutionRecovery();
 }
 
 // ---------------------------------------------------------------- action picker
@@ -2885,6 +2940,7 @@ function makeAdventureCell(num, cp, face, rot){
   num = String(num).padStart(3, '0');
   const cell = {t:'A', num:num, face:face || 'f', rot:normalizedRot(rot)};
   if (ADV[num] && (ADV[num].nc || 1) > 1) cell.cp = cp || 0;
+  cell.arrowsDone = false;
   return cell;
 }
 function adventureCopyUsed(cell){
@@ -2943,6 +2999,7 @@ function numboxClick(sourceIndex, hotspotIndex){
   if (gridDragMoved) return;
   const source = S.grid[sourceIndex];
   if (!source || source.t !== 'A' || source.face !== 'f') return;
+  if (S.figure !== sourceIndex){ showToast('Placez la pastille sur cette carte Aventure recto pour révéler un numéro vert'); return; }
   const spots = NUMBOX_HOTSPOTS[terrainArrowKey(source)] || [];
   const spot = spots[hotspotIndex];
   if (!spot) return;
@@ -3007,6 +3064,7 @@ function freeGridCellNear(index){
 function placeNumboxReveal(p, cp){
   const source = S.grid[p.sourceIndex];
   if (!source || source.t !== 'A' || source.face !== 'f') return null;
+  if (S.figure !== p.sourceIndex){ showToast('La pastille a quitté la carte source : révélation annulée sans tirage'); return null; }
   const spot = (NUMBOX_HOTSPOTS[terrainArrowKey(source)] || [])[p.hotspotIndex];
   if (!spot || String(spot[0]).padStart(3, '0') !== p.num || spot[1] !== p.dir) return null;
   if (availableAdventureCopies(p.num).indexOf(cp) < 0){
@@ -3072,7 +3130,11 @@ function placeTerrainArrowCards(index, cell){
   const placed = [];
   if (!cell || cell.t !== 'A' || cell.face !== 'f') return placed;
   const spec = TERRAIN_ARROWS[terrainArrowKey(cell)];
-  if (!spec) return placed;
+  if (!spec || cell.arrowsDone) return placed;
+  if (S.figure !== index) return placed;
+  // Le marqueur est écrit avant les tirages : un second arrivée ou clic ne peut
+  // pas dupliquer les Explorations, même si une case cible est encore libre.
+  cell.arrowsDone = true;
   String(spec).split(',').forEach(function(token){
     const m = /^([NWES])(0|1[01]|[1-9])$/.exec(token);
     if (!m) return;
@@ -3913,7 +3975,8 @@ let gcs = 60, gtx = null, gty = null;
 // Déplacement de la pastille : état de session uniquement, la position S.figure est persistée.
 let figureAction = null; // {mode:'place'|'move', from:number|null}
 function validFigureIndex(i){
-  return Number.isInteger(i) && i >= 0 && i < 400 && !!S.grid[i];
+  const cell = Number.isInteger(i) && i >= 0 && i < 400 ? S.grid[i] : null;
+  return !!cell && cell.t === 'A' && cell.face === 'f';
 }
 function figuresAdjacent(a, b){
   if (!Number.isInteger(a) || !Number.isInteger(b)) return false;
@@ -3929,22 +3992,22 @@ function characterFigureColor(){
   return found ? colors[found] : '#c8a24a';
 }
 function renderFigureToolbar(){
-  const count = Object.keys(S.grid).length;
+  const count = Object.keys(S.grid).some(function(key){ return validFigureIndex(Number(key)); }) ? 1 : 0;
   const tool = $('figureToolBtn');
   tool.textContent = validFigureIndex(S.figure) ? 'Déplacer la pastille' : 'Placer la pastille';
   tool.disabled = !S.character || count === 0;
   $('figureCancelBtn').style.display = figureAction ? '' : 'none';
   let hint = '';
   if (!S.character) hint = 'Choisissez un personnage pour afficher sa pastille.';
-  else if (figureAction && figureAction.mode === 'place') hint = 'Placement : touchez une carte déjà posée.';
-  else if (figureAction) hint = 'Déplacement : touchez une carte adjacente, au nord, au sud, à l’est ou à l’ouest.';
+  else if (figureAction && figureAction.mode === 'place') hint = 'Placement : touchez une carte Aventure recto.';
+  else if (figureAction) hint = 'Déplacement : touchez une carte Aventure recto, à toute distance, ou glissez la pastille.';
   else if (validFigureIndex(S.figure)) hint = 'Pastille sur la case ' + (S.figure % 20 + 1) + ' / ' + (Math.floor(S.figure / 20) + 1) + ' · touchez-la pour la déplacer.';
   else hint = 'Utilisez « Placer la pastille », puis touchez une carte.';
   $('figureHint').textContent = hint;
 }
 function figureToolClick(){
   if (!S.character){ showToast('Choisissez d’abord un personnage'); return; }
-  if (!Object.keys(S.grid).length){ showToast('Posez d’abord une carte sur la grille'); return; }
+  if (!Object.keys(S.grid).some(function(key){ return validFigureIndex(Number(key)); })){ showToast('Posez d’abord une carte Aventure recto'); return; }
   if (figureAction){ cancelFigureAction(); showToast('Déplacement annulé'); return; }
   if (!validFigureIndex(S.figure)) S.figure = null;
   if (S.figure === null){
@@ -3952,7 +4015,7 @@ function figureToolClick(){
     showToast('Touchez la carte sur laquelle placer la pastille');
   } else {
     figureAction = {mode:'move', from:S.figure};
-    showToast('Touchez une carte orthogonale adjacente');
+    showToast('Touchez une carte Aventure recto, à toute distance');
   }
   renderGrid();
 }
@@ -3965,7 +4028,7 @@ function characterTokenClick(i){
   }
   figureAction = {mode:'move', from:i};
   renderGrid();
-  showToast('Touchez une carte orthogonale adjacente');
+  showToast('Touchez une carte Aventure recto, à toute distance');
 }
 function cancelFigureAction(shouldRender){
   figureAction = null;
@@ -3973,16 +4036,15 @@ function cancelFigureAction(shouldRender){
 }
 function moveFigureTo(i){
   if (!S.character){ showToast('Choisissez d’abord un personnage'); return false; }
-  if (!validFigureIndex(i)){ showToast('Choisissez une carte déjà posée sur la grille'); return false; }
-  if (validFigureIndex(S.figure) && !figuresAdjacent(S.figure, i)){
-    showToast('Déplacement limité à une case orthogonale adjacente');
-    return false;
-  }
+  if (!validFigureIndex(i)){ showToast('Choisissez une carte Aventure déjà posée côté recto'); return false; }
   S.figure = i;
   figureAction = null;
+  const placedZones = placeTerrainArrowCards(i, S.grid[i]);
   saveState(true);
   renderGrid();
-  showToast('Pastille placée sur la case ' + (i % 20 + 1) + ' / ' + (Math.floor(i / 20) + 1));
+  let message = 'Pastille placée sur la case ' + (i % 20 + 1) + ' / ' + (Math.floor(i / 20) + 1);
+  if (placedZones.length) message += ' · ' + placedZones.length + ' Exploration' + (placedZones.length > 1 ? 's' : '') + ' révélée' + (placedZones.length > 1 ? 's' : '');
+  showToast(message);
   return true;
 }
 function handleFigureCellClick(i){
@@ -4040,8 +4102,7 @@ function renderGrid(){
   for (let i = 0; i < 400; i++){
     const cell = S.grid[i];
     const figureSource = !!(cell && figureAction && figureAction.mode === 'move' && figureAction.from === i);
-    const figureDestination = !!(cell && figureAction && (figureAction.mode === 'place'
-      || (figureAction.mode === 'move' && validFigureIndex(figureAction.from) && figuresAdjacent(figureAction.from, i))));
+    const figureDestination = !!(cell && figureAction && validFigureIndex(i));
     const cellClass = 'gcell' + (figureSource ? ' figure-source' : '') + (figureDestination ? ' figure-destination' : '');
     let inner = '';
     let cellStyle = '';
@@ -4097,8 +4158,8 @@ function renderGrid(){
       if (S.character && S.figure === i){
         const tokenName = esc(S.character.name || 'Personnage');
         inner += '<button type="button" class="character-token' + (figureSource ? ' selected' : '') + '" style="background:' + esc(characterFigureColor()) + '"'
-          + ' onpointerdown="event.stopPropagation()" onclick="event.stopPropagation();characterTokenClick(' + i + ')"'
-          + ' title="Touchez pour déplacer la pastille de ' + tokenName + '" aria-label="Déplacer la pastille de ' + tokenName + '">'
+          + ' data-table-source="figure" data-index="' + i + '" onclick="event.stopPropagation();characterTokenClick(' + i + ')"'
+          + ' title="Glissez ou touchez pour déplacer la pastille de ' + tokenName + '" aria-label="Déplacer la pastille de ' + tokenName + '">'
           + esc(charInitial()) + '</button>';
       }
     }
@@ -4396,6 +4457,11 @@ function gridCellClick(i, e){
       return;
     }
     const turningFront = cell.face !== 'f';
+    if (!turningFront && cell.t === 'A' && S.figure === i){
+      showToast('Déplacez d’abord la pastille avant de repasser cette Aventure côté dos');
+      return;
+    }
+    if (turningFront && cell.arrowsDone === undefined) cell.arrowsDone = false;
     cell.face = turningFront ? 'f' : 'b';
     const placedZones = turningFront ? placeTerrainArrowCards(i, cell) : [];
     saveState(true);
@@ -4512,7 +4578,7 @@ function clearGrid(){
   if (currentTab === 'resolution') renderResolution();
 }
 
-// ================================================================ TABLE DE JEU v2.25
+// ================================================================ TABLE DE JEU v2.26
 // La grille reste le seul DOM de plateau. Les piles ci-dessus sont des vues
 // synchronisées de S, sans nouveau format de sauvegarde.
 let tableViewerKind = null; // session uniquement : deck, discard, besace ou quetes
@@ -4565,6 +4631,7 @@ function tableFirstOccupied(kind){
 }
 
 function renderTable(){
+  hideGridTip();
   if (tableRendering) return;
   tableRendering = true;
   try {
@@ -4613,8 +4680,11 @@ function renderTable(){
     $('tableRest').disabled = !S.character || isUnconscious();
 
     $('tableBlocked').innerHTML = S.blocked.length ? S.blocked.map(function(id, i){
-      return '<div class="table-blocked-card" data-table-source="blocked" data-index="' + i + '"'
-        + ' title="' + esc(tableActionLabel(id)) + '">' + esc(tableActionLabel(id).slice(0, 18)) + '</div>';
+      const sk = skillById(id);
+      const label = tableActionLabel(id);
+      return '<div class="table-blocked-card filled" data-table-source="blocked" data-index="' + i + '"'
+        + ' onclick="tableBlockedClick(' + i + ')" title="' + esc(label) + ' · clic pour mettre en main">'
+        + tableImage(skillImage(sk, 'f'), label) + '</div>';
     }).join('') : '<span class="table-placeholder">Aucune</span>';
     $('tableBlockedCount').textContent = tableCountLabel(S.blocked.length);
 
@@ -4707,10 +4777,21 @@ function tableHandClick(index){
   handSlotClick(index);
   renderTable();
 }
+function tableBlockedClick(index){
+  const id = S.blocked[index];
+  if (!id) return false;
+  const result = unblockCardToHand(id, index);
+  renderTable();
+  return result;
+}
 
 function tableNormalizeSource(source){
   if (!source || typeof source.kind !== 'string') return null;
   const kind = source.kind;
+  if (kind === 'figure'){
+    const rawIndex = source.index === undefined || source.index === null || source.index === '' ? S.figure : Number(source.index);
+    return Number.isInteger(rawIndex) && rawIndex >= 0 && rawIndex < 400 && S.figure === rawIndex ? {kind:'figure', index:rawIndex} : null;
+  }
   if (TABLE_ACTION_ZONES.indexOf(kind) < 0 && TABLE_WORLD_ZONES.indexOf(kind) < 0) return null;
   let index = source.index;
   if (index === undefined || index === null || index === ''){
@@ -4727,6 +4808,7 @@ function tableNormalizeSource(source){
 function tableSourceCard(source){
   const src = tableNormalizeSource(source);
   if (!src) return null;
+  if (src.kind === 'figure') return S.figure === src.index && validFigureIndex(src.index) ? S.grid[src.index] : null;
   if (src.kind === 'grid') return S.grid[src.index] || null;
   if (src.kind === 'hand') return src.index < 4 ? S.hand[src.index] || null : null;
   if (src.kind === 'besace' || src.kind === 'quetes') return S[src.kind][src.index] || null;
@@ -4736,7 +4818,7 @@ function tableSourceCard(source){
 function tableSourceFromTarget(target){
   const el = tableClosest(target, '[data-table-source]');
   if (!el) return null;
-  if (tableClosest(target, '.numbox-hotspot, .dialogue-card-hotspot, .del, .character-token')) return null;
+  if (tableClosest(target, '.numbox-hotspot, .dialogue-card-hotspot, .del')) return null;
   return {kind:tableAttr(el, 'data-table-source'), index:tableAttr(el, 'data-index')};
 }
 function tableTargetFromElement(target){
@@ -4773,6 +4855,7 @@ function tableTransfer(source, target){
   const dst = target && target.kind ? {kind:target.kind, index:target.index} : null;
   if (!src || !dst) return false;
   if (!tableGroup(dst.kind)){ showToast('Zone de destination invalide : aucun transfert'); return false; }
+  if (src.kind === 'figure') return tableTransferFigure(src, dst);
   const card = tableSourceCard(src);
   if (!card){ showToast('Carte source introuvable : aucun transfert'); return false; }
   if (tableSameSourceTarget(src, dst)) return false;
@@ -4782,6 +4865,11 @@ function tableTransfer(source, target){
     return false;
   }
   return tableGroup(src.kind) === 'action' ? tableTransferAction(src, dst) : tableTransferWorld(src, dst, card);
+}
+function tableTransferFigure(src, dst){
+  if (dst.kind !== 'grid'){ showToast('La pastille doit rester sur une carte Aventure recto de la grille'); return false; }
+  if (S.figure !== src.index){ showToast('La pastille a déjà été déplacée : geste annulé'); return false; }
+  return moveFigureTo(Number(dst.index));
 }
 function tableTransferAction(src, dst){
   if (isUnconscious()){ showToast('Personnage inconscient : transfert Action impossible'); return false; }
@@ -4851,6 +4939,7 @@ function tableTransferWorld(src, dst, card){
 }
 
 function tableDragLabel(source){
+  if (source.kind === 'figure') return 'Pastille · ' + (S.character && S.character.name ? S.character.name : 'Personnage');
   const card = tableSourceCard(source);
   if (!card) return 'Carte';
   return TABLE_ACTION_ZONES.indexOf(source.kind) >= 0 ? tableActionLabel(card) : tableCellLabel(card);
@@ -4934,7 +5023,11 @@ function tablePointerMove(e){
   tableClearDropHighlights();
   const targetEl = document.elementFromPoint ? document.elementFromPoint(e.clientX, e.clientY) : e.target;
   const drop = tableClosest(targetEl, '[data-table-drop]');
-  if (drop) drop.classList.add('table-drop-ok');
+  if (drop){
+    const dropKind = tableAttr(drop, 'data-table-drop');
+    const dropIndex = Number(tableAttr(drop, 'data-index'));
+    if (tableDrag.source.kind !== 'figure' || (dropKind === 'grid' && validFigureIndex(dropIndex))) drop.classList.add('table-drop-ok');
+  }
 }
 function tablePointerUp(e){
   if (!tablePress || tablePress.pointerId !== e.pointerId) return;
@@ -4986,6 +5079,90 @@ window.addEventListener('dragstart', function(e){
 window.addEventListener('contextmenu', function(e){
   if (tablePress || tableDrag) e.preventDefault();
 }, true);
+
+
+// ================================================================ TABLE DE JEU v2.26
+// Aperçu souris des rectos au-dessus de la grille. Le deck reste face cachée :
+// aucun survol ne révèle la carte du dessus ni ne déclenche de tirage.
+var tableHoverTarget = null;
+function tableHoverSourceFromTarget(target){
+  if (!tableClosest(target, '#tableTop, #tableViewer')) return null;
+  const el = tableClosest(target, '[data-table-source]');
+  if (!el || (el.classList && el.classList.contains('empty'))) return null;
+  const raw = tableSourceFromTarget(el);
+  const source = tableNormalizeSource(raw);
+  if (!source || source.kind === 'deck' || source.kind === 'figure' || source.kind === 'grid') return null;
+  return tableSourceCard(source) ? source : null;
+}
+function tableHoverHtml(source){
+  const card = tableSourceCard(source);
+  if (!card) return '';
+  let label = '', img = '', fr = '', it = '', automatic = false;
+  if (TABLE_ACTION_ZONES.indexOf(source.kind) >= 0){
+    const sk = skillById(card);
+    if (!sk) return '';
+    label = tableActionLabel(card);
+    img = skillImage(sk, 'f');
+    fr = sk.fr || ''; it = sk.it || '';
+    automatic = true;
+  } else {
+    const ci = cardInfo(card, 'f');
+    if (!ci) return '';
+    label = ci.label || tableCellLabel(card);
+    img = ci.img && IMG[ci.img] ? IMG[ci.img] : '';
+    fr = ci.fr || ''; it = ci.it || '';
+  }
+  const text = translatedText(fr, it);
+  const missing = S.lang === 'it' ? 'Traduzione non disponibile.' : 'Traduction non disponible.';
+  let html = '<div class="tip-num">' + esc(label) + '</div>';
+  if (img) html += '<img class="card" src="' + img + '" alt="">';
+  html += '<div class="tip-tr"><span class="tip-lg">' + esc(S.lang.toUpperCase()) + '</span><p>'
+    + (text ? trTxt(text) : esc(missing)) + '</p></div>';
+  if (automatic) html += '<div class="table-hover-auto">Traduction automatique à vérifier avec le recto.</div>';
+  return html;
+}
+function positionTableHover(x, y){
+  const tip = $('tip');
+  if (!tip || tip.style.display !== 'block' || !tableHoverTarget) return;
+  const vw = window.innerWidth || 1024, vh = window.innerHeight || 768;
+  const width = tip.offsetWidth || Math.min(430, vw - 16);
+  const height = tip.offsetHeight || Math.min(560, vh - 16);
+  let left = x + 18, top = y + 18;
+  if (left + width > vw - 8) left = x - width - 18;
+  if (top + height > vh - 8) top = y - height - 18;
+  tip.style.left = Math.max(8, Math.min(left, Math.max(8, vw - width - 8))) + 'px';
+  tip.style.top = Math.max(8, Math.min(top, Math.max(8, vh - height - 8))) + 'px';
+}
+function showTableHover(source, el, x, y){
+  const html = tableHoverHtml(source);
+  const tip = $('tip');
+  if (!html || !tip){ hideGridTip(); return; }
+  tableHoverTarget = el;
+  gridTipTarget = null;
+  tip.innerHTML = html;
+  tip.classList.remove('translation-preview');
+  tip.classList.add('table-hover-preview');
+  tip.style.transform = '';
+  tip.style.display = 'block';
+  positionTableHover(x, y);
+}
+window.addEventListener('pointermove', function(e){
+  if (e.pointerType && e.pointerType !== 'mouse') return;
+  if (tablePress || tableDrag){ if (tableHoverTarget) hideGridTip(); return; }
+  const source = tableHoverSourceFromTarget(e.target);
+  if (!source){ if (tableHoverTarget) hideGridTip(); return; }
+  const el = tableClosest(e.target, '[data-table-source]');
+  if (tableHoverTarget !== el || $('tip').style.display !== 'block') showTableHover(source, el, e.clientX, e.clientY);
+  else positionTableHover(e.clientX, e.clientY);
+}, true);
+window.addEventListener('pointerdown', function(){
+  if (tableHoverTarget) hideGridTip();
+}, true);
+window.addEventListener('blur', hideGridTip);
+window.addEventListener('scroll', function(){
+  if (tableHoverTarget) hideGridTip();
+}, true);
+$('tableViewerCards').addEventListener('scroll', hideGridTip);
 
 // ================================================================ RÈGLES TAB
 
@@ -5401,7 +5578,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.25 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.26 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -5598,7 +5775,7 @@ function applyScenInit(){
       }
       if (cp < 0){ showToast('Tous les exemplaires de la carte ' + num + ' sont déjà utilisés, bannis ou défaussés : non posée'); }
       else {
-        const cell = {t:'A', num:num, face:'f'};
+        const cell = {t:'A', num:num, face:'f', arrowsDone:false};
         if (nc > 1) cell.cp = cp;
         const target = freeGridCellNearCenter();
         if (target === null){ showToast('Grille pleine : carte non posée'); }
@@ -5665,8 +5842,8 @@ function importSave(input){
       S.quetes = d.quetes || d.quest || Array(12).fill(null);
       S.banned = d.banned || {}; S.disc = d.disc || {};
       S.zoneDrawn = d.zoneDrawn || {};
-      S.grid = d.grid || {};
-      S.figure = (typeof d.figure === 'number' && Number.isInteger(d.figure) && d.figure >= 0 && d.figure < 400 && S.grid[d.figure]) ? d.figure : null;
+      S.grid = normalizeV226Grid(d.grid || {});
+      S.figure = persistedFigureIndex(S.grid, d.figure);
       figureAction = null;
       S.sandbox = Array.isArray(d.sandbox) ? d.sandbox : [];
       sandboxFocusIndex = null;
