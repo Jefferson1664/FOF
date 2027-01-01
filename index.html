@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.20 : commandes T, épée et croix proportionnelles au zoom de la grille -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.20</title>
+<!-- Version 2.21 : commandes T, épée et croix selon le comportement initial de la croix -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.21</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -194,19 +194,18 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 }
 .gcell:hover{outline:2px solid var(--acc); outline-offset:-2px}
 .gcell img{width:100%; height:100%; object-fit:cover; display:block; -webkit-user-drag:none}
-.gcell .card-control{
-  position:absolute; z-index:6; width:30px; height:30px; padding:0; border:0;
-  background:rgba(20,26,16,.88); color:var(--ink); font-family:Arial,sans-serif;
-  font-size:21px; line-height:30px; text-align:center; display:flex; align-items:center; justify-content:center;
-  cursor:pointer; touch-action:none; -webkit-tap-highlight-color:transparent;
+.gcell .del{
+  position:absolute; top:0; right:0; background:rgba(20,26,16,.85); color:var(--red);
+  font-size:22px; line-height:32px; width:32px; height:32px; text-align:center;
+  border-radius:0 0 0 3px; display:none; font-family:Arial,sans-serif; cursor:pointer;
 }
-.gcell .card-control:hover,.gcell .card-control:focus{background:rgba(50,60,35,.96); outline:1px solid var(--acc); outline-offset:-1px}
-.gcell .del{top:0; right:0; color:var(--red); border-radius:0 0 0 3px}
-.gcell .grid-translate{top:0; left:0; color:var(--acc); border-radius:0 0 3px 0; font-weight:bold}
-.gcell .grid-resolve{bottom:0; left:0; color:var(--acc); border-radius:0 3px 0 0}
-.gcell .grid-resolve svg{display:block; width:70%; height:70%}
+.gcell:hover .del,.gcell:focus-within .del{display:block}
+.gcell .grid-translate{top:0; left:0; right:auto; color:var(--acc); border-radius:0 0 3px 0; font-weight:bold}
+.gcell .grid-resolve{top:auto; right:auto; bottom:0; left:0; color:var(--acc); border-radius:0 3px 0 0}
+.gcell .grid-resolve svg{display:block; width:70%; height:70%; margin:15%}
 .gcell .cardface{position:absolute; inset:0; transform-origin:center center}
 .gcell .cardface>img{width:100%; height:100%; object-fit:cover; display:block; -webkit-user-drag:none}
+.gcell .del{z-index:6}
 .character-token{
   position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%);
   width:24px; height:24px; padding:0; border:2px solid rgba(255,255,255,.95); border-radius:50%;
@@ -597,7 +596,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.20</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.21</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -3799,20 +3798,16 @@ function renderGrid(){
         inner += '</div>';
       }
       if (cell.t === 'A' || cell.t === 'Z'){
-        inner += '<button type="button" class="card-control grid-translate" onpointerdown="event.stopPropagation()"'
-          + ' onclick="event.stopPropagation();toggleGridTranslation(' + i + ')"'
-          + ' title="Afficher la traduction dans la langue de la partie" aria-label="Afficher la traduction">T</button>';
+        inner += '<span class="del grid-translate" onclick="event.stopPropagation();toggleGridTranslation(' + i + ')"'
+          + ' title="Afficher la traduction dans la langue de la partie">T</span>';
       }
-      inner += '<button type="button" class="card-control grid-resolve" onpointerdown="event.stopPropagation()"'
-        + ' onclick="event.stopPropagation();gridResolveClick(' + i + ')"'
-        + ' title="Lancer la résolution de la carte" aria-label="Lancer la résolution">'
+      inner += '<span class="del grid-resolve" onclick="event.stopPropagation();gridResolveClick(' + i + ')"'
+        + ' title="Lancer la résolution de la carte">'
         + '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
         + '<path d="M14 4h6v6L9 21l-6-6L14 4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'
         + '<path d="M3 15l6 6M3 21l4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
-        + '</svg></button>';
-      inner += '<button type="button" class="card-control del" onpointerdown="event.stopPropagation()"'
-        + ' onclick="event.stopPropagation();openGridRemove(' + i + ')"'
-        + ' title="Options de la carte" aria-label="Options de la carte">✕</button>';
+        + '</svg></span>';
+      inner += '<span class="del" onclick="event.stopPropagation();openGridRemove(' + i + ')" title="Options de la carte">✕</span>';
       if (S.character && S.figure === i){
         const tokenName = esc(S.character.name || 'Personnage');
         inner += '<button type="button" class="character-token' + (figureSource ? ' selected' : '') + '" style="background:' + esc(characterFigureColor()) + '"'
@@ -3845,13 +3840,6 @@ function applyGridView(){
   const tokenFont = Math.max(10, Math.round(tokenSize * 0.42));
   grid.querySelectorAll('.character-token').forEach(function(t){
     t.style.width = tokenSize + 'px'; t.style.height = tokenSize + 'px'; t.style.fontSize = tokenFont + 'px';
-  });
-  // Les trois commandes gardent exactement le même ratio que leur carte à tous les zooms.
-  const controlSize = gcs / 2;
-  const controlFont = controlSize * 0.7;
-  grid.querySelectorAll('.card-control').forEach(function(b){
-    b.style.width = controlSize + 'px'; b.style.height = controlSize + 'px';
-    b.style.fontSize = controlFont + 'px'; b.style.lineHeight = controlSize + 'px';
   });
   // Clamp
   const vw = wrap.clientWidth, vh = wrap.clientHeight;
@@ -3923,9 +3911,9 @@ function gridBeginPinch(){
 $('gridWrap').addEventListener('pointerdown', function(e){
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   hideGridTip();
-  // Numéros verts, trois boutons de carte et pastille ont leurs propres actions :
+  // Numéros verts, trois icônes de carte et pastille ont leurs propres actions :
   // ils ne doivent ni déplacer la grille ni hériter d'un ancien glissement.
-  if (e.target && e.target.closest && e.target.closest('.numbox-hotspot, .card-control, .character-token')){
+  if (e.target && e.target.closest && e.target.closest('.numbox-hotspot, .del, .character-token')){
     if (gridPointers.size === 0){ gridDragMoved = false; gridDrag = null; }
     return;
   }
@@ -4053,10 +4041,10 @@ function numboxHitTest(sourceIndex, e){
 
 function gridCellClick(i, e){
   hideGridTip();
-  // Même si le gestionnaire du bouton a déjà agi, ne jamais laisser son clic
+  // Même si le gestionnaire de l’icône a déjà agi, ne jamais laisser son clic
   // remonter jusqu'au retournement de la carte parente.
   if (e && e.target && e.target.closest
-    && e.target.closest('.numbox-hotspot, .card-control, .character-token')) return;
+    && e.target.closest('.numbox-hotspot, .del, .character-token')) return;
   if (gridDragMoved) return;
   if (figureAction){ handleFigureCellClick(i); return; }
   const cell = S.grid[i];
@@ -4365,7 +4353,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.20 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.21 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
