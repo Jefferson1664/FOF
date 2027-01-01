@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.32 : Table de jeu avec transferts par glisser-déposer -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.32</title>
+<!-- Version 2.33 : Table de jeu avec transferts par glisser-déposer -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.33</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -214,8 +214,8 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
   display:flex; align-items:center; justify-content:center; cursor:grab; touch-action:none;
 }
 .character-token::before{content:''; position:absolute; inset:-14px; border-radius:50%}
-.character-token::after{content:''; position:absolute; inset:calc(0px - var(--figure-circle-pad) - var(--figure-outline)); border:var(--figure-outline) solid var(--figure-color); border-radius:50%; pointer-events:none}
-.character-token img{display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; -webkit-user-drag:none;
+.character-token::after{content:''; position:absolute; z-index:0; inset:calc(0px - var(--figure-circle-pad) - var(--figure-outline)); border:var(--figure-outline) solid var(--figure-color); border-radius:50%; pointer-events:none}
+.character-token img{position:relative; z-index:1; display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; -webkit-user-drag:none;
   filter:drop-shadow(0 1px 1px rgba(0,0,0,.55));}
 .character-token.fallback{border:2px solid rgba(255,255,255,.95); border-radius:50%; box-shadow:0 0 0 2px rgba(0,0,0,.7),0 2px 5px rgba(0,0,0,.55); opacity:.85}
 .character-token.fallback::after{display:none}
@@ -816,7 +816,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.32</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.33</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -4643,7 +4643,7 @@ function clearGrid(){
   if (currentTab === 'resolution') renderResolution();
 }
 
-// ================================================================ TABLE DE JEU v2.32
+// ================================================================ TABLE DE JEU v2.33
 // La grille reste le seul DOM de plateau. Les piles ci-dessus sont des vues
 // synchronisées de S ; seule la position relative de la pastille est ajoutée aux sauvegardes.
 let tableViewerKind = null; // session uniquement : deck, discard, besace ou quetes
@@ -5149,7 +5149,7 @@ window.addEventListener('contextmenu', function(e){
 }, true);
 
 
-// ================================================================ TABLE DE JEU v2.32
+// ================================================================ TABLE DE JEU v2.33
 // Aperçu souris des rectos au-dessus de la grille. Le deck reste face cachée :
 // aucun survol ne révèle la carte du dessus ni ne déclenche de tirage.
 var tableHoverTarget = null;
@@ -5646,7 +5646,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.32 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.33 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
