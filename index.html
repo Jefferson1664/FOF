@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.28 : Table de jeu avec transferts par glisser-déposer -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.28</title>
+<!-- Version 2.29 : Table de jeu avec transferts par glisser-déposer -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.29</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -209,11 +209,21 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 .character-token{
   position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%);
   width:6px; height:6px; padding:0; border:0; border-radius:0; background:transparent;
+  --figure-outline:1px; --figure-color:#c8a24a;
   color:#fff; font:bold 10px/1 Arial,sans-serif; text-shadow:0 1px 2px #000,-1px 0 2px #000;
   display:flex; align-items:center; justify-content:center; cursor:grab; touch-action:none;
 }
 .character-token::before{content:''; position:absolute; inset:-14px; border-radius:50%}
-.character-token img{display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; -webkit-user-drag:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
+.character-token img{display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; -webkit-user-drag:none;
+  filter:drop-shadow(var(--figure-outline) 0 0 var(--figure-color))
+    drop-shadow(calc(0px - var(--figure-outline)) 0 0 var(--figure-color))
+    drop-shadow(0 var(--figure-outline) 0 var(--figure-color))
+    drop-shadow(0 calc(0px - var(--figure-outline)) 0 var(--figure-color))
+    drop-shadow(var(--figure-outline) var(--figure-outline) 0 var(--figure-color))
+    drop-shadow(calc(0px - var(--figure-outline)) var(--figure-outline) 0 var(--figure-color))
+    drop-shadow(var(--figure-outline) calc(0px - var(--figure-outline)) 0 var(--figure-color))
+    drop-shadow(calc(0px - var(--figure-outline)) calc(0px - var(--figure-outline)) 0 var(--figure-color))
+    drop-shadow(0 1px 1px rgba(0,0,0,.55));}
 .character-token.fallback{border:2px solid rgba(255,255,255,.95); border-radius:50%; box-shadow:0 0 0 2px rgba(0,0,0,.7),0 2px 5px rgba(0,0,0,.55); opacity:.85}
 .character-token.selected{outline:2px solid #fff; outline-offset:2px; transform:translate(-50%,-50%)}
 .gcell.figure-destination{outline:3px solid var(--acc); outline-offset:-3px}
@@ -812,7 +822,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.28</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.29</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -1613,6 +1623,9 @@ function normalizeFigurePosition(value){
 }
 function figureTokenSize(cellSize){
   return cellSize * 0.10;
+}
+function figureOutlineSize(cellSize){
+  return Math.max(1, figureTokenSize(cellSize) * 0.12);
 }
 function figureTokenCenter(value, cellSize, tokenSize){
   const p = normalizeFigurePosition(value);
@@ -4206,8 +4219,9 @@ function renderGrid(){
         const tokenPos = normalizeFigurePosition(S.figurePos);
         const figureImage = characterFigureImage();
         const tokenClass = 'character-token' + (figureSource ? ' selected' : '') + (figureImage ? '' : ' fallback');
-        const tokenBackground = figureImage ? '' : 'background:' + esc(characterFigureColor()) + ';';
-        inner += '<button type="button" class="' + tokenClass + '" style="' + tokenBackground + 'left:' + (tokenPos.x * 100) + '%;top:' + (tokenPos.y * 100) + '%"'
+        const figureColor = characterFigureColor();
+        const tokenStyle = '--figure-color:' + esc(figureColor) + ';' + (figureImage ? '' : 'background:' + esc(figureColor) + ';');
+        inner += '<button type="button" class="' + tokenClass + '" style="' + tokenStyle + 'left:' + (tokenPos.x * 100) + '%;top:' + (tokenPos.y * 100) + '%"'
           + ' data-table-source="figure" data-index="' + i + '" onclick="event.stopPropagation();characterTokenClick(' + i + ')"'
           + ' title="Glissez à l’endroit voulu ou touchez pour déplacer la figurine de ' + tokenName + '" aria-label="Déplacer la figurine de ' + tokenName + '">'
           + (figureImage ? '<img src="' + esc(figureImage) + '" alt="" draggable="false">' : esc(charInitial())) + '</button>';
@@ -4237,9 +4251,11 @@ function applyGridView(){
   });
   const tokenSize = figureTokenSize(gcs);
   const tokenFont = Math.max(4, tokenSize * 0.44);
-  const tokenCenter = figureTokenCenter(S.figurePos, gcs, tokenSize);
+  const tokenOutline = figureOutlineSize(gcs);
+  const tokenCenter = figureTokenCenter(S.figurePos, gcs, tokenSize + 2 * tokenOutline);
   grid.querySelectorAll('.character-token').forEach(function(t){
     t.style.width = tokenSize + 'px'; t.style.height = tokenSize + 'px'; t.style.fontSize = tokenFont + 'px';
+    t.style.setProperty('--figure-outline', tokenOutline + 'px');
     t.style.left = tokenCenter.x + 'px'; t.style.top = tokenCenter.y + 'px';
   });
   // Clamp
@@ -4631,7 +4647,7 @@ function clearGrid(){
   if (currentTab === 'resolution') renderResolution();
 }
 
-// ================================================================ TABLE DE JEU v2.28
+// ================================================================ TABLE DE JEU v2.29
 // La grille reste le seul DOM de plateau. Les piles ci-dessus sont des vues
 // synchronisées de S ; seule la position relative de la pastille est ajoutée aux sauvegardes.
 let tableViewerKind = null; // session uniquement : deck, discard, besace ou quetes
@@ -5137,7 +5153,7 @@ window.addEventListener('contextmenu', function(e){
 }, true);
 
 
-// ================================================================ TABLE DE JEU v2.28
+// ================================================================ TABLE DE JEU v2.29
 // Aperçu souris des rectos au-dessus de la grille. Le deck reste face cachée :
 // aucun survol ne révèle la carte du dessus ni ne déclenche de tirage.
 var tableHoverTarget = null;
@@ -5634,7 +5650,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.28 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.29 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
