@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.23 : déblocage des Actions et Livre des dialogues interactif -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.23</title>
+<!-- Version 2.24 : navigation manuelle dans le Livre des dialogues -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.24</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -645,7 +645,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.23</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.24</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -1166,7 +1166,9 @@ details.spoiler .mdsec{padding:4px 14px 12px}
       <span id="dialogueReaderZoomLabel">100 %</span>
       <button onclick="dialogueReaderSetZoom(dialogueReaderZoom + 0.25)" aria-label="Agrandir">+</button>
       <button onclick="dialogueReaderSetZoom(1)">Ajuster</button>
+      <button id="dialogueReaderPrevBtn" onclick="dialogueReaderTurnPage(-1)" aria-label="Page précédente" title="Page précédente" disabled>← Page</button>
       <span id="dialogueReaderPageInfo"></span>
+      <button id="dialogueReaderNextBtn" onclick="dialogueReaderTurnPage(1)" aria-label="Page suivante" title="Page suivante" disabled>Page →</button>
       <button id="dialogueReaderCloseBtn" onclick="closeDialogueReader()">Fermer</button>
     </div>
     <div id="dialogueReaderBody">
@@ -4431,9 +4433,11 @@ const DIALOGUE_PAGE_FIRST = 4;
 const DIALOGUE_PAGE_LAST = 87;
 const DIALOGUE_PAGES_PER_CHUNK = 3;
 let dialogueReaderCurrent = null;
+let dialogueReaderPage = DIALOGUE_PAGE_FIRST;
 let dialogueReaderHistory = [];
 let dialogueReaderZoom = 1;
 let dialogueReaderFocus = null;
+let dialogueReaderNavigation = 0;
 
 function normalizeDialogueTarget(value){
   const raw = String(value === null || value === undefined ? '' : value).trim();
@@ -4475,23 +4479,32 @@ function dialogueReaderSetZoom(value){
   $('dialogueReaderZoomLabel').textContent = Math.round(dialogueReaderZoom * 100) + ' %';
 }
 
+function updateDialogueReaderPageButtons(){
+  const page = dialogueReaderPage || DIALOGUE_PAGE_FIRST;
+  $('dialogueReaderPrevBtn').disabled = !dialogueReaderCurrent || page <= DIALOGUE_PAGE_FIRST;
+  $('dialogueReaderNextBtn').disabled = !dialogueReaderCurrent || page >= DIALOGUE_PAGE_LAST;
+}
+
 function renderDialogueReader(){
   const target = dialogueReaderCurrent;
   const title = DIALOGUE_TITLES[Number(target) - 1];
   if (!title) return;
-  const pageNumber = title[0];
+  const pageNumber = dialogueReaderPage || title[0];
   const image = DIALOGUE_PAGE_IMAGES[pageNumber];
   if (!image) return;
   $('dialogueReaderTitle').textContent = 'Livre des dialogues · paragraphe ' + Number(target);
   $('dialogueReaderPageInfo').textContent = 'Page ' + pageNumber + ' · § ' + Number(target);
   $('dialogueReaderBackBtn').disabled = dialogueReaderHistory.length === 0;
+  updateDialogueReaderPageButtons();
   const refs = DIALOGUE_REFS.filter(function(ref){ return ref[1] === pageNumber; });
   let html = '<div id="dialogueReaderPage" style="width:' + (dialogueReaderZoom * 100) + '%">'
     + '<img src="' + image + '" alt="Page ' + pageNumber + ' du Livre des dialogues" draggable="false">';
-  const box = title.slice(3);
-  html += '<div id="dialogueTarget" class="dialogue-target-box" style="left:' + (box[0] / 1164 * 100)
-    + '%;top:' + (box[1] / 1731 * 100) + '%;width:' + ((box[2] - box[0]) / 1164 * 100)
-    + '%;height:' + ((box[3] - box[1]) / 1731 * 100) + '%"></div>';
+  if (pageNumber === title[0]){
+    const box = title.slice(3);
+    html += '<div id="dialogueTarget" class="dialogue-target-box" style="left:' + (box[0] / 1164 * 100)
+      + '%;top:' + (box[1] / 1731 * 100) + '%;width:' + ((box[2] - box[0]) / 1164 * 100)
+      + '%;height:' + ((box[3] - box[1]) / 1731 * 100) + '%"></div>';
+  }
   refs.forEach(function(ref){
     const refBox = ref.slice(4);
     const label = 'Ouvrir le paragraphe ' + Number(ref[0]);
@@ -4504,9 +4517,10 @@ function renderDialogueReader(){
   $('dialogueReaderBody').innerHTML = html;
   $('dialogueReaderZoomLabel').textContent = Math.round(dialogueReaderZoom * 100) + ' %';
   requestAnimationFrame(function(){
-    if (dialogueReaderCurrent !== target) return;
+    if (dialogueReaderCurrent !== target || dialogueReaderPage !== pageNumber) return;
     const targetEl = $('dialogueTarget');
     if (targetEl && targetEl.scrollIntoView) targetEl.scrollIntoView({block:'center', inline:'nearest'});
+    else $('dialogueReaderBody').scrollTop = 0;
   });
 }
 
@@ -4516,25 +4530,57 @@ async function openDialogueParagraph(value, fromHistory){
     showToast('Paragraphe invalide : saisissez un numéro de 1 à 603.');
     return false;
   }
+  const title = DIALOGUE_TITLES[Number(target) - 1];
+  const pageNumber = title[0];
+  const navigation = ++dialogueReaderNavigation;
   const openingClosed = !dialogueReaderCurrent;
   if (!fromHistory && dialogueReaderCurrent && dialogueReaderCurrent !== target)
     dialogueReaderHistory.push(dialogueReaderCurrent);
   dialogueReaderCurrent = target;
+  dialogueReaderPage = pageNumber;
   if (openingClosed) dialogueReaderFocus = document.activeElement || null;
   $('dialogueReaderModal').classList.remove('hidden');
   $('dialogueReaderTitle').textContent = 'Livre des dialogues · paragraphe ' + Number(target);
   $('dialogueReaderBackBtn').disabled = dialogueReaderHistory.length === 0;
+  $('dialogueReaderPageInfo').textContent = 'Chargement de la page ' + pageNumber + '…';
+  updateDialogueReaderPageButtons();
   $('dialogueReaderBody').innerHTML = '<div id="dialogueReaderLoading">Chargement du paragraphe ' + Number(target) + '…</div>';
-  const title = DIALOGUE_TITLES[Number(target) - 1];
   try {
-    await ensureDialoguePage(title[0]);
+    await ensureDialoguePage(pageNumber);
   } catch(e){
-    if (dialogueReaderCurrent === target)
+    if (dialogueReaderCurrent === target && navigation === dialogueReaderNavigation)
       $('dialogueReaderBody').innerHTML = '<div id="dialogueReaderLoading">La page n’a pas pu être chargée.<br>Vérifiez le dossier dialogue-data/, puis réessayez.</div>';
     console.error(e);
     return false;
   }
-  if (dialogueReaderCurrent !== target) return false;
+  if (dialogueReaderCurrent !== target || navigation !== dialogueReaderNavigation) return false;
+  renderDialogueReader();
+  return true;
+}
+
+async function dialogueReaderTurnPage(delta){
+  const target = dialogueReaderCurrent;
+  if (!target || !Number.isInteger(delta) || delta === 0) return false;
+  const title = DIALOGUE_TITLES[Number(target) - 1];
+  const previousPage = dialogueReaderPage || title[0];
+  const pageNumber = Math.max(DIALOGUE_PAGE_FIRST, Math.min(DIALOGUE_PAGE_LAST, previousPage + delta));
+  if (pageNumber === previousPage) return false;
+  const navigation = ++dialogueReaderNavigation;
+  dialogueReaderPage = pageNumber;
+  $('dialogueReaderPageInfo').textContent = 'Chargement de la page ' + pageNumber + '…';
+  updateDialogueReaderPageButtons();
+  $('dialogueReaderBody').innerHTML = '<div id="dialogueReaderLoading">Chargement de la page ' + pageNumber + '…</div>';
+  try {
+    await ensureDialoguePage(pageNumber);
+  } catch(e){
+    if (dialogueReaderCurrent === target && navigation === dialogueReaderNavigation){
+      $('dialogueReaderPageInfo').textContent = 'Page ' + pageNumber + ' · § ' + Number(target);
+      $('dialogueReaderBody').innerHTML = '<div id="dialogueReaderLoading">La page ' + pageNumber + ' n’a pas pu être chargée.<br>Vérifiez le dossier dialogue-data/, puis réessayez.</div>';
+    }
+    console.error(e);
+    return false;
+  }
+  if (dialogueReaderCurrent !== target || navigation !== dialogueReaderNavigation || dialogueReaderPage !== pageNumber) return false;
   renderDialogueReader();
   return true;
 }
@@ -4568,8 +4614,11 @@ function closeDialogueReader(){
   $('dialogueReaderModal').classList.add('hidden');
   $('dialogueReaderBody').innerHTML = '';
   dialogueReaderCurrent = null;
+  dialogueReaderPage = DIALOGUE_PAGE_FIRST;
+  dialogueReaderNavigation++;
   dialogueReaderHistory = [];
   dialogueReaderZoom = 1;
+  updateDialogueReaderPageButtons();
   if (dialogueReaderFocus && dialogueReaderFocus.focus) dialogueReaderFocus.focus();
   dialogueReaderFocus = null;
 }
@@ -4692,7 +4741,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.23 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.24 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
