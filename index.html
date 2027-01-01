@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.21 : commandes T, épée et croix selon le comportement initial de la croix -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.21</title>
+<!-- Version 2.22 : bouton Mettre en main dans la revue des Actions tirées -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.22</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -596,7 +596,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.21</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.22</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -3336,7 +3336,9 @@ function resolutionActionReviewHtml(id, i){
     + '<option value="discard"' + (dest === 'discard' ? ' selected' : '') + '>Défausser après les conséquences</option>'
     + '<option value="hand"' + (dest === 'hand' ? ' selected' : '') + '>Mettre en main (effet explicite)</option>'
     + '<option value="deck"' + (dest === 'deck' ? ' selected' : '') + '>Remettre dans le paquet</option></select>'
-    + '<button type="button" class="resolution-card-read" onclick="toggleResolutionAction(' + i + ')">Retirer de la sélection</button></div>';
+    + '<button type="button" class="resolution-card-read" onclick="toggleResolutionAction(' + i + ')">Retirer de la sélection</button>'
+    + '<button type="button" class="resolution-card-read resolution-card-hand" onclick="setResolutionActionDestination(' + i + ',\'hand\')" aria-pressed="' + (dest === 'hand' ? 'true' : 'false') + '">'
+    + (dest === 'hand' ? 'Mise en main sélectionnée' : 'Mettre en main') + '</button></div>';
 }
 function renderResolutionDeck(){
   resolutionActionSel = resolutionActionSel.filter(function(i, pos, arr){
@@ -4353,7 +4355,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.21 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.22 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
