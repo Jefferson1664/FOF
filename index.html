@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.24 : navigation manuelle dans le Livre des dialogues -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.24</title>
+<!-- Version 2.25 : Table de jeu avec transferts par glisser-déposer -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.25</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -631,6 +631,116 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   #persoGrid{gap:10px}
   .grid-tabs{gap:10px}
 }
+
+/* ---------- Table de jeu v2.25 ---------- */
+#tableGame{width:100%; height:100%; min-height:0; display:flex; flex-direction:column; overflow:hidden}
+#tableTop{
+  flex:0 0 auto; display:flex; align-items:stretch; gap:8px; padding:8px 10px;
+  overflow-x:auto; overflow-y:hidden; background:var(--panel); border-bottom:1px solid var(--border);
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:pan-x;
+}
+.table-zone{
+  flex:0 0 92px; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px;
+  padding:4px; border:1px solid transparent; border-radius:8px; color:var(--mut);
+  font:10px/1.25 'Segoe UI',Arial,sans-serif; text-align:center;
+}
+.table-zone.table-character{flex-basis:104px}
+.table-zone.table-hp{flex-basis:108px}
+.table-zone.table-rest{flex-basis:82px}
+.table-zone.table-blocked{flex-basis:122px}
+.table-zone.table-hand-zone{flex:1 0 268px; min-width:268px}
+.table-zone.table-inventory{flex-basis:96px}
+.table-zone-label{display:block; min-height:25px; color:var(--acc); font-weight:600; letter-spacing:.03em}
+.table-zone-count{display:block; min-height:14px; color:var(--mut); font-size:10px}
+.table-card{
+  position:relative; width:72px; height:72px; flex:0 0 72px; overflow:hidden;
+  display:flex; align-items:center; justify-content:center; border:2px solid var(--border); border-radius:7px;
+  background:var(--panel2); color:var(--ink); cursor:pointer; touch-action:none;
+}
+.table-card.filled{border-color:var(--acc)}
+.table-card.empty{border-style:dashed; opacity:.75}
+.table-card:hover,.table-hand-card:hover{border-color:#e8c86a; opacity:1}
+.table-card img,.table-hand-card img,.table-viewer-card img{width:100%; height:100%; object-fit:cover; display:block; -webkit-user-drag:none}
+.table-placeholder{display:block; padding:4px; color:var(--mut); font:10px/1.25 'Segoe UI',Arial,sans-serif; text-align:center}
+.table-card-name{ padding:4px; font:10px/1.2 'Segoe UI',Arial,sans-serif; text-align:center; overflow-wrap:anywhere}
+.table-count{
+  position:absolute; top:-5px; right:-5px; z-index:2; min-width:22px; height:22px; padding:0 5px;
+  border-radius:11px; background:var(--acc); color:#1b1608; font:bold 11px/22px 'Segoe UI',Arial,sans-serif;
+  box-shadow:0 2px 4px rgba(0,0,0,.4);
+}
+.table-pile{cursor:grab}
+.table-pile:active{cursor:grabbing}
+#tableHand{display:flex; gap:5px; align-items:center; justify-content:center; width:100%}
+.table-hand-card{
+  position:relative; width:58px; height:72px; flex:0 0 58px; overflow:hidden; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; border:2px solid var(--border); border-radius:6px;
+  background:var(--panel2); touch-action:none;
+}
+.table-hand-card.filled{border-color:var(--acc)}
+.table-hand-card.empty{border-style:dashed; opacity:.7}
+.table-hp-controls{display:flex; align-items:center; justify-content:center; gap:5px; width:100%}
+.table-hp-controls button{
+  width:25px; height:30px; padding:0; border:1px solid var(--border); border-radius:5px;
+  background:var(--panel2); color:var(--ink); cursor:pointer; font:18px/1 'Segoe UI',Arial,sans-serif;
+}
+.table-hp-controls button:disabled,.table-rest-button:disabled{opacity:.35; cursor:default}
+#tableHpValue{min-width:52px; color:#e89a8a; font:bold 13px/1.2 'Segoe UI',Arial,sans-serif}
+.table-rest-button{
+  width:68px; min-height:72px; padding:5px; border:1px solid var(--blue); border-radius:7px;
+  background:#1a2a3a; color:var(--blue); cursor:pointer; font:11px/1.3 'Segoe UI',Arial,sans-serif;
+}
+#tableBlocked{
+  width:112px; height:72px; padding:3px; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:3px;
+  overflow:hidden; border:1px solid var(--orange); border-radius:6px; background:#2a1e12;
+}
+.table-blocked-card{
+  max-width:52px; max-height:32px; padding:2px; overflow:hidden; border:1px solid var(--orange); border-radius:3px;
+  color:var(--ink); background:var(--panel2); cursor:grab; font:8px/1.1 'Segoe UI',Arial,sans-serif; touch-action:none;
+}
+.table-drop-ok{outline:3px solid var(--green)!important; outline-offset:2px!important; background:#2a3a2a!important}
+#tableViewer{
+  flex:0 0 auto; max-height:0; overflow:hidden; display:flex; flex-direction:column;
+  background:#182012; border-bottom:1px solid var(--border); transition:max-height .18s ease;
+}
+#tableViewer.open{max-height:190px; border-bottom-color:var(--acc)}
+.table-viewer-head{display:flex; align-items:center; gap:10px; padding:5px 10px; flex:0 0 auto}
+#tableViewerTitle{color:var(--acc); font:bold 12px/1.3 'Segoe UI',Arial,sans-serif; flex:1}
+#tableViewerClose{
+  padding:3px 9px; border:1px solid var(--border); border-radius:5px; background:var(--panel2); color:var(--ink);
+  cursor:pointer; font:11px 'Segoe UI',Arial,sans-serif;
+}
+#tableViewerCards{
+  flex:1 1 auto; min-height:0; max-height:125px; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+  display:flex; flex-wrap:wrap; align-content:flex-start; gap:7px; padding:3px 10px 7px; touch-action:pan-x pan-y;
+}
+.table-viewer-card{
+  position:relative; width:64px; height:82px; flex:0 0 64px; overflow:hidden; display:flex; flex-direction:column;
+  border:2px solid var(--border); border-radius:5px; background:var(--panel2); color:var(--mut); cursor:grab;
+  font:8px/1.15 'Segoe UI',Arial,sans-serif; text-align:center; touch-action:none;
+}
+.table-viewer-card.filled{border-color:var(--acc); color:var(--ink)}
+.table-viewer-card.empty{border-style:dashed; opacity:.65; cursor:pointer}
+.table-viewer-card>img{width:100%; height:60px; flex:0 0 60px; object-fit:cover}
+.table-viewer-card>span{display:block; max-height:20px; padding:2px; overflow:hidden; overflow-wrap:anywhere}
+.table-viewer-empty{width:100%; margin:10px; color:var(--mut); font:12px 'Segoe UI',Arial,sans-serif; text-align:center}
+#tableViewerHint{flex:0 0 auto; padding:0 10px 5px; color:var(--mut); font:10px/1.3 'Segoe UI',Arial,sans-serif}
+.table-drag-ghost{
+  position:fixed; z-index:1000; width:76px; min-height:76px; padding:6px; pointer-events:none;
+  display:flex; align-items:center; justify-content:center; border:2px solid var(--acc); border-radius:7px;
+  background:rgba(30,38,23,.94); color:var(--ink); box-shadow:0 5px 18px rgba(0,0,0,.55);
+  font:10px/1.2 'Segoe UI',Arial,sans-serif; text-align:center; overflow-wrap:anywhere;
+}
+#tab-grille #gridWrap{flex:1 1 auto; min-height:0}
+@media(max-width:700px){
+  #tableTop{gap:5px; padding:6px}
+  .table-zone{flex-basis:82px; padding:3px}
+  .table-zone.table-hand-zone{flex-basis:238px; min-width:238px}
+  .table-card{width:62px; height:62px; flex-basis:62px}
+  .table-hand-card{width:50px; height:62px; flex-basis:50px}
+  #tableBlocked{width:100px; height:62px}
+  #tableViewer.open{max-height:164px}
+  #tableViewerCards{max-height:105px}
+}
 </style>
 </head>
 <body>
@@ -645,7 +755,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.24</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.25</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -657,7 +767,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   <button class="tabbtn" data-tab="besace" onclick="switchTab('besace')">Besace</button>
   <button class="tabbtn" data-tab="quetes" onclick="switchTab('quetes')">Quêtes</button>
   <button class="tabbtn" data-tab="sandbox" onclick="switchTab('sandbox')">Bac à sable</button>
-  <button class="tabbtn" data-tab="grille" onclick="switchTab('grille')">Grille</button>
+  <button class="tabbtn" data-tab="grille" onclick="switchTab('grille')">Table de jeu</button>
   <button class="tabbtn" data-tab="regles" onclick="switchTab('regles')">Règles</button>
   <button class="tabbtn" data-tab="dialogues" onclick="switchTab('dialogues')">Dialogues</button>
 </nav>
@@ -887,20 +997,81 @@ details.spoiler .mdsec{padding:4px 14px 12px}
     </div>
   </section>
 
-  <!-- ========== TAB: GRILLE ========== -->
+  <!-- ========== TAB: TABLE DE JEU ========== -->
   <section id="tab-grille" class="tabpane">
-    <div id="gridWrap">
-      <div id="gridToolbar">
-        <button onclick="gridReset()">Ajuster</button>
-        <button onclick="openGridPlaceModal()">Poser une carte</button>
-        <button type="button" id="figureToolBtn" onclick="figureToolClick()">Placer la pastille</button>
-        <button type="button" id="figureCancelBtn" onclick="cancelFigureAction();showToast('Déplacement annulé')" style="display:none">Annuler</button>
-        <button onclick="clearGrid()" style="color:var(--red)">Vider</button>
-        <span id="figureHint"></span>
-        <span style="font-size:11px;color:var(--mut);align-self:center;margin-left:6px">T : traduction · Épée : résolution · Centre : retourner la carte<br>Molette : zoom · Glisser : déplacer · iPad : pincer pour zoomer</span>
+    <div id="tableGame">
+      <div id="tableTop" aria-label="Zones de la table de jeu">
+        <div class="table-zone table-character" data-table-drop="character">
+          <span class="table-zone-label">Personnage</span>
+          <div id="tableChar" class="table-card empty" onclick="openCharPicker()" title="Choisir le personnage"></div>
+          <span class="table-zone-count">Identité</span>
+        </div>
+        <div class="table-zone" data-table-drop="deck">
+          <span class="table-zone-label">Deck Action</span>
+          <div id="tableDeck" class="table-card table-pile empty" data-table-source="deck" data-table-long="deck" onclick="tableDeckClick()" title="Clic : dessus vers la défausse · appui long : développé"></div>
+          <span id="tableDeckCount" class="table-zone-count">0 carte</span>
+        </div>
+        <div class="table-zone" data-table-drop="discard">
+          <span class="table-zone-label">Deck Défausse</span>
+          <div id="tableDiscard" class="table-card table-pile empty" data-table-source="discard" data-table-long="discard" onclick="tableDiscardClick()" title="Clic : carte du dessus · appui long : développé"></div>
+          <span id="tableDiscardCount" class="table-zone-count">0 carte</span>
+        </div>
+        <div class="table-zone table-hp" data-table-drop="hp">
+          <span class="table-zone-label">Points de vie</span>
+          <div class="table-hp-controls">
+            <button type="button" id="tableHpMinus" onclick="adjustHP(-1)" aria-label="Retirer un point de vie">−</button>
+            <span id="tableHpValue">—</span>
+            <button type="button" id="tableHpPlus" onclick="adjustHP(1)" aria-label="Ajouter un point de vie">+</button>
+          </div>
+          <span class="table-zone-count">PV</span>
+        </div>
+        <div class="table-zone table-hand-zone" data-table-drop="hand">
+          <span class="table-zone-label">Main · 4 cartes</span>
+          <div id="tableHand"></div>
+          <span class="table-zone-count">Glisser vers une autre zone</span>
+        </div>
+        <div class="table-zone table-rest" data-table-drop="rest">
+          <span class="table-zone-label">Repos</span>
+          <button type="button" id="tableRest" class="table-rest-button" onclick="doRest();renderTable()">Se reposer</button>
+          <span class="table-zone-count">Récupérer</span>
+        </div>
+        <div class="table-zone table-blocked" data-table-drop="blocked">
+          <span class="table-zone-label">Cartes bloquées</span>
+          <div id="tableBlocked"></div>
+          <span id="tableBlockedCount" class="table-zone-count">0 carte</span>
+        </div>
+        <div class="table-zone table-inventory" data-table-drop="besace">
+          <span class="table-zone-label">Besace</span>
+          <div id="tableBesace" class="table-card table-pile empty" data-table-source="besace" data-table-long="besace" onclick="tableInventoryClick('besace')" title="Clic : onglet Besace · appui long : développé"></div>
+          <span id="tableBesaceCount" class="table-zone-count">0 carte</span>
+        </div>
+        <div class="table-zone table-inventory" data-table-drop="quetes">
+          <span class="table-zone-label">Quêtes</span>
+          <div id="tableQuetes" class="table-card table-pile empty" data-table-source="quetes" data-table-long="quetes" onclick="tableInventoryClick('quetes')" title="Clic : onglet Quêtes · appui long : développé"></div>
+          <span id="tableQuetesCount" class="table-zone-count">0 carte</span>
+        </div>
       </div>
-      <div id="worldGrid"></div>
-      <div id="gridCount"></div>
+      <div id="tableViewer" aria-live="polite">
+        <div class="table-viewer-head">
+          <span id="tableViewerTitle">Développé de Besace ou Quête</span>
+          <button type="button" id="tableViewerClose" onclick="closeTableViewer()">Fermer</button>
+        </div>
+        <div id="tableViewerCards"></div>
+        <div id="tableViewerHint">Appui long sur le deck Action, la défausse, la Besace ou les Quêtes pour afficher les cartes ici.</div>
+      </div>
+      <div id="gridWrap">
+        <div id="gridToolbar">
+          <button onclick="gridReset()">Ajuster</button>
+          <button onclick="openGridPlaceModal()">Poser une carte</button>
+          <button type="button" id="figureToolBtn" onclick="figureToolClick()">Placer la pastille</button>
+          <button type="button" id="figureCancelBtn" onclick="cancelFigureAction();showToast('Déplacement annulé')" style="display:none">Annuler</button>
+          <button onclick="clearGrid()" style="color:var(--red)">Vider</button>
+          <span id="figureHint"></span>
+          <span style="font-size:11px;color:var(--mut);align-self:center;margin-left:6px">T : traduction · Épée : résolution · Centre : retourner la carte<br>Molette : zoom · Glisser une carte : la déplacer · Glisser le fond : déplacer la grille · iPad : pincer pour zoomer</span>
+        </div>
+        <div id="worldGrid"></div>
+        <div id="gridCount"></div>
+      </div>
     </div>
   </section>
 
@@ -1736,7 +1907,7 @@ function switchTab(tab){
   else if (tab === 'besace') renderBesace();
   else if (tab === 'quetes') renderQuetes();
   else if (tab === 'sandbox') renderSandbox();
-  else if (tab === 'grille') { renderGrid(); requestAnimationFrame(applyGridView); }
+  else if (tab === 'grille') { renderTable(); renderGrid(); requestAnimationFrame(applyGridView); }
   else if (tab === 'regles') renderRules();
   else if (tab === 'dialogues') { /* lazy loaded */ }
   renderStatusBadges();
@@ -1769,6 +1940,7 @@ function renderPersonnage(){
   renderHand();
   renderBlocked();
   updateDrawBtn();
+  if (currentTab === 'grille') renderTable();
 }
 
 function renderCharSlot(){
@@ -1931,6 +2103,7 @@ function adjustHP(delta){
   if (currentTab === 'resolution') renderResolution();
   else renderResolutionHP();
   renderSandboxActions();
+  if (currentTab === 'grille') renderTable();
   if ($('resolutionRecoveryModal').classList.contains('open')) renderResolutionRecoveryPreview();
 }
 
@@ -2527,6 +2700,7 @@ function renderBesace(){
   // Weight
   const maxW = S.character && S.character.maxWeight ? S.character.maxWeight[0] : 10;
   $('besaceWeight').textContent = '— Poids max : ' + maxW;
+  if (currentTab === 'grille') renderTable();
 }
 
 let besaceTarget = null;
@@ -2580,6 +2754,7 @@ function renderQuetes(){
   grid.innerHTML = h;
   const count = S.quetes.filter(Boolean).length;
   $('quetesCounter').textContent = count + ' / 12 emplacements utilisés';
+  if (currentTab === 'grille') renderTable();
 }
 
 let queteTarget = null;
@@ -3927,7 +4102,8 @@ function renderGrid(){
           + esc(charInitial()) + '</button>';
       }
     }
-    h += '<div class="' + cellClass + '" id="gc' + i + '"' + cellStyle + ' onclick="gridCellClick(' + i + ',event)"'
+    h += '<div class="' + cellClass + '" id="gc' + i + '" data-table-drop="grid" data-index="' + i + '"'
+      + (cell ? ' data-table-source="grid"' : '') + cellStyle + ' onclick="gridCellClick(' + i + ',event)"'
       + ' oncontextmenu="event.preventDefault()">' + inner + '</div>';
   }
   g.innerHTML = h;
@@ -3937,6 +4113,7 @@ function renderGrid(){
   gcs = S.cs || 60;
   gtx = S.tx; gty = S.ty;
   applyGridView();
+  if (currentTab === 'grille') renderTable();
 }
 
 function applyGridView(){
@@ -4291,6 +4468,14 @@ function gridRemoveAction(kind){
     showToast('Déplacez d’abord la pastille avant de retirer cette carte');
     return;
   }
+  if (cell && kind === 'besace' && S.besace.indexOf(null) < 0){
+    showToast('Besace pleine : la carte reste sur la grille');
+    return;
+  }
+  if (cell && kind === 'quete' && S.quetes.indexOf(null) < 0){
+    showToast('Quêtes pleines : la carte reste sur la grille');
+    return;
+  }
   if (cell){
     if (kind === 'ban') S.banned[typeKey(cell)] = true;
     else if (kind === 'disc') S.disc[copyKey(cell)] = true;
@@ -4326,6 +4511,481 @@ function clearGrid(){
   renderGrid();
   if (currentTab === 'resolution') renderResolution();
 }
+
+// ================================================================ TABLE DE JEU v2.25
+// La grille reste le seul DOM de plateau. Les piles ci-dessus sont des vues
+// synchronisées de S, sans nouveau format de sauvegarde.
+let tableViewerKind = null; // session uniquement : deck, discard, besace ou quetes
+let tablePress = null;
+let tableDrag = null;
+let tableDragGhost = null;
+let tableSuppressClickUntil = 0;
+let tableRendering = false;
+const TABLE_ACTION_ZONES = ['deck', 'discard', 'hand', 'blocked'];
+const TABLE_WORLD_ZONES = ['grid', 'besace', 'quetes'];
+const TABLE_LONG_MS = 550;
+const TABLE_DRAG_THRESHOLD = 8;
+
+function tableAttr(el, name){
+  if (!el) return null;
+  if (el.getAttribute){
+    const value = el.getAttribute(name);
+    if (value !== null && value !== undefined) return value;
+  }
+  if (el.dataset){
+    const key = name.replace(/^data-/, '').replace(/-([a-z])/g, function(m, c){ return c.toUpperCase(); });
+    return el.dataset[key] === undefined ? null : el.dataset[key];
+  }
+  return null;
+}
+function tableClosest(target, selector){
+  return target && target.closest ? target.closest(selector) : null;
+}
+function tableImage(img, label){
+  return img ? '<img src="' + img + '" alt="' + esc(label || '') + '" draggable="false">' : '';
+}
+function tableCellImage(cell, face){
+  const ci = cardInfo(cell, face || cell.face || 'f');
+  return ci && ci.img && IMG[ci.img] ? IMG[ci.img] : '';
+}
+function tableCellLabel(cell){
+  const ci = cardInfo(cell, 'f');
+  return ci ? ci.label : 'Carte';
+}
+function tableActionLabel(id){
+  return skillName(skillById(id)) || 'Action';
+}
+function tableCountLabel(n){
+  return n + ' carte' + (n > 1 ? 's' : '');
+}
+function tableFirstOccupied(kind){
+  const arr = S[kind] || [];
+  for (let i = 0; i < arr.length; i++) if (arr[i]) return i;
+  return -1;
+}
+
+function renderTable(){
+  if (tableRendering) return;
+  tableRendering = true;
+  try {
+    const char = $('tableChar');
+    if (S.character){
+      const img = charImage(S.character);
+      char.className = 'table-card filled';
+      char.innerHTML = tableImage(img, S.character.name)
+        || '<span class="table-card-name">' + esc(S.character.name || 'Personnage') + '</span>';
+    } else {
+      char.className = 'table-card empty';
+      char.innerHTML = '<span class="table-placeholder">Choisir<br>un personnage</span>';
+    }
+
+    const deck = $('tableDeck');
+    deck.className = 'table-card table-pile ' + (S.deck.length ? 'filled' : 'empty');
+    deck.innerHTML = (S.deck.length ? tableImage(skillBackImg(), 'Dos du paquet Action') : '')
+      + '<span class="table-placeholder">' + (S.deck.length ? '' : 'Vide') + '</span>'
+      + (S.deck.length ? '<span class="table-count">' + S.deck.length + '</span>' : '');
+    $('tableDeckCount').textContent = tableCountLabel(S.deck.length);
+
+    const discard = $('tableDiscard');
+    const topId = S.discard.length ? S.discard[S.discard.length - 1] : null;
+    const topSkill = skillById(topId);
+    discard.className = 'table-card table-pile ' + (topId ? 'filled' : 'empty');
+    discard.innerHTML = (topId ? tableImage(skillImage(topSkill, 'f'), tableActionLabel(topId)) : '')
+      + '<span class="table-placeholder">' + (topId ? '' : 'Vide') + '</span>'
+      + (topId ? '<span class="table-count">' + S.discard.length + '</span>' : '');
+    $('tableDiscardCount').textContent = tableCountLabel(S.discard.length);
+
+    let handHtml = '';
+    for (let i = 0; i < 4; i++){
+      const id = S.hand[i];
+      const sk = skillById(id);
+      handHtml += '<div class="table-hand-card ' + (id ? 'filled' : 'empty') + '"'
+        + ' data-table-source="hand" data-table-drop="hand" data-index="' + i + '"'
+        + ' onclick="tableHandClick(' + i + ')" title="' + (id ? esc(tableActionLabel(id)) : 'Emplacement libre') + '">'
+        + (id ? tableImage(skillImage(sk, 'f'), tableActionLabel(id)) : '<span class="table-placeholder">+</span>')
+        + '</div>';
+    }
+    $('tableHand').innerHTML = handHtml;
+
+    $('tableHpValue').textContent = S.character ? S.hp + ' / ' + S.hpMax : '—';
+    $('tableHpMinus').disabled = !S.character || S.hp <= 0;
+    $('tableHpPlus').disabled = !S.character || S.hp >= S.hpMax;
+    $('tableRest').disabled = !S.character || isUnconscious();
+
+    $('tableBlocked').innerHTML = S.blocked.length ? S.blocked.map(function(id, i){
+      return '<div class="table-blocked-card" data-table-source="blocked" data-index="' + i + '"'
+        + ' title="' + esc(tableActionLabel(id)) + '">' + esc(tableActionLabel(id).slice(0, 18)) + '</div>';
+    }).join('') : '<span class="table-placeholder">Aucune</span>';
+    $('tableBlockedCount').textContent = tableCountLabel(S.blocked.length);
+
+    ['besace', 'quetes'].forEach(function(kind){
+      const el = $(kind === 'besace' ? 'tableBesace' : 'tableQuetes');
+      const index = tableFirstOccupied(kind);
+      const cell = index >= 0 ? S[kind][index] : null;
+      const count = S[kind].filter(Boolean).length;
+      el.className = 'table-card table-pile ' + (cell ? 'filled' : 'empty');
+      el.innerHTML = (cell ? tableImage(tableCellImage(cell, 'f'), tableCellLabel(cell)) : '')
+        + '<span class="table-placeholder">' + (cell ? '' : 'Vide') + '</span>'
+        + (count ? '<span class="table-count">' + count + '</span>' : '');
+      $(kind === 'besace' ? 'tableBesaceCount' : 'tableQuetesCount').textContent = tableCountLabel(count);
+    });
+    renderTableViewer();
+  } finally {
+    tableRendering = false;
+  }
+}
+
+function tableViewerLabel(kind){
+  return {deck:'Deck Action', discard:'Défausse', hand:'Main', blocked:'Cartes bloquées', grid:'Grille', besace:'Besace', quetes:'Quêtes'}[kind] || 'Zone';
+}
+function renderTableViewer(){
+  const viewer = $('tableViewer');
+  const open = TABLE_ACTION_ZONES.indexOf(tableViewerKind) >= 0 || tableViewerKind === 'besace' || tableViewerKind === 'quetes';
+  viewer.classList.toggle('open', open);
+  if (!open){
+    $('tableViewerTitle').textContent = 'Développé de Besace ou Quête';
+    $('tableViewerCards').innerHTML = '';
+    $('tableViewerHint').textContent = 'Appui long sur le deck Action, la défausse, la Besace ou les Quêtes pour afficher les cartes ici.';
+    return;
+  }
+  const kind = tableViewerKind;
+  $('tableViewerTitle').textContent = 'Développé · ' + tableViewerLabel(kind);
+  let html = '';
+  if (kind === 'deck' || kind === 'discard'){
+    const arr = S[kind];
+    html = arr.length ? arr.map(function(id, i){
+      const sk = skillById(id);
+      const img = kind === 'deck' ? skillBackImg() : skillImage(sk, 'f');
+      const label = kind === 'deck' ? 'Carte ' + (i + 1) + ' · dos' : tableActionLabel(id);
+      return '<div class="table-viewer-card" data-table-source="' + kind + '" data-table-drop="' + kind + '" data-index="' + i + '"'
+        + ' title="' + esc(label) + '">' + tableImage(img, label)
+        + '<span>' + esc(kind === 'deck' ? String(i + 1) : tableActionLabel(id)) + '</span></div>';
+    }).join('') : '<p class="table-viewer-empty">Cette zone est vide.</p>';
+  } else {
+    html = S[kind].map(function(cell, i){
+      const label = cell ? tableCellLabel(cell) : 'Emplacement ' + (i + 1) + ' libre';
+      return '<div class="table-viewer-card ' + (cell ? 'filled' : 'empty') + '"'
+        + (cell ? ' data-table-source="' + kind + '"' : '')
+        + ' data-table-drop="' + kind + '" data-index="' + i + '"'
+        + ' onclick="tableViewerCardClick(\'' + kind + '\',' + i + ')" title="' + esc(label) + '">'
+        + (cell ? tableImage(tableCellImage(cell, 'f'), label) : '<span class="table-placeholder">+</span>')
+        + '<span>' + esc(cell ? label : String(i + 1)) + '</span></div>';
+    }).join('');
+  }
+  $('tableViewerCards').innerHTML = html;
+  $('tableViewerHint').textContent = tableCountLabel(kind === 'deck' || kind === 'discard' ? S[kind].length : S[kind].filter(Boolean).length)
+    + ' · faites glisser une carte vers la grille ou une autre zone · le bandeau défile si nécessaire.';
+}
+function openTableViewer(kind){
+  if (['deck', 'discard', 'besace', 'quetes'].indexOf(kind) < 0) return false;
+  tableViewerKind = kind;
+  renderTableViewer();
+  $('tableViewerCards').scrollTop = 0;
+  return true;
+}
+function closeTableViewer(){
+  tableViewerKind = null;
+  renderTableViewer();
+}
+function tableViewerCardClick(kind, index){
+  if ((kind === 'besace' || kind === 'quetes') && S[kind][index]) showCardDetail(S[kind][index]);
+}
+function tableDeckClick(){
+  const result = deckSlotClick();
+  renderTable();
+  return result;
+}
+function tableDiscardClick(){
+  const result = discardSlotClick();
+  renderTable();
+  return result;
+}
+function tableInventoryClick(kind){
+  if (kind === 'besace' || kind === 'quetes') switchTab(kind);
+}
+function tableHandClick(index){
+  handSlotClick(index);
+  renderTable();
+}
+
+function tableNormalizeSource(source){
+  if (!source || typeof source.kind !== 'string') return null;
+  const kind = source.kind;
+  if (TABLE_ACTION_ZONES.indexOf(kind) < 0 && TABLE_WORLD_ZONES.indexOf(kind) < 0) return null;
+  let index = source.index;
+  if (index === undefined || index === null || index === ''){
+    if (kind === 'deck') index = 0;
+    else if (kind === 'discard') index = S.discard.length - 1;
+    else if (kind === 'blocked') index = 0;
+    else if (kind === 'besace' || kind === 'quetes') index = tableFirstOccupied(kind);
+    else return null;
+  }
+  index = Number(index);
+  if (!Number.isInteger(index) || index < 0) return null;
+  return {kind:kind, index:index};
+}
+function tableSourceCard(source){
+  const src = tableNormalizeSource(source);
+  if (!src) return null;
+  if (src.kind === 'grid') return S.grid[src.index] || null;
+  if (src.kind === 'hand') return src.index < 4 ? S.hand[src.index] || null : null;
+  if (src.kind === 'besace' || src.kind === 'quetes') return S[src.kind][src.index] || null;
+  const arr = S[src.kind];
+  return Array.isArray(arr) && src.index < arr.length ? arr[src.index] || null : null;
+}
+function tableSourceFromTarget(target){
+  const el = tableClosest(target, '[data-table-source]');
+  if (!el) return null;
+  if (tableClosest(target, '.numbox-hotspot, .dialogue-card-hotspot, .del, .character-token')) return null;
+  return {kind:tableAttr(el, 'data-table-source'), index:tableAttr(el, 'data-index')};
+}
+function tableTargetFromElement(target){
+  const el = tableClosest(target, '[data-table-drop]');
+  if (!el) return null;
+  const kind = tableAttr(el, 'data-table-drop');
+  const rawIndex = tableAttr(el, 'data-index');
+  return {kind:kind, index:rawIndex === null || rawIndex === '' ? null : Number(rawIndex)};
+}
+function tableTargetFromPoint(x, y, fallback){
+  let el = fallback || null;
+  if (document.elementFromPoint){
+    try { el = document.elementFromPoint(x, y) || el; } catch(e){}
+  }
+  return tableTargetFromElement(el);
+}
+function tableGroup(kind){
+  if (TABLE_ACTION_ZONES.indexOf(kind) >= 0) return 'action';
+  if (TABLE_WORLD_ZONES.indexOf(kind) >= 0) return 'world';
+  return '';
+}
+function tableSameSourceTarget(source, target){
+  return source.kind === target.kind && source.index === target.index;
+}
+function tableRefresh(){
+  renderPersonnage();
+  renderBesace();
+  renderQuetes();
+  renderGrid();
+  renderTable();
+}
+function tableTransfer(source, target){
+  const src = tableNormalizeSource(source);
+  const dst = target && target.kind ? {kind:target.kind, index:target.index} : null;
+  if (!src || !dst) return false;
+  if (!tableGroup(dst.kind)){ showToast('Zone de destination invalide : aucun transfert'); return false; }
+  const card = tableSourceCard(src);
+  if (!card){ showToast('Carte source introuvable : aucun transfert'); return false; }
+  if (tableSameSourceTarget(src, dst)) return false;
+  if (src.kind === dst.kind && (dst.index === null || dst.index === undefined)) return false;
+  if (tableGroup(src.kind) !== tableGroup(dst.kind)){
+    showToast('Transfert impossible entre une carte Action et une carte de plateau');
+    return false;
+  }
+  return tableGroup(src.kind) === 'action' ? tableTransferAction(src, dst) : tableTransferWorld(src, dst, card);
+}
+function tableTransferAction(src, dst){
+  if (isUnconscious()){ showToast('Personnage inconscient : transfert Action impossible'); return false; }
+  const id = tableSourceCard(src);
+  if (!id) return false;
+  if (src.kind === dst.kind && (dst.kind !== 'hand' || src.index === dst.index)) return false;
+  let handIndex = null;
+  if (dst.kind === 'hand'){
+    handIndex = dst.index === null || dst.index === undefined ? S.hand.findIndex(function(c){ return !c; }) : Number(dst.index);
+    if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex > 3){ showToast('Emplacement de main invalide'); return false; }
+    if (S.hand[handIndex]){ showToast('Main pleine ou emplacement occupé : transfert refusé'); return false; }
+  }
+  // Toutes les validations sont faites avant la moindre mutation.
+  if (src.kind === 'hand') S.hand[src.index] = null;
+  else S[src.kind].splice(src.index, 1);
+  if (dst.kind === 'hand') S.hand[handIndex] = id;
+  else S[dst.kind].push(id);
+  resolutionDeckChanged();
+  saveState(true);
+  tableRefresh();
+  showToast('Carte Action déplacée vers ' + tableViewerLabel(dst.kind));
+  return true;
+}
+function tableTransferWorld(src, dst, card){
+  if (card.t === 'E' && dst.kind !== 'grid'){
+    showToast('Un événement ne peut pas être rangé en Besace ou en Quêtes');
+    return false;
+  }
+  let targetIndex = dst.index;
+  if (dst.kind === 'grid'){
+    if (targetIndex === null || targetIndex === undefined){ showToast('Case de grille invalide'); return false; }
+    targetIndex = Number(targetIndex);
+    if (!Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= 400){ showToast('Case de grille invalide'); return false; }
+    if (S.grid[targetIndex]){ showToast('Case occupée : aucune carte ne sera écrasée'); return false; }
+  } else {
+    const arr = S[dst.kind];
+    if (!Array.isArray(arr)) return false;
+    if (targetIndex === null || targetIndex === undefined) targetIndex = arr.indexOf(null);
+    else targetIndex = Number(targetIndex);
+    if (!Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= arr.length || arr[targetIndex]){
+      showToast((dst.kind === 'besace' ? 'Besace' : 'Quêtes') + ' pleine ou emplacement occupé : transfert refusé');
+      return false;
+    }
+  }
+  if (src.kind === 'grid' && dst.kind !== 'grid' && S.figure === src.index){
+    showToast('Déplacez d’abord la pastille avant de retirer cette carte');
+    return false;
+  }
+  // Le déplacement ne rejoue pas les flèches orange : il conserve la face,
+  // la rotation et les tirages déjà effectués.
+  if (src.kind === 'grid') delete S.grid[src.index];
+  else S[src.kind][src.index] = null;
+  if (dst.kind === 'grid') S.grid[targetIndex] = card;
+  else S[dst.kind][targetIndex] = card;
+  if (src.kind === 'grid' && dst.kind === 'grid'){
+    if (S.figure === src.index) S.figure = targetIndex;
+    if (S.resolution && S.resolution.gridIndex === src.index) S.resolution.gridIndex = targetIndex;
+  } else if (src.kind === 'grid' && S.resolution && S.resolution.gridIndex === src.index){
+    resetResolution();
+  }
+  if (src.kind === 'besace' || src.kind === 'quetes') resolutionInventoryChanged(src.kind);
+  if (dst.kind === 'besace' || dst.kind === 'quetes') resolutionInventoryChanged(dst.kind);
+  saveState(true);
+  tableRefresh();
+  showToast('Carte déplacée vers ' + (dst.kind === 'grid' ? 'la grille' : tableViewerLabel(dst.kind)));
+  return true;
+}
+
+function tableDragLabel(source){
+  const card = tableSourceCard(source);
+  if (!card) return 'Carte';
+  return TABLE_ACTION_ZONES.indexOf(source.kind) >= 0 ? tableActionLabel(card) : tableCellLabel(card);
+}
+function tableClearDropHighlights(){
+  document.querySelectorAll('.table-drop-ok').forEach(function(el){ el.classList.remove('table-drop-ok'); });
+}
+function tableMakeGhost(source, x, y){
+  tableRemoveGhost();
+  const ghost = document.createElement('div');
+  ghost.className = 'table-drag-ghost';
+  ghost.textContent = tableDragLabel(source);
+  ghost.style.left = (x + 14) + 'px';
+  ghost.style.top = (y + 14) + 'px';
+  document.body.appendChild(ghost);
+  tableDragGhost = ghost;
+}
+function tableRemoveGhost(){
+  if (tableDragGhost && tableDragGhost.remove) tableDragGhost.remove();
+  tableDragGhost = null;
+}
+function tableMoveGhost(x, y){
+  if (!tableDragGhost) return;
+  tableDragGhost.style.left = (x + 14) + 'px';
+  tableDragGhost.style.top = (y + 14) + 'px';
+}
+function tableStartDrag(e){
+  const source = tablePress.source;
+  if (!tableSourceCard(source)){ tablePress = null; return; }
+  tableDrag = {pointerId:e.pointerId, source:source};
+  gridDragMoved = true;
+  gridPointers.clear();
+  gridDrag = null;
+  gridPinch = null;
+  $('gridWrap').classList.remove('drag');
+  tableMakeGhost(source, e.clientX, e.clientY);
+}
+function tablePointerDown(e){
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (tablePress && tablePress.pointerId !== e.pointerId){
+    tableCancelGesture(true);
+    return;
+  }
+  const rawSource = tableSourceFromTarget(e.target);
+  if (!rawSource) return;
+  const sourceEl = tableClosest(e.target, '[data-table-source]');
+  const longKind = tableAttr(sourceEl, 'data-table-long');
+  const source = tableNormalizeSource(rawSource) || (longKind ? {kind:rawSource.kind, index:0} : null);
+  if (!source) return;
+  if (source.kind === 'grid' && figureAction) return;
+  if (sourceEl.setPointerCapture){
+    try { sourceEl.setPointerCapture(e.pointerId); } catch(e){}
+  }
+  tablePress = {
+    pointerId:e.pointerId, source:source, startX:e.clientX, startY:e.clientY,
+    moved:false, longFired:false, longKind:longKind, timer:null
+  };
+  if (longKind){
+    tablePress.timer = setTimeout(function(){
+      if (!tablePress || tablePress.moved || tablePress.longFired) return;
+      tablePress.longFired = true;
+      tableSuppressClickUntil = Date.now() + 600;
+      openTableViewer(longKind);
+    }, TABLE_LONG_MS);
+  }
+}
+function tablePointerMove(e){
+  if (!tablePress || tablePress.pointerId !== e.pointerId) return;
+  const dx = e.clientX - tablePress.startX, dy = e.clientY - tablePress.startY;
+  if (tablePress.longFired){ e.preventDefault(); e.stopPropagation(); return; }
+  if (!tablePress.moved && Math.hypot(dx, dy) > TABLE_DRAG_THRESHOLD){
+    tablePress.moved = true;
+    if (tablePress.timer) clearTimeout(tablePress.timer);
+    if (gridPointers.size >= 2){ tableCancelGesture(true); return; }
+    tableStartDrag(e);
+  }
+  if (!tableDrag || tableDrag.pointerId !== e.pointerId) return;
+  e.preventDefault();
+  e.stopPropagation();
+  tableMoveGhost(e.clientX, e.clientY);
+  tableClearDropHighlights();
+  const targetEl = document.elementFromPoint ? document.elementFromPoint(e.clientX, e.clientY) : e.target;
+  const drop = tableClosest(targetEl, '[data-table-drop]');
+  if (drop) drop.classList.add('table-drop-ok');
+}
+function tablePointerUp(e){
+  if (!tablePress || tablePress.pointerId !== e.pointerId) return;
+  if (tablePress.longFired){
+    tableSuppressClickUntil = Date.now() + 400;
+    tableCancelGesture(false);
+    e.preventDefault(); e.stopPropagation();
+    return;
+  }
+  if (tableDrag && tableDrag.pointerId === e.pointerId){
+    const source = tableDrag.source;
+    const target = tableTargetFromPoint(e.clientX, e.clientY, e.target);
+    tableSuppressClickUntil = Date.now() + 400;
+    tableCancelGesture(false);
+    if (target) tableTransfer(source, target);
+    e.preventDefault(); e.stopPropagation();
+    return;
+  }
+  // Sans mouvement ni appui long, le clic initial est conservé.
+  tableCancelGesture(false);
+}
+function tablePointerCancel(e){
+  if (tablePress && tablePress.pointerId === e.pointerId) tableCancelGesture(false);
+}
+function tableCancelGesture(preserveGridLock){
+  if (tablePress && tablePress.timer) clearTimeout(tablePress.timer);
+  tablePress = null;
+  tableDrag = null;
+  tableRemoveGhost();
+  tableClearDropHighlights();
+  if (!preserveGridLock && gridDragMoved){
+    setTimeout(function(){ gridDragMoved = false; }, 50);
+  }
+}
+function tableClickCapture(e){
+  if (Date.now() < tableSuppressClickUntil){
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}
+window.addEventListener('pointerdown', tablePointerDown, true);
+window.addEventListener('pointermove', tablePointerMove, true);
+window.addEventListener('pointerup', tablePointerUp, true);
+window.addEventListener('pointercancel', tablePointerCancel, true);
+window.addEventListener('click', tableClickCapture, true);
+window.addEventListener('dragstart', function(e){
+  if (tableClosest(e.target, '[data-table-source], .gcell')) e.preventDefault();
+}, true);
+window.addEventListener('contextmenu', function(e){
+  if (tablePress || tableDrag) e.preventDefault();
+}, true);
 
 // ================================================================ RÈGLES TAB
 
@@ -4741,7 +5401,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.24 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.25 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -5039,6 +5699,7 @@ function renderAll(){
   renderQuetes();
   renderSandbox();
   renderGrid();
+  renderTable();
   renderRules();
 }
 
