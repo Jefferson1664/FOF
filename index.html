@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.27 : Table de jeu avec transferts par glisser-déposer -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.27</title>
+<!-- Version 2.28 : Table de jeu avec transferts par glisser-déposer -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.28</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -208,13 +208,14 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 .gcell .del{z-index:6}
 .character-token{
   position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%);
-  width:18px; height:18px; padding:0; border:2px solid rgba(255,255,255,.95); border-radius:50%;
-  box-shadow:0 0 0 2px rgba(0,0,0,.7),0 2px 5px rgba(0,0,0,.55);
-  opacity:.85;
+  width:6px; height:6px; padding:0; border:0; border-radius:0; background:transparent;
   color:#fff; font:bold 10px/1 Arial,sans-serif; text-shadow:0 1px 2px #000,-1px 0 2px #000;
-  display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:none;
+  display:flex; align-items:center; justify-content:center; cursor:grab; touch-action:none;
 }
-.character-token.selected{outline:3px solid #fff; outline-offset:2px; transform:translate(-50%,-50%) scale(1.12)}
+.character-token::before{content:''; position:absolute; inset:-14px; border-radius:50%}
+.character-token img{display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; -webkit-user-drag:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
+.character-token.fallback{border:2px solid rgba(255,255,255,.95); border-radius:50%; box-shadow:0 0 0 2px rgba(0,0,0,.7),0 2px 5px rgba(0,0,0,.55); opacity:.85}
+.character-token.selected{outline:2px solid #fff; outline-offset:2px; transform:translate(-50%,-50%)}
 .gcell.figure-destination{outline:3px solid var(--acc); outline-offset:-3px}
 .gcell.figure-source{outline:3px solid #f4f0df; outline-offset:-3px}
 #figureHint{align-self:center; max-width:280px; color:var(--mut); font:11px/1.35 'Segoe UI',Arial,sans-serif}
@@ -811,7 +812,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.27</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.28</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -1119,7 +1120,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
         <div id="gridToolbar">
           <button onclick="gridReset()">Ajuster</button>
           <button onclick="openGridPlaceModal()">Poser une carte</button>
-          <button type="button" id="figureToolBtn" onclick="figureToolClick()">Placer la pastille</button>
+          <button type="button" id="figureToolBtn" onclick="figureToolClick()">Placer la figurine</button>
           <button type="button" id="figureCancelBtn" onclick="cancelFigureAction();showToast('Déplacement annulé')" style="display:none">Annuler</button>
           <button onclick="clearGrid()" style="color:var(--red)">Vider</button>
           <span id="figureHint"></span>
@@ -1531,6 +1532,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <script src="grille-data/actions/actions-data-013.js"></script>
 <script src="grille-data/skills-data.js"></script>
 <script src="grille-data/characters-data.js"></script>
+<script src="grille-data/figurines-data.js"></script>
 <script src="campagne/campagne-data.js"></script>
 <script src="solo-engine.js"></script>
 
@@ -1610,7 +1612,7 @@ function normalizeFigurePosition(value){
   return {x:clamp(x), y:clamp(y)};
 }
 function figureTokenSize(cellSize){
-  return Math.max(14, Math.min(52, Math.round(cellSize * 0.30)));
+  return cellSize * 0.10;
 }
 function figureTokenCenter(value, cellSize, tokenSize){
   const p = normalizeFigurePosition(value);
@@ -3015,7 +3017,7 @@ function numboxClick(sourceIndex, hotspotIndex){
   if (gridDragMoved) return;
   const source = S.grid[sourceIndex];
   if (!source || source.t !== 'A' || source.face !== 'f') return;
-  if (S.figure !== sourceIndex){ showToast('Placez la pastille sur cette carte Aventure recto pour révéler un numéro vert'); return; }
+  if (S.figure !== sourceIndex){ showToast('Placez la figurine sur cette carte Aventure recto pour révéler un numéro vert'); return; }
   const spots = NUMBOX_HOTSPOTS[terrainArrowKey(source)] || [];
   const spot = spots[hotspotIndex];
   if (!spot) return;
@@ -3080,7 +3082,7 @@ function freeGridCellNear(index){
 function placeNumboxReveal(p, cp){
   const source = S.grid[p.sourceIndex];
   if (!source || source.t !== 'A' || source.face !== 'f') return null;
-  if (S.figure !== p.sourceIndex){ showToast('La pastille a quitté la carte source : révélation annulée sans tirage'); return null; }
+  if (S.figure !== p.sourceIndex){ showToast('La figurine a quitté la carte source : révélation annulée sans tirage'); return null; }
   const spot = (NUMBOX_HOTSPOTS[terrainArrowKey(source)] || [])[p.hotspotIndex];
   if (!spot || String(spot[0]).padStart(3, '0') !== p.num || spot[1] !== p.dir) return null;
   if (availableAdventureCopies(p.num).indexOf(cp) < 0){
@@ -3126,7 +3128,7 @@ function placeNumboxReveal(p, cp){
   // Une Exploration éventuellement présente est retirée sans être défaussée.
   // Son registre zoneDrawn est conservé : un tirage aléatoire n’est jamais recyclé.
   if (replaced && S.figure === target){
-    showToast('Déplacez d’abord la pastille avant de remplacer cette carte');
+    showToast('Déplacez d’abord la figurine avant de remplacer cette carte');
     return null;
   }
   S.grid[target] = cell;
@@ -3296,7 +3298,7 @@ function placeCardInTarget(cell){
   } else if (gridTarget !== null){
     const target = gridTarget;
     if (S.figure === target && S.grid[target]){
-      showToast('Déplacez d’abord la pastille avant de remplacer cette carte');
+      showToast('Déplacez d’abord la figurine avant de remplacer cette carte');
       gridTarget = null;
       return;
     }
@@ -3988,7 +3990,7 @@ let gridTarget = null;
 const GRID_BASE = 60;
 let gcs = 60, gtx = null, gty = null;
 
-// Déplacement de la pastille : la case S.figure et la position relative S.figurePos sont persistées.
+// Déplacement de la figurine : la case S.figure et la position relative S.figurePos sont persistées.
 let figureAction = null; // {mode:'place'|'move', from:number|null}
 function validFigureIndex(i){
   const cell = Number.isInteger(i) && i >= 0 && i < 400 ? S.grid[i] : null;
@@ -4015,18 +4017,33 @@ function characterFigureColor(){
   const found = Object.keys(colors).find(function(name){ return key.indexOf(name) >= 0; });
   return found ? colors[found] : '#c8a24a';
 }
+function characterFigureImage(){
+  const c = S.character;
+  if (!c || typeof FIGURINES === 'undefined') return '';
+  const id = String(c.id || '');
+  if (FIGURINES[id]) return FIGURINES[id];
+  const key = String(c.group || c.name || id).toLowerCase();
+  const groups = {
+    arthen:['arthen-32','arthen-33'], brooks:['brooks-34','brooks-35'],
+    casek:['casek-36','casek-37'], denhom:['denhom-38','denhom-39']
+  };
+  const found = Object.keys(groups).find(function(name){ return key.indexOf(name) >= 0; });
+  if (!found) return '';
+  const variantIndex = Number(c.variant) === 2 ? 1 : 0;
+  return FIGURINES[groups[found][variantIndex]] || '';
+}
 function renderFigureToolbar(){
   const count = Object.keys(S.grid).some(function(key){ return validFigureIndex(Number(key)); }) ? 1 : 0;
   const tool = $('figureToolBtn');
-  tool.textContent = validFigureIndex(S.figure) ? 'Déplacer la pastille' : 'Placer la pastille';
+  tool.textContent = validFigureIndex(S.figure) ? 'Déplacer la figurine' : 'Placer la figurine';
   tool.disabled = !S.character || count === 0;
   $('figureCancelBtn').style.display = figureAction ? '' : 'none';
   let hint = '';
-  if (!S.character) hint = 'Choisissez un personnage pour afficher sa pastille.';
+  if (!S.character) hint = 'Choisissez un personnage pour afficher sa figurine.';
   else if (figureAction && figureAction.mode === 'place') hint = 'Placement : touchez l’endroit voulu sur une carte Aventure recto.';
-  else if (figureAction) hint = 'Déplacement : touchez un point d’une carte Aventure recto ou glissez la pastille à l’endroit voulu.';
-  else if (validFigureIndex(S.figure)) hint = 'Pastille sur la case ' + (S.figure % 20 + 1) + ' / ' + (Math.floor(S.figure / 20) + 1) + ' · glissez-la à l’endroit voulu ou touchez-la pour la déplacer.';
-  else hint = 'Utilisez « Placer la pastille », puis touchez une carte.';
+  else if (figureAction) hint = 'Déplacement : touchez un point d’une carte Aventure recto ou glissez la figurine à l’endroit voulu.';
+  else if (validFigureIndex(S.figure)) hint = 'Figurine sur la case ' + (S.figure % 20 + 1) + ' / ' + (Math.floor(S.figure / 20) + 1) + ' · glissez-la à l’endroit voulu ou touchez-la pour la déplacer.';
+  else hint = 'Utilisez « Placer la figurine », puis touchez une carte.';
   $('figureHint').textContent = hint;
 }
 function figureToolClick(){
@@ -4036,10 +4053,10 @@ function figureToolClick(){
   if (!validFigureIndex(S.figure)){ S.figure = null; S.figurePos = normalizeFigurePosition(null); }
   if (S.figure === null){
     figureAction = {mode:'place', from:null};
-    showToast('Touchez la carte sur laquelle placer la pastille');
+    showToast('Touchez la carte sur laquelle placer la figurine');
   } else {
     figureAction = {mode:'move', from:S.figure};
-    showToast('Touchez un point d’une carte Aventure recto ou glissez la pastille');
+    showToast('Touchez un point d’une carte Aventure recto ou glissez la figurine');
   }
   renderGrid();
 }
@@ -4052,7 +4069,7 @@ function characterTokenClick(i){
   }
   figureAction = {mode:'move', from:i};
   renderGrid();
-  showToast('Touchez un point d’une carte Aventure recto ou glissez la pastille');
+  showToast('Touchez un point d’une carte Aventure recto ou glissez la figurine');
 }
 function cancelFigureAction(shouldRender){
   figureAction = null;
@@ -4070,7 +4087,7 @@ function moveFigureTo(i, position){
   const placedZones = placeTerrainArrowCards(i, S.grid[i]);
   saveState(true);
   renderGrid();
-  let message = 'Pastille placée sur la case ' + (i % 20 + 1) + ' / ' + (Math.floor(i / 20) + 1);
+  let message = 'Figurine placée sur la case ' + (i % 20 + 1) + ' / ' + (Math.floor(i / 20) + 1);
   if (placedZones.length) message += ' · ' + placedZones.length + ' Exploration' + (placedZones.length > 1 ? 's' : '') + ' révélée' + (placedZones.length > 1 ? 's' : '');
   showToast(message);
   return true;
@@ -4187,10 +4204,13 @@ function renderGrid(){
       if (S.character && S.figure === i){
         const tokenName = esc(S.character.name || 'Personnage');
         const tokenPos = normalizeFigurePosition(S.figurePos);
-        inner += '<button type="button" class="character-token' + (figureSource ? ' selected' : '') + '" style="background:' + esc(characterFigureColor()) + ';left:' + (tokenPos.x * 100) + '%;top:' + (tokenPos.y * 100) + '%"'
+        const figureImage = characterFigureImage();
+        const tokenClass = 'character-token' + (figureSource ? ' selected' : '') + (figureImage ? '' : ' fallback');
+        const tokenBackground = figureImage ? '' : 'background:' + esc(characterFigureColor()) + ';';
+        inner += '<button type="button" class="' + tokenClass + '" style="' + tokenBackground + 'left:' + (tokenPos.x * 100) + '%;top:' + (tokenPos.y * 100) + '%"'
           + ' data-table-source="figure" data-index="' + i + '" onclick="event.stopPropagation();characterTokenClick(' + i + ')"'
-          + ' title="Glissez à l’endroit voulu ou touchez pour déplacer la pastille de ' + tokenName + '" aria-label="Déplacer la pastille de ' + tokenName + '">'
-          + esc(charInitial()) + '</button>';
+          + ' title="Glissez à l’endroit voulu ou touchez pour déplacer la figurine de ' + tokenName + '" aria-label="Déplacer la figurine de ' + tokenName + '">'
+          + (figureImage ? '<img src="' + esc(figureImage) + '" alt="" draggable="false">' : esc(charInitial())) + '</button>';
       }
     }
     h += '<div class="' + cellClass + '" id="gc' + i + '" data-table-drop="grid" data-index="' + i + '"'
@@ -4216,7 +4236,7 @@ function applyGridView(){
     c.style.width = gcs + 'px'; c.style.height = gcs + 'px';
   });
   const tokenSize = figureTokenSize(gcs);
-  const tokenFont = Math.max(9, Math.round(tokenSize * 0.44));
+  const tokenFont = Math.max(4, tokenSize * 0.44);
   const tokenCenter = figureTokenCenter(S.figurePos, gcs, tokenSize);
   grid.querySelectorAll('.character-token').forEach(function(t){
     t.style.width = tokenSize + 'px'; t.style.height = tokenSize + 'px'; t.style.fontSize = tokenFont + 'px';
@@ -4490,7 +4510,7 @@ function gridCellClick(i, e){
     }
     const turningFront = cell.face !== 'f';
     if (!turningFront && cell.t === 'A' && S.figure === i){
-      showToast('Déplacez d’abord la pastille avant de repasser cette Aventure côté dos');
+      showToast('Déplacez d’abord la figurine avant de repasser cette Aventure côté dos');
       return;
     }
     if (turningFront && cell.arrowsDone === undefined) cell.arrowsDone = false;
@@ -4563,7 +4583,7 @@ function gridRemoveAction(kind){
     return;
   }
   if (cell && S.figure === target){
-    showToast('Déplacez d’abord la pastille avant de retirer cette carte');
+    showToast('Déplacez d’abord la figurine avant de retirer cette carte');
     return;
   }
   if (cell && kind === 'besace' && S.besace.indexOf(null) < 0){
@@ -4611,7 +4631,7 @@ function clearGrid(){
   if (currentTab === 'resolution') renderResolution();
 }
 
-// ================================================================ TABLE DE JEU v2.27
+// ================================================================ TABLE DE JEU v2.28
 // La grille reste le seul DOM de plateau. Les piles ci-dessus sont des vues
 // synchronisées de S ; seule la position relative de la pastille est ajoutée aux sauvegardes.
 let tableViewerKind = null; // session uniquement : deck, discard, besace ou quetes
@@ -4900,8 +4920,8 @@ function tableTransfer(source, target){
   return tableGroup(src.kind) === 'action' ? tableTransferAction(src, dst) : tableTransferWorld(src, dst, card);
 }
 function tableTransferFigure(src, dst){
-  if (dst.kind !== 'grid'){ showToast('La pastille doit rester sur une carte Aventure recto de la grille'); return false; }
-  if (S.figure !== src.index){ showToast('La pastille a déjà été déplacée : geste annulé'); return false; }
+  if (dst.kind !== 'grid'){ showToast('La figurine doit rester sur une carte Aventure recto de la grille'); return false; }
+  if (S.figure !== src.index){ showToast('La figurine a déjà été déplacée : geste annulé'); return false; }
   return moveFigureTo(Number(dst.index), dst.figurePos);
 }
 function tableTransferAction(src, dst){
@@ -4948,7 +4968,7 @@ function tableTransferWorld(src, dst, card){
     }
   }
   if (src.kind === 'grid' && dst.kind !== 'grid' && S.figure === src.index){
-    showToast('Déplacez d’abord la pastille avant de retirer cette carte');
+    showToast('Déplacez d’abord la figurine avant de retirer cette carte');
     return false;
   }
   // Le déplacement ne rejoue pas les flèches orange : il conserve la face,
@@ -4972,7 +4992,7 @@ function tableTransferWorld(src, dst, card){
 }
 
 function tableDragLabel(source){
-  if (source.kind === 'figure') return 'Pastille · ' + (S.character && S.character.name ? S.character.name : 'Personnage');
+  if (source.kind === 'figure') return 'Figurine · ' + (S.character && S.character.name ? S.character.name : 'Personnage');
   const card = tableSourceCard(source);
   if (!card) return 'Carte';
   return TABLE_ACTION_ZONES.indexOf(source.kind) >= 0 ? tableActionLabel(card) : tableCellLabel(card);
@@ -5117,7 +5137,7 @@ window.addEventListener('contextmenu', function(e){
 }, true);
 
 
-// ================================================================ TABLE DE JEU v2.27
+// ================================================================ TABLE DE JEU v2.28
 // Aperçu souris des rectos au-dessus de la grille. Le deck reste face cachée :
 // aucun survol ne révèle la carte du dessus ni ne déclenche de tirage.
 var tableHoverTarget = null;
@@ -5614,7 +5634,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.27 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.28 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
