@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.31 : Table de jeu avec transferts par glisser-déposer -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.31</title>
+<!-- Version 2.32 : Table de jeu avec transferts par glisser-déposer -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.32</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -209,7 +209,7 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 .character-token{
   position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%);
   width:6px; height:6px; padding:0; border:0; border-radius:0; background:transparent;
-  --figure-outline:1px; --figure-circle-pad:1.24px; --figure-color:#c8a24a;
+  --figure-outline:5px; --figure-circle-pad:1.24px; --figure-color:#c8a24a;
   color:#fff; font:bold 10px/1 Arial,sans-serif; text-shadow:0 1px 2px #000,-1px 0 2px #000;
   display:flex; align-items:center; justify-content:center; cursor:grab; touch-action:none;
 }
@@ -816,7 +816,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.31</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.32</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -1619,7 +1619,7 @@ function figureTokenSize(cellSize){
   return cellSize * 0.10;
 }
 function figureOutlineSize(cellSize){
-  return Math.max(1, figureTokenSize(cellSize) * 0.05);
+  return Math.max(5, figureTokenSize(cellSize) * 0.25);
 }
 function figureTokenCenter(value, cellSize, tokenSize){
   const p = normalizeFigurePosition(value);
@@ -4643,7 +4643,7 @@ function clearGrid(){
   if (currentTab === 'resolution') renderResolution();
 }
 
-// ================================================================ TABLE DE JEU v2.31
+// ================================================================ TABLE DE JEU v2.32
 // La grille reste le seul DOM de plateau. Les piles ci-dessus sont des vues
 // synchronisées de S ; seule la position relative de la pastille est ajoutée aux sauvegardes.
 let tableViewerKind = null; // session uniquement : deck, discard, besace ou quetes
@@ -5149,7 +5149,7 @@ window.addEventListener('contextmenu', function(e){
 }, true);
 
 
-// ================================================================ TABLE DE JEU v2.31
+// ================================================================ TABLE DE JEU v2.32
 // Aperçu souris des rectos au-dessus de la grille. Le deck reste face cachée :
 // aucun survol ne révèle la carte du dessus ni ne déclenche de tirage.
 var tableHoverTarget = null;
@@ -5646,7 +5646,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.31 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.32 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
