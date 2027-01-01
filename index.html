@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.19 : commandes explicites T, épée et croix sur la grille -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.19</title>
+<!-- Version 2.20 : commandes T, épée et croix proportionnelles au zoom de la grille -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.20</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -195,9 +195,9 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 .gcell:hover{outline:2px solid var(--acc); outline-offset:-2px}
 .gcell img{width:100%; height:100%; object-fit:cover; display:block; -webkit-user-drag:none}
 .gcell .card-control{
-  position:absolute; z-index:6; width:32px; height:32px; padding:0; border:0;
+  position:absolute; z-index:6; width:30px; height:30px; padding:0; border:0;
   background:rgba(20,26,16,.88); color:var(--ink); font-family:Arial,sans-serif;
-  font-size:22px; line-height:32px; text-align:center; display:flex; align-items:center; justify-content:center;
+  font-size:21px; line-height:30px; text-align:center; display:flex; align-items:center; justify-content:center;
   cursor:pointer; touch-action:none; -webkit-tap-highlight-color:transparent;
 }
 .gcell .card-control:hover,.gcell .card-control:focus{background:rgba(50,60,35,.96); outline:1px solid var(--acc); outline-offset:-1px}
@@ -597,7 +597,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.19</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.20</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -3846,8 +3846,9 @@ function applyGridView(){
   grid.querySelectorAll('.character-token').forEach(function(t){
     t.style.width = tokenSize + 'px'; t.style.height = tokenSize + 'px'; t.style.fontSize = tokenFont + 'px';
   });
-  const controlSize = Math.max(16, Math.min(32, Math.floor(gcs / 2)));
-  const controlFont = Math.max(11, Math.round(controlSize * 0.7));
+  // Les trois commandes gardent exactement le même ratio que leur carte à tous les zooms.
+  const controlSize = gcs / 2;
+  const controlFont = controlSize * 0.7;
   grid.querySelectorAll('.card-control').forEach(function(b){
     b.style.width = controlSize + 'px'; b.style.height = controlSize + 'px';
     b.style.fontSize = controlFont + 'px'; b.style.lineHeight = controlSize + 'px';
@@ -4364,7 +4365,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.19 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.20 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
