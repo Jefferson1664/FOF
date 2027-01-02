@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.34 : Table de jeu avec transferts par glisser-déposer -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.34</title>
+<!-- Version 2.35 : Table de jeu conditionnée au scénario et cadrage automatique de la figurine -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.35</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -47,6 +47,8 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 }
 .tabbtn:hover{color:var(--ink); background:var(--panel2)}
 .tabbtn.active{color:var(--acc); border-bottom-color:var(--acc); background:var(--panel2)}
+.tabbtn:disabled{opacity:.38; cursor:not-allowed}
+.tabbtn:disabled:hover{color:var(--mut); background:transparent}
 
 /* ---------- Tab content ---------- */
 #content{flex:1; min-height:0; overflow-y:auto; position:relative}
@@ -860,7 +862,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.34</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.35</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -869,7 +871,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <nav id="tabbar">
   <button class="tabbtn active" data-tab="personnage" onclick="switchTab('personnage')">Personnage</button>
   <button class="tabbtn" data-tab="partie" onclick="switchTab('partie')">Partie en cours</button>
-  <button class="tabbtn" data-tab="grille" onclick="switchTab('grille')">Table de jeu</button>
+  <button class="tabbtn" id="tableTabBtn" data-tab="grille" onclick="switchTab('grille')" disabled aria-disabled="true" title="Disponible uniquement pendant un scénario actif">Table de jeu</button>
   <button class="tabbtn" data-tab="regles" onclick="switchTab('regles')">Règles</button>
   <button class="tabbtn" data-tab="citadelle" onclick="switchTab('citadelle')">Citadelle</button>
 </nav>
@@ -1168,6 +1170,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
       <div id="gridWrap">
         <div id="gridToolbar">
           <button onclick="gridReset()">Ajuster</button>
+          <button type="button" id="gridFocusFigureBtn" onclick="gridFocusFigure(true)" title="Ajuster le zoom et centrer la carte qui porte la figurine">Centrer figurine</button>
           <button onclick="openGridPlaceModal()">Poser une carte</button>
           <button type="button" id="figureToolBtn" onclick="figureToolClick()">Placer la figurine</button>
           <button type="button" id="figureCancelBtn" onclick="cancelFigureAction();showToast('Déplacement annulé')" style="display:none">Annuler</button>
@@ -2047,8 +2050,21 @@ let resolutionHandDest = {};
 let resolutionBesaceSel = [];
 let resolutionQueteSel = [];
 let resolutionInventoryDest = {};
+function renderTableTabAccess(){
+  const btn = $('tableTabBtn');
+  if (!btn) return;
+  const allowed = isScenarioActive();
+  btn.disabled = !allowed;
+  btn.setAttribute('aria-disabled', allowed ? 'false' : 'true');
+  btn.title = allowed ? 'Ouvrir la table et centrer la carte de la figurine' : 'Disponible uniquement pendant un scénario actif';
+}
 function switchTab(tab){
   hideGridTip();
+  renderTableTabAccess();
+  if (tab === 'grille' && !isScenarioActive()){
+    showToast('Table de jeu disponible uniquement pendant un scénario actif');
+    tab = 'citadelle';
+  }
   currentTab = tab;
   document.querySelectorAll('.tabbtn').forEach(function(b){
     b.classList.toggle('active', b.dataset.tab === tab);
@@ -2061,7 +2077,7 @@ function switchTab(tab){
   else if (tab === 'besace') renderBesace();
   else if (tab === 'quetes') renderQuetes();
   else if (tab === 'sandbox') renderSandbox();
-  else if (tab === 'grille') { renderTable(); renderGrid(); requestAnimationFrame(applyGridView); }
+  else if (tab === 'grille') { renderTable(); renderGrid(); requestAnimationFrame(function(){ if (currentTab === 'grille') gridFocusFigure(false); }); }
   else if (tab === 'regles') renderRules();
   else if (tab === 'partie') renderGamePanel();
   else if (tab === 'citadelle') renderCitadelle();
@@ -2077,6 +2093,7 @@ function isScenarioActive(){ return S.scenarioActive === true; }
 
 // ---------------------------------------------------------------- status badges
 function renderStatusBadges(){
+  renderTableTabAccess();
   const el = $('statusBadges');
   let h = '';
   if (S.character){
@@ -4129,6 +4146,9 @@ function renderFigureToolbar(){
   const tool = $('figureToolBtn');
   tool.textContent = validFigureIndex(S.figure) ? 'Déplacer la figurine' : 'Placer la figurine';
   tool.disabled = !S.character || count === 0;
+  const focusBtn = $('gridFocusFigureBtn');
+  focusBtn.disabled = !isScenarioActive() || !validFigureIndex(S.figure);
+  focusBtn.title = validFigureIndex(S.figure) ? 'Ajuster le zoom et centrer la carte qui porte la figurine' : 'Placez d’abord la figurine sur une carte Aventure recto';
   $('figureCancelBtn').style.display = figureAction ? '' : 'none';
   let hint = '';
   if (!S.character) hint = 'Choisissez un personnage pour afficher sa figurine.';
@@ -4339,20 +4359,53 @@ function applyGridView(){
     t.style.setProperty('--figure-circle-pad', tokenCirclePad + 'px');
     t.style.left = tokenCenter.x + 'px'; t.style.top = tokenCenter.y + 'px';
   });
-  // Clamp
+  // Les bornes historiques sont conservées et étendues seulement si nécessaire
+  // pour permettre le centrage exact d'une carte située sur un bord de la grille.
   const vw = wrap.clientWidth, vh = wrap.clientHeight;
   const cw = grid.offsetWidth, ch = grid.offsetHeight;
-  const slack = 40;
+  const slack = 40, pad = 4;
   if (gtx === null || gty === null){
     gtx = cw <= vw ? (vw - cw) / 2 : slack;
     gty = ch <= vh ? (vh - ch) / 2 : slack;
   }
-  if (cw > vw){ gtx = Math.max(vw - cw - slack, Math.min(slack, gtx)); }
-  else { gtx = Math.max(0, Math.min(vw - cw, gtx)); }
-  if (ch > vh){ gty = Math.max(vh - ch - slack, Math.min(slack, gty)); }
-  else { gty = Math.max(0, Math.min(vh - ch, gty)); }
+  const firstX = pad + gcs / 2, firstY = pad + gcs / 2;
+  const lastX = cw - pad - gcs / 2, lastY = ch - pad - gcs / 2;
+  const minX = cw > vw ? Math.min(vw - cw - slack, vw / 2 - lastX) : Math.min(0, vw / 2 - lastX);
+  const maxX = cw > vw ? Math.max(slack, vw / 2 - firstX) : Math.max(vw - cw, vw / 2 - firstX);
+  const minY = ch > vh ? Math.min(vh - ch - slack, vh / 2 - lastY) : Math.min(0, vh / 2 - lastY);
+  const maxY = ch > vh ? Math.max(slack, vh / 2 - firstY) : Math.max(vh - ch, vh / 2 - firstY);
+  gtx = Math.max(minX, Math.min(maxX, gtx));
+  gty = Math.max(minY, Math.min(maxY, gty));
   grid.style.transform = 'translate(' + gtx + 'px,' + gty + 'px)';
   S.cs = gcs; S.tx = gtx; S.ty = gty;
+}
+
+function gridFocusFigure(notify){
+  if (!isScenarioActive()){
+    if (notify) showToast('Table de jeu disponible uniquement pendant un scénario actif');
+    return false;
+  }
+  const index = validFigureIndex(S.figure) ? S.figure : null;
+  if (index === null){
+    gridReset();
+    if (notify) showToast('Figurine non placée : grille ajustée');
+    return false;
+  }
+  const wrap = $('gridWrap');
+  const vw = wrap.clientWidth, vh = wrap.clientHeight;
+  if (!(vw > 0 && vh > 0)) return false;
+  // La carte occupe 80 % de la plus petite dimension disponible, dans les bornes de zoom existantes.
+  gcs = Math.max(32, Math.min(560, Math.floor(Math.min(vw, vh) * 0.8)));
+  const row = Math.floor(index / 20), col = index % 20;
+  const gap = 2, pad = 4;
+  const centerX = pad + col * (gcs + gap) + gcs / 2;
+  const centerY = pad + row * (gcs + gap) + gcs / 2;
+  gtx = vw / 2 - centerX;
+  gty = vh / 2 - centerY;
+  applyGridView();
+  saveState(true);
+  if (notify) showToast('Carte ' + (col + 1) + ' / ' + (row + 1) + ' centrée sur la figurine');
+  return true;
 }
 
 function gridZoom(factor){
@@ -5988,7 +6041,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.34 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.35 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
