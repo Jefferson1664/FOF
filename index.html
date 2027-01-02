@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.40 : choix du deck conservé, préparation automatique -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.40</title>
+<!-- Version 2.41 : choix du deck dans le menu Nouvelle partie -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.41</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -103,6 +103,12 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 .game-action{background:var(--acc); color:#1b1608; border-color:var(--acc); font-weight:bold}
 .game-action.ghost{background:var(--panel2); color:var(--ink); border-color:var(--border); font-weight:normal}
 .game-note{color:var(--mut); font:12px/1.55 'Segoe UI',Arial,sans-serif; margin:10px 0}
+.game-form .game-deck-choice{grid-column:1/-1; border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin:0; min-width:0}
+.game-form .game-deck-choice legend{color:var(--acc); font:13px 'Segoe UI',Arial,sans-serif; padding:0 6px}
+.game-form .game-deck-option{flex-direction:row; align-items:center; gap:9px; color:var(--ink); font-size:13px; cursor:pointer; margin:7px 0}
+.game-form .game-deck-option input{width:auto; margin:0; accent-color:var(--acc); flex:0 0 auto}
+.game-form .game-deck-option:has(input:disabled){opacity:.45; cursor:default}
+.game-form .game-deck-choice .game-note{margin:8px 0 0}
 .game-warning{color:var(--orange); border:1px solid var(--orange); border-radius:7px; padding:9px 11px; font:12px/1.5 'Segoe UI',Arial,sans-serif; margin:10px 0}
 .quest-preview{grid-column:1/-1; display:flex; align-items:center; gap:14px; border:1px solid var(--border); border-radius:8px; background:var(--panel2); padding:10px}
 .quest-preview img{display:block; width:92px; height:92px; object-fit:contain; border-radius:5px}
@@ -888,7 +894,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.40</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.41</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -2645,6 +2651,7 @@ function cancelDeckBuilder(){
   const wasNewGame = !!pendingNewGameScenario;
   const wasScenario = !!pendingDeckScenario;
   pendingNewGameScenario = null;
+  pendingNewGameDeckMode = null;
   pendingDeckScenario = null;
   scenDeckJustRebuilt = false;
   closeModal('deckBuilderModal');
@@ -2707,7 +2714,8 @@ function confirmDeckBuilder(){
   if (ids.length !== 15){ showToast('Cartes Character incomplètes'); return; }
   if (builderSel.length !== 5){ showToast('Choisissez exactement 5 cartes X'); return; }
   const hasExistingCards = S.deck.length > 0 || S.discard.length > 0 || S.blocked.length > 0 || S.hand.some(Boolean);
-  if (hasExistingCards && !confirm('Reconstituer le deck remplacera le paquet, la défausse, les cartes bloquées et la main actuels. Continuer ?')) return;
+  const confirmedNewGameDeck = !!pendingNewGameScenario && pendingNewGameDeckMode === 'new';
+  if (hasExistingCards && !confirmedNewGameDeck && !confirm('Reconstituer le deck remplacera le paquet, la défausse, les cartes bloquées et la main actuels. Continuer ?')) return;
   const deck = ids.concat(builderSel);
   for (let i = deck.length - 1; i > 0; i--){
     const j = Math.floor(Math.random() * (i + 1));
@@ -5469,9 +5477,20 @@ $('tableViewerCards').addEventListener('scroll', hideGridTip);
 let gameView = 'new';
 let newGameDraft = null;
 let pendingNewGameScenario = null;
+let pendingNewGameDeckMode = null;
 const INTRO_QUEST_CARDS = {arthen:'125', brooks:'175', casek:'225', denhom:'275'};
 const GAME_TYPE_LABELS = {story:'Histoire', standard:'Standard', survival:'Survie'};
 
+function isNewBeginningScenario(campId, scenId){
+  return campId === 'newbeg' && scenId === 's1';
+}
+function resolveNewGameDeckMode(campId, scenId, requested){
+  return requested === 'keep' && !isNewBeginningScenario(campId, scenId) && hasActionDeckState() ? 'keep' : 'new';
+}
+function normalizeNewGameDeckDraft(d){
+  d.deckMode = resolveNewGameDeckMode(d.camp, d.scen, d.deckMode);
+  return d.deckMode;
+}
 function ensureNewGameDraft(){
   if (newGameDraft) return newGameDraft;
   const first = charList()[0];
@@ -5480,8 +5499,10 @@ function ensureNewGameDraft(){
     camp:'newbeg',
     scen:'s1',
     recoveryMode:['standard','story','survival'].indexOf(S.recoveryMode) >= 0 ? S.recoveryMode : 'standard',
-    lang:S.lang === 'it' ? 'it' : 'fr'
+    lang:S.lang === 'it' ? 'it' : 'fr',
+    deckMode:hasActionDeckState() ? 'keep' : 'new'
   };
+  normalizeNewGameDeckDraft(newGameDraft);
   return newGameDraft;
 }
 function showGameView(view){
@@ -5497,12 +5518,13 @@ function introQuestForCharacter(c){
 }
 function updateNewGameDraft(field, value){
   const d = ensureNewGameDraft();
-  if (['characterId','camp','scen','recoveryMode','lang'].indexOf(field) < 0) return;
+  if (['characterId','camp','scen','recoveryMode','lang','deckMode'].indexOf(field) < 0) return;
   d[field] = value;
   if (field === 'camp'){
     const camp = CAMPAIGNS[d.camp];
     d.scen = camp && camp.scenarios.length ? camp.scenarios[0].id : '';
   }
+  normalizeNewGameDeckDraft(d);
   renderGamePanel();
 }
 function questPreviewHtml(){
@@ -5522,6 +5544,7 @@ function questPreviewHtml(){
 }
 function newGameFormHtml(){
   const d = ensureNewGameDraft();
+  const deckMode = normalizeNewGameDeckDraft(d);
   const chars = charList();
   const charOptions = chars.map(function(c){
     return '<option value="' + esc(c.id) + '"' + (c.id === d.characterId ? ' selected' : '') + '>'
@@ -5539,16 +5562,29 @@ function newGameFormHtml(){
   const typeOptions = ['story','standard','survival'].map(function(id){
     return '<option value="' + id + '"' + (id === d.recoveryMode ? ' selected' : '') + '>' + GAME_TYPE_LABELS[id] + '</option>';
   }).join('');
+  const deckAvailable = hasActionDeckState();
+  const introScenario = isNewBeginningScenario(d.camp, d.scen);
+  const deckLoadDisabled = introScenario || !deckAvailable;
+  const total = S.deck.length + S.discard.length + S.blocked.length + S.hand.filter(Boolean).length;
+  const deckHint = introScenario
+    ? 'Le scénario « Un nouveau départ » impose un nouveau deck : « Charger un e-deck » est désactivé.'
+    : (!deckAvailable
+      ? 'Aucun deck sauvegardé disponible : la constitution d’un nouveau deck 15 + 5 est obligatoire.'
+      : total + ' carte' + (total > 1 ? 's' : '') + ' Action sauvegardée' + (total > 1 ? 's' : '') + ' : le chargement conserve le paquet, son ordre, la défausse, les cartes bloquées et la main, sans pioche automatique.');
   return '<div class="game-view"><h3>Nouvelle partie</h3>'
-    + '<p class="game-note">La création remplace la partie actuelle après confirmation. Le choix entre conserver le deck précédent ou en constituer un nouveau est conservé. Les PV, la première carte et les autres valeurs de préparation sont ensuite appliqués automatiquement, sans troisième menu.</p>'
+    + '<p class="game-note">La création remplace la partie actuelle après confirmation. Choisissez ci-dessous entre un nouveau deck et le deck sauvegardé. Les PV, la première carte et les autres valeurs de préparation sont ensuite appliqués automatiquement, sans troisième menu.</p>'
     + '<div class="game-form">'
     + '<label>Personnage<select id="newGameCharacter" onchange="updateNewGameDraft(\'characterId\',this.value)">' + charOptions + '</select></label>'
     + '<label>Type de partie<select id="newGameType" onchange="updateNewGameDraft(\'recoveryMode\',this.value)">' + typeOptions + '</select></label>'
     + '<label>Langue de traduction<select id="newGameLang" onchange="updateNewGameDraft(\'lang\',this.value)"><option value="fr"' + (d.lang === 'fr' ? ' selected' : '') + '>Français</option><option value="it"' + (d.lang === 'it' ? ' selected' : '') + '>Italiano</option></select></label>'
     + '<label>Campagne<select id="newGameCamp" onchange="updateNewGameDraft(\'camp\',this.value)">' + campOptions + '</select></label>'
     + '<label>Scénario<select id="newGameScenario" onchange="updateNewGameDraft(\'scen\',this.value)">' + scenOptions + '</select></label>'
+    + '<fieldset class="game-deck-choice"><legend>Deck Action</legend>'
+    + '<label class="game-deck-option" for="newGameDeckNew"><input type="radio" name="newGameDeckMode" id="newGameDeckNew" value="new"' + (deckMode === 'new' ? ' checked' : '') + ' onchange="updateNewGameDraft(\'deckMode\',\'new\')"> Constituer un nouveau deck (15 Character + 5 X)</label>'
+    + '<label class="game-deck-option" for="newGameDeckLoad"><input type="radio" name="newGameDeckMode" id="newGameDeckLoad" value="keep"' + (deckMode === 'keep' ? ' checked' : '') + (deckLoadDisabled ? ' disabled' : '') + ' onchange="updateNewGameDraft(\'deckMode\',\'keep\')"> Charger un e-deck (continuer avec le deck sauvegardé)</label>'
+    + '<p class="game-note" id="newGameDeckHint">' + deckHint + '</p></fieldset>'
     + questPreviewHtml()
-    + '<div class="game-form-actions"><button type="button" class="game-action" onclick="createNewGame()">Choisir le deck et démarrer la partie</button></div>'
+    + '<div class="game-form-actions"><button type="button" class="game-action" onclick="createNewGame()">Démarrer la partie</button></div>'
     + '</div></div>';
 }
 function createNewGame(){
@@ -5563,9 +5599,10 @@ function createNewGame(){
     showToast('Personnage, campagne ou scénario invalide');
     return false;
   }
+  const deckMode = resolveNewGameDeckMode(campId, scenId, d.deckMode);
   if ((S.character || S.camp || Object.keys(S.grid || {}).length)
     && !confirm('Créer une nouvelle partie remplacera la partie actuelle. Continuer ?')) return false;
-  d.characterId = characterId; d.camp = campId; d.scen = scenId;
+  d.characterId = characterId; d.camp = campId; d.scen = scenId; d.deckMode = deckMode;
   d.recoveryMode = ['standard','story','survival'].indexOf(type) >= 0 ? type : 'standard';
   d.lang = lang === 'it' ? 'it' : 'fr';
   const previousAction = {
@@ -5587,6 +5624,7 @@ function createNewGame(){
   applyCharacterToState(c);
   // La carte Quête est attribuée dans applyScenInit(), après les réinitialisations.
   pendingNewGameScenario = scenId;
+  pendingNewGameDeckMode = deckMode;
   saveState(true);
   renderAll();
   startScenario(scenId);
@@ -6139,7 +6177,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.40 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.41 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -6180,6 +6218,7 @@ function pickCamp(cid){
   S.camp = cid;
   S.scenarioActive = false;
   pendingNewGameScenario = null;
+  pendingNewGameDeckMode = null;
   pendingDeckScenario = null;
   scenDeckJustRebuilt = false;
   S.banned = {}; S.disc = {}; S.zoneDrawn = {}; S.sandbox = [];
@@ -6250,9 +6289,22 @@ function startScenario(sid){
   scenInitId = sid;
   pendingDeckScenario = null;
   scenDeckJustRebuilt = false;
-  scenDeckPreference = hasActionDeckState() ? 'keep' : 'rebuild';
+  const newGameDeckMode = pendingNewGameScenario
+    ? resolveNewGameDeckMode(S.camp, sid, pendingNewGameDeckMode || (newGameDraft && newGameDraft.deckMode) || 'new')
+    : null;
+  scenDeckPreference = newGameDeckMode === 'keep' ? 'keep'
+    : (newGameDeckMode === 'new' ? 'rebuild' : (hasActionDeckState() ? 'keep' : 'rebuild'));
   // Le menu boot est masqué avant le constructeur, le choix du deck ou le démarrage direct.
   $('boot').classList.add('hidden');
+  if (newGameDeckMode){
+    if (newGameDeckMode === 'keep'){
+      openScenInit(true);
+    } else {
+      pendingDeckScenario = sid;
+      openDeckBuilder();
+    }
+    return true;
+  }
   if (isFirstCampaignScenario(sid) && (!hasActionDeckState() || pendingNewGameScenario)){
     pendingDeckScenario = sid;
     openDeckBuilder();
@@ -6268,6 +6320,7 @@ function cancelScenInit(){
   scenInitId = null;
   if (pendingNewGameScenario){
     pendingNewGameScenario = null;
+    pendingNewGameDeckMode = null;
     switchTab('partie');
     showGameView('new');
   } else {
@@ -6394,6 +6447,7 @@ function applyScenInit(){
   S.scenarioActive = true;
   const shouldAssignIntroQuest = !!pendingNewGameScenario;
   pendingNewGameScenario = null;
+  pendingNewGameDeckMode = null;
   S.grid = {}; // un nouveau scénario repart d’une grille vide, sans conserver l’ancienne partie
   S.figure = null;
   S.figurePos = normalizeFigurePosition(null);
@@ -6517,6 +6571,7 @@ function importSave(input){
       saveState(true);
       newGameDraft = null;
       pendingNewGameScenario = null;
+      pendingNewGameDeckMode = null;
       pendingDeckScenario = null;
       scenDeckJustRebuilt = false;
       scenDeckPreference = 'keep';

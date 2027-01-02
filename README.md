@@ -85,6 +85,11 @@ Correction des tables 3.7 : les German/Enemy Force Packages conservent désormai
 ## v0.7.6
 Vérification des tables de mission à partir des tableaux PDF structurés pour toutes les missions : Enemy Higher HQ Events, Enemy Force Packages et, lorsqu’elle existe, Package Placement. Les cellules sont désormais conservées intégralement et rendues en véritables colonnes sans troncature.
 
+## The 7th Citadel : assistant solo v2.41
+
+- Application : https://jefferson1664.github.io/FOF/
+- Version 2.41 : le menu Nouvelle partie demande maintenant explicitement entre « Constituer un nouveau deck » et « Charger un e-deck ». Le chargement utilise le deck Action actuellement sauvegardé dans le navigateur et préserve son ordre, la défausse, les cartes bloquées et la main, sans pioche automatique ni second menu. Le nouveau deck ouvre directement le constructeur 15 Character + 5 X, puis démarre avec deux cartes piochées. Pour le scénario « Un nouveau départ » (newbeg/s1), « Charger un e-deck » est désactivé et le nouveau deck est imposé ; cette option est aussi désactivée lorsqu’aucun deck n’est sauvegardé. Validation simulée sous Node : 1 152 contrôles fonctionnels et 42 contrôles d’intégrité, sans essai sur iPad physique ou dans un navigateur graphique.
+
 ## The 7th Citadel : assistant solo v2.40
 
 - Application : https://jefferson1664.github.io/FOF/
