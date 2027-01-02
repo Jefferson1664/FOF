@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.43.1 : onglet Royaume renommé -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.43.1</title>
+<!-- Version 2.44 : préparatifs de la Citadelle -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.44</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -894,7 +894,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.43.1</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.44</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -5528,6 +5528,7 @@ function showGameView(view){
     return;
   }
   if (['prep','load','save','finish'].indexOf(view) < 0) view = 'hub';
+  if (view === 'prep' && gameView !== 'prep') reunitePrepActionDeck();
   gameView = view;
   if (currentTab === 'citadelle') renderCitadelle();
   else switchTab('citadelle');
@@ -5693,6 +5694,150 @@ function renderGamePanel(){
   if (!panel) return;
   panel.innerHTML = '<h2>Nouvelle campagne</h2>' + newGameFormHtml();
 }
+
+// ---------------------------------------------------------------- préparatifs de la Citadelle
+const PREP_GUIDE = {
+  fr: {
+    instructions:"Chaque joueur mélange son deck Action et pioche 2 cartes pour former sa main de départ. Rendez toutes les cartes « L’espoir renaît ! » qui sont bloquées. Pensez à consulter vos quêtes secondaires, les cartes de la Carte du Monde et les effets de vos bâtiments construits. Mettez une carte 075 en jeu. Chaque joueur place sa figurine dessus.",
+    hopeTitle:"L’espoir renaît !, carte 099",
+    hope:"À tout moment, vous pouvez bloquer cette carte et toutes vos autres cartes « L’espoir renaît ! » pour que les personnages se partagent 10 points de vie. Sinon, effectuez son action Réfléchir : cochez 1 symbole sur la page Destinée et appliquez son effet. Certains symboles permettent d’acquérir des compétences avancées ou réflexes à mélanger dans le deck Action, notamment avec l’Académie. Pensez à utiliser ces cartes avant de les rendre si le livret le demande.",
+    draw:"Piocher 2 cartes",
+    drawNote:"La pioche est manuelle et reste limitée par les places libres dans la main et par les cartes disponibles.",
+    scenarioTitle:"Quel scénario de la campagne lance-t-on ?",
+    scenarioButton:"Préparer le scénario sélectionné",
+    noCampaign:"Aucune campagne en cours. Créez ou chargez une partie pour choisir un scénario.",
+    noCharacter:"Sélectionnez un personnage avant de lancer un scénario."
+  },
+  it: {
+    instructions:"Ogni giocatore mescola il proprio mazzo Azione e pesca 2 carte per formare la mano iniziale. Restituite tutte le carte « La speranza rinata! » bloccate. Ricordate di consultare le missioni secondarie, le carte della Mappa del Mondo e gli effetti degli edifici costruiti. Mettete in gioco una carta 075. Ogni giocatore posiziona la propria pedina su di essa.",
+    hopeTitle:"La speranza rinata!, carta 099",
+    hope:"In qualsiasi momento, puoi bloccare questa carta e tutte le altre carte « La speranza rinata! » per fare condividere 10 punti vita ai personaggi. Altrimenti, esegui la sua azione Riflettere: segna 1 simbolo sulla pagina Destino e applica il suo effetto. Alcuni simboli permettono di acquisire competenze avanzate o riflessi da mescolare nel mazzo Azione, soprattutto con l’Accademia. Ricorda di usare queste carte prima di restituirle, se il libretto lo richiede.",
+    draw:"Pesca 2 carte",
+    drawNote:"La pesca è manuale e resta limitata dagli spazi liberi nella mano e dalle carte disponibili.",
+    scenarioTitle:"Quale scenario della campagna vuole avviare?",
+    scenarioButton:"Prepara lo scenario selezionato",
+    noCampaign:"Nessuna campagna in corso. Crea o carica una partita per scegliere uno scenario.",
+    noCharacter:"Seleziona un personaggio prima di avviare uno scenario."
+  },
+  en: {
+    instructions:"Each player shuffles their Action Deck and draws 2 cards from it to form their starting hand. Return all the « Hope reborn! » cards that are blocked. Remember to look up your side quests, the cards in the World Map, and the effects of your built buildings. Put a 075 card into play. Each player places their figure onto it.",
+    hopeTitle:"Hope reborn!, card 099",
+    hope:"At any time, you may block this card and all your other Hope reborn! cards so the characters share 10 life points. Otherwise, take its think action: check 1 symbol on the Destiny page and apply its effect. Some symbols let you gain Advanced or Reflex Skill cards and shuffle them into your Action Deck, including with the Academy. Remember to use these cards before returning them if the booklet instructs you to do so.",
+    draw:"Draw 2 cards",
+    drawNote:"Drawing is manual and remains limited by free hand slots and available cards.",
+    scenarioTitle:"Which campaign scenario are we launching?",
+    scenarioButton:"Prepare the selected scenario",
+    noCampaign:"No campaign in progress. Create or load a game to choose a scenario.",
+    noCharacter:"Select a character before launching a scenario."
+  }
+};
+let prepShuffleResult = null;
+let prepSelectedScenario = null;
+function prepLang(){ return S.lang === 'it' ? 'it' : (S.lang === 'en' ? 'en' : 'fr'); }
+function prepText(key){ return PREP_GUIDE[prepLang()][key] || PREP_GUIDE.fr[key]; }
+function shufflePrepCards(cards){
+  for (let i = cards.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = cards[i]; cards[i] = cards[j]; cards[j] = tmp;
+  }
+  return cards;
+}
+function reunitePrepActionDeck(){
+  if (isPlateauActive()) return null;
+  const moved = S.discard.length;
+  S.deck = S.deck.concat(S.discard);
+  S.discard = [];
+  shufflePrepCards(S.deck);
+  resolutionDeckChanged();
+  saveState(true);
+  prepShuffleResult = {moved:moved, total:S.deck.length};
+  return prepShuffleResult;
+}
+function prepShuffleMessage(){
+  if (!prepShuffleResult) return '';
+  const r = prepShuffleResult;
+  if (prepLang() === 'it') return r.moved + ' carte dalla scarto riunite al mazzo, poi ' + r.total + ' carte mescolate. Mano e carte bloccate invariate.';
+  if (prepLang() === 'en') return r.moved + ' cards moved from the discard pile into the deck, then ' + r.total + ' cards shuffled. Hand and blocked cards unchanged.';
+  return r.moved + ' carte' + (r.moved > 1 ? 's' : '') + ' de la défausse réunie' + (r.moved > 1 ? 's' : '') + ' au deck, puis ' + r.total + ' carte' + (r.total > 1 ? 's' : '') + ' mélangée' + (r.total > 1 ? 's' : '') + '. Main et cartes bloquées inchangées.';
+}
+function ensurePrepScenarioSelection(){
+  const camp = S.camp && CAMPAIGNS[S.camp] ? CAMPAIGNS[S.camp] : null;
+  if (!camp){ prepSelectedScenario = null; return null; }
+  const valid = function(sid){ return camp.scenarios.some(function(sc){ return sc.id === sid; }); };
+  if (!valid(prepSelectedScenario)) prepSelectedScenario = valid(S.scen) ? S.scen : camp.scenarios[0].id;
+  return prepSelectedScenario;
+}
+function prepScenarioSelection(sid){
+  const camp = S.camp && CAMPAIGNS[S.camp] ? CAMPAIGNS[S.camp] : null;
+  if (!camp || !camp.scenarios.some(function(sc){ return sc.id === sid; })) return false;
+  prepSelectedScenario = sid;
+  return true;
+}
+function drawCitadelleStartingHand(){
+  if (isPlateauActive()){
+    showToast('Les préparatifs sont terminés depuis le lancement du Plateau');
+    return 0;
+  }
+  const before = S.deck.length;
+  drawStartingHand(2);
+  const drawn = before - S.deck.length;
+  saveState(true);
+  renderAll();
+  const message = prepLang() === 'it' ? drawn + ' carta/e pescata/e.'
+    : (prepLang() === 'en' ? drawn + ' card(s) drawn.' : drawn + ' carte' + (drawn > 1 ? 's' : '') + ' piochée' + (drawn > 1 ? 's' : '') + '.');
+  showToast(message);
+  return drawn;
+}
+function startPrepScenario(){
+  const camp = S.camp && CAMPAIGNS[S.camp] ? CAMPAIGNS[S.camp] : null;
+  if (!camp){ showToast(prepText('noCampaign')); return false; }
+  const select = $('prepScenarioSelect');
+  const sid = select && select.value ? select.value : ensurePrepScenarioSelection();
+  if (!prepScenarioSelection(sid)){ showToast('Scénario invalide'); return false; }
+  if (!S.character){ showToast(prepText('noCharacter')); return false; }
+  if (isPlateauActive()){ showToast('Terminez le scénario avant de relancer les préparatifs'); return false; }
+  if (isScenarioActive()){
+    const warning = prepLang() === 'it' ? 'Avviare questo scenario sostituirà la preparazione attuale e svuoterà la griglia. Continuare?'
+      : (prepLang() === 'en' ? 'Launching this scenario will replace the current setup and clear the grid. Continue?' : 'Lancer ce scénario remplacera la préparation actuelle et videra la grille. Continuer ?');
+    if (!confirm(warning)) return false;
+  }
+  return startScenario(sid);
+}
+function renderCitadellePrepPanel(){
+  const camp = S.camp && CAMPAIGNS[S.camp] ? CAMPAIGNS[S.camp] : null;
+  const selected = ensurePrepScenarioSelection();
+  const freeSlots = S.hand.filter(function(c){ return !c; }).length;
+  const drawDisabled = isPlateauActive() || S.deck.length === 0 || freeSlots === 0;
+  const title = prepLang() === 'it' ? 'Preparativi' : (prepLang() === 'en' ? 'Preparation' : 'Préparatifs');
+  const counts = prepLang() === 'it'
+    ? 'Mazzo Action: ' + S.deck.length + ' · Scarto: ' + S.discard.length + ' · Main: ' + S.hand.filter(Boolean).length + '/4 · Bloccate: ' + S.blocked.length
+    : (prepLang() === 'en' ? 'Action Deck: ' + S.deck.length + ' · Discard: ' + S.discard.length + ' · Hand: ' + S.hand.filter(Boolean).length + '/4 · Blocked: ' + S.blocked.length
+      : 'Deck Action : ' + S.deck.length + ' · Défausse : ' + S.discard.length + ' · Main : ' + S.hand.filter(Boolean).length + '/4 · Bloquées : ' + S.blocked.length);
+  let h = '<div class="game-view" id="citadellePrepPanel"><h3>' + esc(title) + '</h3>';
+  const shuffleMessage = prepShuffleMessage();
+  if (shuffleMessage) h += '<p class="game-note" id="prepShuffleNotice">' + esc(shuffleMessage) + '</p>';
+  h += '<p id="prepInstructions">' + esc(prepText('instructions')) + '</p>';
+  h += '<p class="game-note" id="prepActionCounts">' + esc(counts) + '</p>';
+  h += '<button type="button" class="game-action" id="prepDrawBtn" onclick="drawCitadelleStartingHand()"' + (drawDisabled ? ' disabled aria-disabled="true"' : '') + '>' + esc(prepText('draw')) + '</button>';
+  h += '<p class="game-note">' + esc(prepText('drawNote')) + '</p>';
+  h += '<div class="game-warning" id="prepHopeReminder"><h4>' + esc(prepText('hopeTitle')) + '</h4><p>' + esc(prepText('hope')) + '</p></div>';
+  h += '<h4>' + esc(prepText('scenarioTitle')) + '</h4>';
+  if (camp && selected){
+    const scenarioWord = prepLang() === 'it' ? 'Scenario' : (prepLang() === 'en' ? 'Scenario' : 'Scénario');
+    h += '<label for="prepScenarioSelect">' + esc((camp.name[S.lang] || camp.name.en)) + '</label>';
+    h += '<select id="prepScenarioSelect" onchange="prepScenarioSelection(this.value)">';
+    camp.scenarios.forEach(function(sc){
+      h += '<option value="' + esc(sc.id) + '"' + (sc.id === selected ? ' selected' : '') + '>' + esc(scenarioWord + ' ' + sc.n + ' · ' + (sc.title[S.lang] || sc.title.en)) + '</option>';
+    });
+    h += '</select>';
+    h += '<button type="button" class="game-action" id="prepStartScenarioBtn" onclick="startPrepScenario()"' + (!S.character || isPlateauActive() ? ' disabled aria-disabled="true"' : '') + '>' + esc(prepText('scenarioButton')) + '</button>';
+    if (!S.character) h += '<p class="game-note">' + esc(prepText('noCharacter')) + '</p>';
+  } else {
+    h += '<p class="game-note" id="prepNoCampaign">' + esc(prepText('noCampaign')) + '</p>';
+  }
+  return h + '</div>';
+}
+
 function renderCitadelle(){
   const panel = $('citadellePanel');
   if (!panel) return;
@@ -5717,7 +5862,7 @@ function renderCitadelle(){
     + '<button type="button" class="' + (view === 'finish' && started ? 'active' : '') + '" onclick="showGameView(\'finish\')"' + (started ? '' : ' disabled aria-disabled="true"') + '>Fin de scénario</button>'
     + '</div>';
   if (view === 'prep'){
-    h += '<div class="game-view"><h3>Préparatifs</h3><div class="citadelle-message">Préparatifs : à définir plus tard.<br>Lorsque le scénario est prêt, utilisez « C’est parti » pour ouvrir le Plateau de jeu.</div></div>';
+    h += renderCitadellePrepPanel();
   } else if (view === 'load'){
     h += '<div class="game-view"><h3>Charger une sauvegarde</h3><p class="game-note">Sélectionnez une sauvegarde JSON exportée par cette application. La campagne mémorisée et l’état de scénario actif sont restaurés avec la partie.</p>'
       + '<label class="game-file">Fichier de sauvegarde<input type="file" id="gameFileInput" accept=".json,application/json" onchange="importSave(this)"></label></div>';
@@ -6220,7 +6365,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.43.1 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.44 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'

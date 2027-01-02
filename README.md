@@ -85,6 +85,13 @@ Correction des tables 3.7 : les German/Enemy Force Packages conservent désormai
 ## v0.7.6
 Vérification des tables de mission à partir des tableaux PDF structurés pour toutes les missions : Enemy Higher HQ Events, Enemy Force Packages et, lorsqu’elle existe, Package Placement. Les cellules sont désormais conservées intégralement et rendues en véritables colonnes sans troncature.
 
+## The 7th Citadel : assistant solo v2.44
+
+- Application : https://jefferson1664.github.io/FOF/
+- Version 2.44 : l’ouverture de Préparatifs réunit toute la défausse Action dans le deck puis mélange l’ensemble, sans toucher à la main ni aux cartes bloquées. Un bouton séparé pioche jusqu’à deux cartes, dans la limite des places et des cartes disponibles.
+- Le panneau affiche les consignes dans la langue active, le sélecteur des scénarios de la campagne en cours et le rappel d’usage des cartes 099 « L’espoir renaît ! » : partage de 10 PV ou action Réfléchir sur la page Destinée, avec les gains de compétences à ajouter au deck Action. Le lancement d’un scénario déjà préparé demande confirmation car la grille sera vidée.
+- Validation simulée sous Node : 1 162 contrôles fonctionnels et 31 contrôles d’intégrité, sans essai sur iPad physique ou dans un navigateur graphique.
+
 ## The 7th Citadel : assistant solo v2.43.1
 
 - Application : https://jefferson1664.github.io/FOF/
