@@ -85,6 +85,11 @@ Correction des tables 3.7 : les German/Enemy Force Packages conservent désormai
 ## v0.7.6
 Vérification des tables de mission à partir des tableaux PDF structurés pour toutes les missions : Enemy Higher HQ Events, Enemy Force Packages et, lorsqu’elle existe, Package Placement. Les cellules sont désormais conservées intégralement et rendues en véritables colonnes sans troncature.
 
+## The 7th Citadel : assistant solo v2.37
+
+- Application : https://jefferson1664.github.io/FOF/
+- Version 2.37 : les traductions FR/IT conservent désormais les changements de paragraphe présents dans les textes. Dans les fiches de cartes, le bac à sable, la résolution, les inventaires et les infobulles de la grille et de la Table, chaque paragraphe commence sur une nouvelle ligne avec une ligne vide de séparation. Les simples retours à la ligne dus à la mise en page OCR sont fusionnés en espaces à l’intérieur d’un paragraphe. Le HTML reste échappé, les textes traduits et les données FR/IT sont strictement inchangés, ainsi que les sauvegardes et les autres mécanismes. Validation simulée sous Node : 1 059 contrôles fonctionnels et 30 contrôles d’intégrité, sans essai sur iPad physique ou dans un navigateur graphique.
+
 ## The 7th Citadel : assistant solo v2.36
 
 - Application : https://jefferson1664.github.io/FOF/

@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.36 : préparation du scénario dans le menu supérieur -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.36</title>
+<!-- Version 2.37 : sauts de paragraphe conservés dans les traductions -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.37</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -879,7 +879,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.36</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.37</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -1629,13 +1629,19 @@ function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace
 function trTxt(t){ return t ? esc(String(t).replace(/\s+/g, ' ').trim()) : ''; }
 function translatedText(fr, it){
   const value = S.lang === 'it' ? it : fr;
-  return value ? String(value).replace(/\s+/g, ' ').trim() : '';
+  if (!value) return '';
+  return String(value).replace(/\r\n?/g, '\n').split(/\n[\t ]*\n+/).map(function(paragraph){
+    return paragraph.replace(/\s+/g, ' ').trim();
+  }).filter(function(paragraph){ return paragraph; }).join('\n\n');
+}
+function translationTextHtml(text){
+  return text ? esc(text).replace(/\n\n/g, '<br><br>') : '';
 }
 function translationHtml(fr, it, extraClass){
   const text = translatedText(fr, it);
   const missing = S.lang === 'it' ? 'Traduzione non disponibile.' : 'Traduction non disponible.';
   const className = 'card-translation' + (extraClass ? ' ' + extraClass : '') + (text ? '' : ' card-translation-missing');
-  return '<div class="' + className + '">' + (text ? trTxt(text) : esc(missing)) + '</div>';
+  return '<div class="' + className + '">' + (text ? translationTextHtml(text) : esc(missing)) + '</div>';
 }
 function cellTranslationHtml(cell, ci, extraClass){
   if (cell && cell.t === 'E') return '';
@@ -4287,7 +4293,7 @@ function gridTipHtml(cell){
   let h = '<div class="tip-num">' + esc(ci.label) + '</div>';
   if (ci.img && IMG[ci.img]) h += '<img class="card" src="' + IMG[ci.img] + '" alt="">';
   h += '<div class="tip-tr"><span class="tip-lg">' + esc(S.lang.toUpperCase()) + '</span><p>'
-    + (text ? trTxt(text) : esc(missing)) + '</p></div>';
+    + (text ? translationTextHtml(text) : esc(missing)) + '</p></div>';
   return h;
 }
 function toggleGridTranslation(i){
@@ -5384,7 +5390,7 @@ function tableHoverHtml(source){
   let html = '<div class="tip-num">' + esc(label) + '</div>';
   if (img) html += '<img class="card" src="' + img + '" alt="">';
   html += '<div class="tip-tr"><span class="tip-lg">' + esc(S.lang.toUpperCase()) + '</span><p>'
-    + (text ? trTxt(text) : esc(missing)) + '</p></div>';
+    + (text ? translationTextHtml(text) : esc(missing)) + '</p></div>';
   if (automatic) html += '<div class="table-hover-auto">Traduction automatique à vérifier avec le recto.</div>';
   return html;
 }
@@ -6102,7 +6108,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.36 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.37 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
