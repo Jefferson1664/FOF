@@ -85,6 +85,11 @@ Correction des tables 3.7 : les German/Enemy Force Packages conservent désormai
 ## v0.7.6
 Vérification des tables de mission à partir des tableaux PDF structurés pour toutes les missions : Enemy Higher HQ Events, Enemy Force Packages et, lorsqu’elle existe, Package Placement. Les cellules sont désormais conservées intégralement et rendues en véritables colonnes sans troncature.
 
+## The 7th Citadel : assistant solo v2.36
+
+- Application : https://jefferson1664.github.io/FOF/
+- Version 2.36 : la préparation du scénario n’utilise plus une fenêtre superposée. Les questions sur le nombre de joueurs, les PV, la première carte Aventure, la main de départ et les avertissements sont remontées dans un panneau du menu supérieur, directement sous la barre de navigation. Le bouton « Démarrer le scénario » de cette barre ouvre ce panneau pour le scénario sélectionné ; sans campagne ni scénario, il oriente vers le formulaire de nouvelle partie. Pendant un scénario actif, ce bouton est désactivé pour éviter une réinitialisation accidentelle. Le bouton de confirmation conserve le libellé « Démarrer le scénario » et applique exactement les mêmes calculs qu’auparavant. Les identifiants de champs, les sauvegardes, les campagnes, les figurines et les autres mécanismes sont inchangés.
+
 ## The 7th Citadel : assistant solo v2.35
 
 - Application : https://jefferson1664.github.io/FOF/
