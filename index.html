@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.37 : sauts de paragraphe conservés dans les traductions -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.37</title>
+<!-- Version 2.38 : continuité du paquet Action entre scénarios -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.38</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -879,7 +879,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.37</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.38</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -922,6 +922,17 @@ details.spoiler .mdsec{padding:4px 14px 12px}
     </div>
     <div class="scen-note" id="scenInitTake" style="display:none"></div>
     <div class="scen-note" id="scenInitGridWarn">Au démarrage, la grille actuelle sera vidée, puis la préparation du scénario sera posée.</div>
+    <div id="scenDeckChoiceRow" style="display:none">
+      <div class="scen-note">Pour ce scénario, choisissez si le paquet Action de la partie précédente convient ou s’il faut en constituer un nouveau selon les règles 15 Character + 5 X.</div>
+      <label class="scen-check" for="scenDeckKeep">
+        <input type="radio" name="scenDeckPreference" id="scenDeckKeep" value="keep" checked onchange="scenDeckPreferenceChange('keep')"> Conserver le deck de la partie précédente (par défaut)
+      </label>
+      <label class="scen-check" for="scenDeckRebuild">
+        <input type="radio" name="scenDeckPreference" id="scenDeckRebuild" value="rebuild" onchange="scenDeckPreferenceChange('rebuild')"> Constituer un nouveau deck de départ comme pour le premier scénario
+      </label>
+      <div class="scen-note" id="scenDeckChoiceHint"></div>
+    </div>
+    <div class="scen-note" id="scenDeckRebuiltNote" style="display:none">Nouveau deck de 20 cartes constitué et mélangé. La main, la défausse et les cartes bloquées ont été réinitialisées par le constructeur ; la pioche de départ est proposée.</div>
     <div class="scen-warn" id="scenInitDeckWarn" style="display:none">
       Le paquet Action n'a pas encore été constitué pour cette menace.
       <button class="ghost" onclick="openDeckBuilder()" style="margin-left:8px;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid var(--orange);background:var(--panel2);color:var(--ink);cursor:pointer;font-family:inherit">Constituer le paquet (15 + 5 cartes)</button>
@@ -2103,9 +2114,7 @@ function openScenarioMenuFromTab(){
     showToast('Choisissez d’abord une campagne et un scénario');
     return false;
   }
-  scenInitId = S.scen;
-  openScenInit();
-  return true;
+  return startScenario(S.scen);
 }
 function openScenarioMenu(){
   const panel = $('scenInitModal');
@@ -2625,11 +2634,16 @@ function openDeckBuilder(){
 }
 function cancelDeckBuilder(){
   const wasNewGame = !!pendingNewGameScenario;
+  const wasScenario = !!pendingDeckScenario;
   pendingNewGameScenario = null;
+  pendingDeckScenario = null;
+  scenDeckJustRebuilt = false;
   closeModal('deckBuilderModal');
   if (wasNewGame){
     switchTab('partie');
     showGameView('new');
+  } else if (wasScenario){
+    openBoot('scen');
   }
 }
 function renderDeckBuilder(){
@@ -2697,11 +2711,16 @@ function confirmDeckBuilder(){
   S.deckCamp = S.camp || null;
   resolutionDeckChanged();
   saveState(true);
-  const nextScenario = pendingNewGameScenario;
+  const nextScenario = pendingNewGameScenario || pendingDeckScenario;
+  pendingDeckScenario = null;
   closeModal('deckBuilderModal');
   renderAll();
   if (nextScenario){
-    startScenario(nextScenario);
+    scenInitId = nextScenario;
+    scenDeckJustRebuilt = true;
+    scenDeckPreference = 'keep';
+    $('boot').classList.add('hidden');
+    openScenInit();
     showToast('Paquet Action constitué : 20 cartes mélangées · répondez aux questions dans le menu supérieur');
   } else {
     showToast('Paquet Action constitué : 20 cartes mélangées');
@@ -5513,7 +5532,7 @@ function newGameFormHtml(){
     return '<option value="' + id + '"' + (id === d.recoveryMode ? ' selected' : '') + '>' + GAME_TYPE_LABELS[id] + '</option>';
   }).join('');
   return '<div class="game-view"><h3>Nouvelle partie</h3>'
-    + '<p class="game-note">La création remplace la partie actuelle après confirmation. Le paquet Action de 15 cartes Character + 5 cartes X est ensuite constitué avec l’outil existant.</p>'
+    + '<p class="game-note">La création remplace la partie actuelle après confirmation. Au scénario 1, le deck 15 Character + 5 X est constitué avec l’outil existant. Aux scénarios suivants, vous pouvez conserver le deck précédent, présélectionné, ou le reconstituer.</p>'
     + '<div class="game-form">'
     + '<label>Personnage<select id="newGameCharacter" onchange="updateNewGameDraft(\'characterId\',this.value)">' + charOptions + '</select></label>'
     + '<label>Type de partie<select id="newGameType" onchange="updateNewGameDraft(\'recoveryMode\',this.value)">' + typeOptions + '</select></label>'
@@ -5521,7 +5540,7 @@ function newGameFormHtml(){
     + '<label>Campagne<select id="newGameCamp" onchange="updateNewGameDraft(\'camp\',this.value)">' + campOptions + '</select></label>'
     + '<label>Scénario<select id="newGameScenario" onchange="updateNewGameDraft(\'scen\',this.value)">' + scenOptions + '</select></label>'
     + questPreviewHtml()
-    + '<div class="game-form-actions"><button type="button" class="game-action" onclick="createNewGame()">Constituer le paquet et préparer le scénario</button></div>'
+    + '<div class="game-form-actions"><button type="button" class="game-action" onclick="createNewGame()">Préparer le scénario et choisir le deck</button></div>'
     + '</div></div>';
 }
 function createNewGame(){
@@ -5541,11 +5560,15 @@ function createNewGame(){
   d.characterId = characterId; d.camp = campId; d.scen = scenId;
   d.recoveryMode = ['standard','story','survival'].indexOf(type) >= 0 ? type : 'standard';
   d.lang = lang === 'it' ? 'it' : 'fr';
+  const previousAction = {
+    deck:(S.deck || []).slice(), discard:(S.discard || []).slice(), blocked:(S.blocked || []).slice(),
+    hand:(S.hand || [null, null, null, null]).slice(), deckCamp:S.deckCamp || null
+  };
   const view = {cs:S.cs || 60, tx:S.tx, ty:S.ty};
   S = {
     lang:d.lang, recoveryMode:d.recoveryMode, camp:campId, scen:scenId, scenarioActive:false,
-    players:1, deckCamp:null, character:null, hp:0, hpMax:0,
-    deck:[], discard:[], blocked:[], hand:[null,null,null,null],
+    players:1, deckCamp:previousAction.deckCamp, character:null, hp:0, hpMax:0,
+    deck:previousAction.deck, discard:previousAction.discard, blocked:previousAction.blocked, hand:previousAction.hand,
     besace:Array(12).fill(null), quetes:Array(12).fill(null),
     banned:{}, disc:{}, zoneDrawn:{}, grid:{}, figure:null, figurePos:normalizeFigurePosition(null),
     sandbox:[], resolution:{gridIndex:null}, cs:view.cs, tx:view.tx, ty:view.ty
@@ -5558,7 +5581,7 @@ function createNewGame(){
   pendingNewGameScenario = scenId;
   saveState(true);
   renderAll();
-  openDeckBuilder();
+  startScenario(scenId);
   return true;
 }
 function assignIntroQuestToState(){
@@ -6108,7 +6131,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.37 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.38 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -6149,6 +6172,8 @@ function pickCamp(cid){
   S.camp = cid;
   S.scenarioActive = false;
   pendingNewGameScenario = null;
+  pendingDeckScenario = null;
+  scenDeckJustRebuilt = false;
   S.banned = {}; S.disc = {}; S.zoneDrawn = {}; S.sandbox = [];
   S.figure = null;
   S.figurePos = normalizeFigurePosition(null);
@@ -6168,16 +6193,65 @@ function pickCamp(cid){
 // ---------------------------------------------------------------- scenario initialization
 
 let scenInitId = null;
+let pendingDeckScenario = null;
+let scenDeckPreference = 'keep';
+let scenDeckJustRebuilt = false;
 
+function hasActionDeckState(){
+  return S.deck.length > 0 || S.discard.length > 0 || S.blocked.length > 0 || S.hand.some(Boolean);
+}
+function isFirstCampaignScenario(sid){
+  const camp = CAMPAIGNS[S.camp];
+  return !!(camp && camp.scenarios.length && camp.scenarios[0].id === sid);
+}
+function shouldAskDeckChoice(){
+  return !scenDeckJustRebuilt && !isFirstCampaignScenario(scenInitId);
+}
+function renderScenDeckChoice(){
+  const ask = shouldAskDeckChoice();
+  $('scenDeckChoiceRow').style.display = ask ? '' : 'none';
+  $('scenDeckRebuiltNote').style.display = scenDeckJustRebuilt ? '' : 'none';
+  if (!ask) return;
+  const available = hasActionDeckState();
+  if (!available) scenDeckPreference = 'rebuild';
+  $('scenDeckKeep').checked = available && scenDeckPreference === 'keep';
+  $('scenDeckKeep').disabled = !available;
+  $('scenDeckRebuild').checked = !available || scenDeckPreference === 'rebuild';
+  const total = S.deck.length + S.discard.length + S.blocked.length + S.hand.filter(Boolean).length;
+  $('scenDeckChoiceHint').textContent = available
+    ? total + ' carte' + (total > 1 ? 's' : '') + ' Action disponible' + (total > 1 ? 's' : '') + ' : paquet, défausse, cartes bloquées et main sont conservés sans pioche automatique.'
+    : 'Aucun deck précédent disponible : la reconstitution 15 + 5 est obligatoire.';
+}
+function scenDeckPreferenceChange(value){
+  if (value !== 'keep' && value !== 'rebuild') return;
+  if (value === 'keep' && !hasActionDeckState()) return;
+  scenDeckPreference = value;
+  renderScenDeckChoice();
+}
 function startScenario(sid){
+  const camp = CAMPAIGNS[S.camp];
+  if (!camp || !camp.scenarios.some(function(sc){ return sc.id === sid; })){
+    showToast('Campagne ou scénario invalide');
+    return false;
+  }
   scenInitId = sid;
-  // Le menu boot est masqué avant l'ouverture du panneau de préparation
-  // dans le menu supérieur.
+  pendingDeckScenario = null;
+  scenDeckJustRebuilt = false;
+  scenDeckPreference = hasActionDeckState() ? 'keep' : 'rebuild';
+  // Le menu boot est masqué avant le constructeur ou le panneau supérieur.
   $('boot').classList.add('hidden');
+  if (isFirstCampaignScenario(sid) && (!hasActionDeckState() || pendingNewGameScenario)){
+    pendingDeckScenario = sid;
+    openDeckBuilder();
+    return true;
+  }
   openScenInit();
+  return true;
 }
 function cancelScenInit(){
   closeScenarioMenu();
+  pendingDeckScenario = null;
+  scenDeckJustRebuilt = false;
   scenInitId = null;
   if (pendingNewGameScenario){
     pendingNewGameScenario = null;
@@ -6228,10 +6302,11 @@ function openScenInit(){
     : '<div>Pas de phase de préparation automatisée pour ce scénario : référez-vous au livret et ajustez les valeurs manuellement.</div>';
   $('scenInitTake').innerHTML = note;
   $('scenInitTake').style.display = note ? '' : 'none';
-  // Paquet Action à reconstituer pour cette menace ?
-  $('scenInitDeckWarn').style.display = (S.character && S.deckCamp !== S.camp) ? '' : 'none';
-  // Main de départ
-  $('scenInitDraw').checked = S.deck.length > 0;
+  // Le choix de conservation est présenté aux scénarios autres que le scénario 1.
+  $('scenInitDeckWarn').style.display = (S.character && !hasActionDeckState() && !shouldAskDeckChoice()) ? '' : 'none';
+  renderScenDeckChoice();
+  // Seule une reconstitution propose automatiquement la main de départ.
+  $('scenInitDraw').checked = scenDeckJustRebuilt && S.deck.length > 0;
   $('scenInitDraw').disabled = S.deck.length === 0;
   $('scenInitDrawRow').style.opacity = S.deck.length === 0 ? '.5' : '1';
   openScenarioMenu();
@@ -6267,6 +6342,13 @@ function drawStartingHand(n){
   resolutionDeckChanged();
 }
 function applyScenInit(){
+  if (shouldAskDeckChoice() && (scenDeckPreference === 'rebuild' || !hasActionDeckState())){
+    pendingDeckScenario = scenInitId;
+    closeScenarioMenu();
+    openDeckBuilder();
+    return false;
+  }
+  scenDeckJustRebuilt = false;
   const n = parseInt($('scenInitPlayers').value, 10) || 1;
   S.players = n;
   let hp = parseInt($('scenInitHp').value, 10);
@@ -6406,6 +6488,10 @@ function importSave(input){
       saveState(true);
       newGameDraft = null;
       pendingNewGameScenario = null;
+      pendingDeckScenario = null;
+      scenDeckJustRebuilt = false;
+      scenDeckPreference = 'keep';
+      closeScenarioMenu();
       rulesCampId = null;
       rulesScenId = null;
       rulesDocId = null;
