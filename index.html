@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.38 : continuité du paquet Action entre scénarios -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.38</title>
+<!-- Version 2.39 : démarrage direct sans panneau de préparation -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.39</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -879,7 +879,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.38</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.39</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -888,13 +888,13 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <nav id="tabbar">
   <button class="tabbtn active" data-tab="personnage" onclick="switchTab('personnage')">Personnage</button>
   <button class="tabbtn" data-tab="partie" onclick="switchTab('partie')">Partie en cours</button>
-  <button class="tabbtn" id="scenarioMenuBtn" type="button" onclick="openScenarioMenuFromTab()" aria-controls="scenInitModal" aria-expanded="false" title="Ouvrir les questions de préparation dans le menu supérieur">Démarrer le scénario</button>
+  <button class="tabbtn" id="scenarioMenuBtn" type="button" onclick="openScenarioMenuFromTab()" title="Démarrer directement avec les valeurs préremplies">Démarrer le scénario</button>
   <button class="tabbtn" id="tableTabBtn" data-tab="grille" onclick="switchTab('grille')" disabled aria-disabled="true" title="Disponible uniquement pendant un scénario actif">Table de jeu</button>
   <button class="tabbtn" data-tab="regles" onclick="switchTab('regles')">Règles</button>
   <button class="tabbtn" data-tab="citadelle" onclick="switchTab('citadelle')">Citadelle</button>
 </nav>
 
-<!-- Préparation du scénario dans le menu supérieur -->
+<!-- Panneau de préparation historique, inutilisé dans le parcours direct v2.39 -->
 <div class="scenario-top-menu" aria-hidden="true" id="scenInitModal">
   <div class="modal-box">
     <h3 id="scenInitTitle">Initialisation du scénario</h3>
@@ -2101,7 +2101,7 @@ function renderScenarioMenuAccess(){
   const active = isScenarioActive();
   btn.disabled = active;
   btn.setAttribute('aria-disabled', active ? 'true' : 'false');
-  btn.title = active ? 'Terminez le scénario en cours avant d’en préparer un autre' : 'Ouvrir les questions de préparation dans le menu supérieur';
+  btn.title = active ? 'Terminez le scénario en cours avant d’en préparer un autre' : 'Démarrer directement avec les valeurs préremplies';
 }
 function openScenarioMenuFromTab(){
   if (isScenarioActive()){
@@ -2720,8 +2720,7 @@ function confirmDeckBuilder(){
     scenDeckJustRebuilt = true;
     scenDeckPreference = 'keep';
     $('boot').classList.add('hidden');
-    openScenInit();
-    showToast('Paquet Action constitué : 20 cartes mélangées · répondez aux questions dans le menu supérieur');
+    openScenInit(true);
   } else {
     showToast('Paquet Action constitué : 20 cartes mélangées');
   }
@@ -5532,7 +5531,7 @@ function newGameFormHtml(){
     return '<option value="' + id + '"' + (id === d.recoveryMode ? ' selected' : '') + '>' + GAME_TYPE_LABELS[id] + '</option>';
   }).join('');
   return '<div class="game-view"><h3>Nouvelle partie</h3>'
-    + '<p class="game-note">La création remplace la partie actuelle après confirmation. Au scénario 1, le deck 15 Character + 5 X est constitué avec l’outil existant. Aux scénarios suivants, vous pouvez conserver le deck précédent, présélectionné, ou le reconstituer.</p>'
+    + '<p class="game-note">La création remplace la partie actuelle après confirmation et démarre directement avec les valeurs préremplies. Au scénario 1, le deck 15 Character + 5 X est constitué si nécessaire. Aux scénarios suivants, le deck précédent est conservé ; sa reconstitution reste disponible dans le gestionnaire de deck.</p>'
     + '<div class="game-form">'
     + '<label>Personnage<select id="newGameCharacter" onchange="updateNewGameDraft(\'characterId\',this.value)">' + charOptions + '</select></label>'
     + '<label>Type de partie<select id="newGameType" onchange="updateNewGameDraft(\'recoveryMode\',this.value)">' + typeOptions + '</select></label>'
@@ -5540,7 +5539,7 @@ function newGameFormHtml(){
     + '<label>Campagne<select id="newGameCamp" onchange="updateNewGameDraft(\'camp\',this.value)">' + campOptions + '</select></label>'
     + '<label>Scénario<select id="newGameScenario" onchange="updateNewGameDraft(\'scen\',this.value)">' + scenOptions + '</select></label>'
     + questPreviewHtml()
-    + '<div class="game-form-actions"><button type="button" class="game-action" onclick="createNewGame()">Préparer le scénario et choisir le deck</button></div>'
+    + '<div class="game-form-actions"><button type="button" class="game-action" onclick="createNewGame()">Créer et démarrer la partie</button></div>'
     + '</div></div>';
 }
 function createNewGame(){
@@ -6131,7 +6130,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.38 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.39 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -6238,14 +6237,14 @@ function startScenario(sid){
   pendingDeckScenario = null;
   scenDeckJustRebuilt = false;
   scenDeckPreference = hasActionDeckState() ? 'keep' : 'rebuild';
-  // Le menu boot est masqué avant le constructeur ou le panneau supérieur.
+  // Le menu boot est masqué avant le constructeur ou le démarrage direct.
   $('boot').classList.add('hidden');
   if (isFirstCampaignScenario(sid) && (!hasActionDeckState() || pendingNewGameScenario)){
     pendingDeckScenario = sid;
     openDeckBuilder();
     return true;
   }
-  openScenInit();
+  openScenInit(true);
   return true;
 }
 function cancelScenInit(){
@@ -6264,7 +6263,7 @@ function cancelScenInit(){
 function scenSetup(){
   return SCEN_SETUP[(S.camp || '') + '/' + scenInitId] || null;
 }
-function openScenInit(){
+function openScenInit(autoStart){
   const camp = CAMPAIGNS[S.camp];
   if (!camp) return;
   const sc = camp.scenarios.find(function(s){ return s.id === scenInitId; });
@@ -6309,7 +6308,9 @@ function openScenInit(){
   $('scenInitDraw').checked = scenDeckJustRebuilt && S.deck.length > 0;
   $('scenInitDraw').disabled = S.deck.length === 0;
   $('scenInitDrawRow').style.opacity = S.deck.length === 0 ? '.5' : '1';
+  if (autoStart === true) return applyScenInit();
   openScenarioMenu();
+  return true;
 }
 function scenInitPlayersChange(){
   const setup = scenSetup();
@@ -6348,6 +6349,7 @@ function applyScenInit(){
     openDeckBuilder();
     return false;
   }
+  const deckJustRebuilt = scenDeckJustRebuilt;
   scenDeckJustRebuilt = false;
   const n = parseInt($('scenInitPlayers').value, 10) || 1;
   S.players = n;
@@ -6424,9 +6426,10 @@ function applyScenInit(){
   const zoneMsg = placedZones.length
     ? ' · ' + placedZones.length + ' carte' + (placedZones.length > 1 ? 's' : '') + ' Zone/Exploration ajoutée' + (placedZones.length > 1 ? 's' : '') + ' par les flèches orange'
     : '';
-  showToast((placed
-    ? (pool ? 'Réserve de ' + hp + ' PV ajoutée · PV : ' + S.hp : 'PV : ' + hp) + ' · carte ' + placed + ' posée au centre de la grille, côté recto'
-    : (pool ? 'Réserve de ' + hp + ' PV ajoutée · PV : ' + S.hp : 'Scénario initialisé · PV : ' + hp)) + zoneMsg);
+  showToast((deckJustRebuilt ? 'Deck Action reconstitué · ' : '')
+    + (placed
+      ? (pool ? 'Réserve de ' + hp + ' PV ajoutée · PV : ' + S.hp : 'PV : ' + hp) + ' · carte ' + placed + ' posée au centre de la grille, côté recto'
+      : (pool ? 'Réserve de ' + hp + ' PV ajoutée · PV : ' + S.hp : 'Scénario initialisé · PV : ' + hp)) + zoneMsg);
 }
 
 // ================================================================ SAVE / LOAD

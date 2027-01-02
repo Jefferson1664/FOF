@@ -85,6 +85,11 @@ Correction des tables 3.7 : les German/Enemy Force Packages conservent désormai
 ## v0.7.6
 Vérification des tables de mission à partir des tableaux PDF structurés pour toutes les missions : Enemy Higher HQ Events, Enemy Force Packages et, lorsqu’elle existe, Package Placement. Les cellules sont désormais conservées intégralement et rendues en véritables colonnes sans troncature.
 
+## The 7th Citadel : assistant solo v2.39
+
+- Application : https://jefferson1664.github.io/FOF/
+- Version 2.39 : le panneau de préparation est supprimé du parcours. Le bouton « Démarrer le scénario », la liste des scénarios et la création d’une partie lancent directement le scénario avec les valeurs préremplies : nombre de joueurs courant, PV du livret, première carte prévue et règles de pioche existantes. Le constructeur 15 Character + 5 X reste ouvert lorsqu’un deck doit être créé ; après validation, le scénario démarre sans panneau. Avec un deck précédent, il est conservé automatiquement, sans pioche supplémentaire. Sa reconstitution manuelle reste disponible dans le gestionnaire de deck. Validation simulée sous Node : 1 139 contrôles fonctionnels et 36 contrôles d’intégrité, sans essai sur iPad physique ou dans un navigateur graphique.
+
 ## The 7th Citadel : assistant solo v2.38
 
 - Application : https://jefferson1664.github.io/FOF/
