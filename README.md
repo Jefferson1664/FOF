@@ -85,6 +85,13 @@ Correction des tables 3.7 : les German/Enemy Force Packages conservent désormai
 ## v0.7.6
 Vérification des tables de mission à partir des tableaux PDF structurés pour toutes les missions : Enemy Higher HQ Events, Enemy Force Packages et, lorsqu’elle existe, Package Placement. Les cellules sont désormais conservées intégralement et rendues en véritables colonnes sans troncature.
 
+## The 7th Citadel : assistant solo v2.43
+
+- Application : https://jefferson1664.github.io/FOF/
+- Version 2.43 : le Plateau de jeu reste désactivé jusqu’à l’appui sur « C’est parti ». Après l’initialisation, le scénario est prêt dans La Citadelle, « Préparatifs » est cliquable et « Fin de scénario » est désactivé. Après « C’est parti », le plateau est actif, « Préparatifs » et « C’est parti » sont désactivés, et « Fin de scénario » devient cliquable. L’état `plateauActive` est persisté et exporté/importé ; les sauvegardes v2.42 déjà actives conservent leur accès pour compatibilité.
+- Ajout de l’onglet « Royaume après citadelle », toujours cliquable, avec un contenu à définir plus tard.
+- Validation simulée sous Node : 1 128 contrôles fonctionnels et 55 contrôles d’intégrité, sans essai sur iPad physique ou dans un navigateur graphique.
+
 ## The 7th Citadel : assistant solo v2.42
 
 - Application : https://jefferson1664.github.io/FOF/

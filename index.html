@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.42 : nouvelle campagne, hub La Citadelle et plateau de jeu -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.42</title>
+<!-- Version 2.43 : lancement explicite du plateau et Royaume après citadelle -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.43</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -84,7 +84,7 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
 
 
 /* ---------- Navigation de partie v2.34 ---------- */
-#tab-partie,#tab-citadelle{max-width:900px}
+#tab-partie,#tab-citadelle,#tab-royaume{max-width:900px}
 #gamePanel>h2,#citadellePanel>h2{color:var(--acc); font-size:20px; margin:0 0 14px}
 .game-submenu{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:0 0 18px}
 .game-submenu button,.game-action,.rules-links a,.secondary-close{
@@ -894,7 +894,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.42</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.43</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -903,7 +903,8 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <nav id="tabbar">
   <button class="tabbtn active" data-tab="partie" onclick="switchTab('partie')">Nouvelle campagne</button>
   <button class="tabbtn" data-tab="citadelle" onclick="switchTab('citadelle')">La Citadelle</button>
-  <button class="tabbtn" id="tableTabBtn" data-tab="grille" onclick="switchTab('grille')" disabled aria-disabled="true" title="Disponible uniquement pendant un scénario actif">Plateau de jeu</button>
+  <button class="tabbtn" data-tab="royaume" onclick="switchTab('royaume')">Royaume après citadelle</button>
+  <button class="tabbtn" id="tableTabBtn" data-tab="grille" onclick="switchTab('grille')" disabled aria-disabled="true" title="Disponible après « C’est parti » dans La Citadelle">Plateau de jeu</button>
   <button class="tabbtn" data-tab="regles" onclick="switchTab('regles')">Règles</button>
 </nav>
 
@@ -1278,6 +1279,12 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   <!-- ========== TAB: LA CITADELLE ========== -->
   <section id="tab-citadelle" class="tabpane">
     <div id="citadellePanel"></div>
+  </section>
+
+  <!-- ========== TAB: ROYAUME APRES CITADELLE ========== -->
+  <section id="tab-royaume" class="tabpane">
+    <h2>Royaume après citadelle</h2>
+    <p class="game-note">Cet espace sera défini plus tard.</p>
   </section>
 
   <!-- ========== TAB: RÈGLES ========== -->
@@ -1745,6 +1752,8 @@ function loadState(){
   try { S = JSON.parse(localStorage.getItem(SKEY)) || {}; } catch(e){ S = {}; }
   S.lang = S.lang || 'fr';
   S.scenarioActive = (typeof S.scenarioActive === 'boolean') ? S.scenarioActive : !!(S.camp && S.scen);
+  // Les parties v2.42 déjà actives conservent leur accès ; les nouveaux scénarios seront verrouillés.
+  S.plateauActive = (typeof S.plateauActive === 'boolean') ? (S.scenarioActive && S.plateauActive) : S.scenarioActive;
   S.grid = normalizeV226Grid(S.grid || {});
   S.figure = persistedFigureIndex(S.grid, S.figure);
   S.figurePos = normalizeFigurePosition(S.figurePos);
@@ -2104,10 +2113,10 @@ let resolutionInventoryDest = {};
 function renderTableTabAccess(){
   const btn = $('tableTabBtn');
   if (!btn) return;
-  const allowed = isScenarioActive();
+  const allowed = isPlateauActive();
   btn.disabled = !allowed;
   btn.setAttribute('aria-disabled', allowed ? 'false' : 'true');
-  btn.title = allowed ? 'Ouvrir le plateau et centrer la carte de la figurine' : 'Disponible uniquement pendant un scénario actif';
+  btn.title = allowed ? 'Ouvrir le plateau et centrer la carte de la figurine' : 'Disponible après « C’est parti » dans La Citadelle';
 }
 function renderScenarioMenuAccess(){
   const btn = $('scenarioMenuBtn');
@@ -2150,8 +2159,8 @@ function closeScenarioMenu(){
 function switchTab(tab){
   hideGridTip();
   renderTableTabAccess();
-  if (tab === 'grille' && !isScenarioActive()){
-    showToast('Plateau de jeu disponible uniquement pendant un scénario actif');
+  if (tab === 'grille' && !isPlateauActive()){
+    showToast('Appuyez sur « C’est parti » dans La Citadelle pour ouvrir le Plateau de jeu');
     tab = 'citadelle';
   }
   currentTab = tab;
@@ -2179,6 +2188,7 @@ function leaveSecondaryView(){
   switchTab('grille');
 }
 function isScenarioActive(){ return S.scenarioActive === true; }
+function isPlateauActive(){ return isScenarioActive() && S.plateauActive === true; }
 
 // ---------------------------------------------------------------- status badges
 function renderStatusBadges(){
@@ -5609,7 +5619,7 @@ function createNewGame(){
   const view = {cs:S.cs || 60, tx:S.tx, ty:S.ty};
   S = {
     lang:d.lang, recoveryMode:d.recoveryMode,
-    camp:NEW_CAMPAIGN_START_CAMP, plannedCamp:campId, scen:NEW_CAMPAIGN_START_SCENARIO, scenarioActive:false,
+    camp:NEW_CAMPAIGN_START_CAMP, plannedCamp:campId, scen:NEW_CAMPAIGN_START_SCENARIO, scenarioActive:false, plateauActive:false,
     players:1, deckCamp:null, character:null, hp:0, hpMax:0,
     deck:[], discard:[], blocked:[], hand:[null, null, null, null],
     besace:Array(12).fill(null), quetes:Array(12).fill(null),
@@ -5647,6 +5657,13 @@ function startFromCitadelle(){
     showToast('Aucun scénario en cours : créez ou chargez une partie');
     return false;
   }
+  if (isPlateauActive()){
+    showToast('Le Plateau de jeu est déjà actif');
+    return false;
+  }
+  S.plateauActive = true;
+  gameView = 'hub';
+  saveState(true);
   switchTab('grille');
   return true;
 }
@@ -5656,8 +5673,13 @@ function finishScenario(){
     showGameView('finish');
     return false;
   }
+  if (!isPlateauActive()){
+    showToast('Appuyez d’abord sur « C’est parti » pour lancer le Plateau de jeu');
+    return false;
+  }
   if (!confirm('Les consignes de fin de scénario ne sont pas encore automatisées. Appliquez-les dans le livret, puis confirmez le retour à La Citadelle.')) return false;
   S.scenarioActive = false;
+  S.plateauActive = false;
   resetResolution();
   gameView = 'hub';
   saveState(true);
@@ -5676,24 +5698,27 @@ function renderCitadelle(){
   if (!panel) return;
   const view = ['prep','load','save','finish'].indexOf(gameView) >= 0 ? gameView : 'hub';
   const active = isScenarioActive();
+  const started = isPlateauActive();
   const camp = S.camp && CAMPAIGNS[S.camp] ? CAMPAIGNS[S.camp] : null;
   const sc = camp && camp.scenarios.find(function(x){ return x.id === S.scen; });
   const planned = S.plannedCamp && CAMPAIGNS[S.plannedCamp] ? CAMPAIGNS[S.plannedCamp] : null;
   let h = '<h2>La Citadelle</h2>';
   h += '<p class="game-note">' + (sc
-    ? esc((camp.name[S.lang] || camp.name.en) + ' · scénario ' + sc.n + ' · ' + (sc.title[S.lang] || sc.title.en)) + (active ? ' · scénario en cours' : ' · hors scénario')
+    ? esc((camp.name[S.lang] || camp.name.en) + ' · scénario ' + sc.n + ' · ' + (sc.title[S.lang] || sc.title.en)) + (started ? ' · plateau actif' : (active ? ' · scénario prêt' : ' · hors scénario'))
     : 'Aucune campagne en cours.') + '</p>';
   if (planned){
     h += '<p class="game-note" id="plannedCampaignNote">Campagne mémorisée pour après l’introduction : ' + esc(planned.name[S.lang] || planned.name.en) + '. Aucun changement automatique de campagne.</p>';
   }
   h += '<div class="game-submenu">'
-    + '<button type="button" disabled aria-disabled="true" title="Les préparatifs seront définis plus tard">Préparatifs</button>'
+    + '<button type="button" class="' + (view === 'prep' ? 'active' : '') + '" onclick="showGameView(\'prep\')"' + (started ? ' disabled aria-disabled="true"' : '') + '>Préparatifs</button>'
     + '<button type="button" class="' + (view === 'load' ? 'active' : '') + '" onclick="showGameView(\'load\')">Charger une sauvegarde</button>'
     + '<button type="button" class="' + (view === 'save' ? 'active' : '') + '" onclick="showGameView(\'save\')">Sauvegarder une partie</button>'
-    + '<button type="button" onclick="startFromCitadelle()"' + (active ? '' : ' disabled aria-disabled="true"') + '>C’est parti</button>'
-    + '<button type="button" class="' + (view === 'finish' ? 'active' : '') + '" onclick="showGameView(\'finish\')">Fin de scénario</button>'
+    + '<button type="button" onclick="startFromCitadelle()"' + (active && !started ? '' : ' disabled aria-disabled="true"') + '>C’est parti</button>'
+    + '<button type="button" class="' + (view === 'finish' && started ? 'active' : '') + '" onclick="showGameView(\'finish\')"' + (started ? '' : ' disabled aria-disabled="true"') + '>Fin de scénario</button>'
     + '</div>';
-  if (view === 'load'){
+  if (view === 'prep'){
+    h += '<div class="game-view"><h3>Préparatifs</h3><div class="citadelle-message">Préparatifs : à définir plus tard.<br>Lorsque le scénario est prêt, utilisez « C’est parti » pour ouvrir le Plateau de jeu.</div></div>';
+  } else if (view === 'load'){
     h += '<div class="game-view"><h3>Charger une sauvegarde</h3><p class="game-note">Sélectionnez une sauvegarde JSON exportée par cette application. La campagne mémorisée et l’état de scénario actif sont restaurés avec la partie.</p>'
       + '<label class="game-file">Fichier de sauvegarde<input type="file" id="gameFileInput" accept=".json,application/json" onchange="importSave(this)"></label></div>';
   } else if (view === 'save'){
@@ -5702,11 +5727,14 @@ function renderCitadelle(){
   } else if (view === 'finish'){
     h += '<div class="game-view"><h3>Fin de scénario</h3>'
       + '<div class="game-warning">L’application automatique des consignes de fin de scénario sera ajoutée plus tard. À cette étape, appliquez-les dans le livret avant de confirmer.</div>'
-      + '<button type="button" class="game-action" onclick="finishScenario()"' + (active ? '' : ' disabled') + '>Terminer le scénario et retourner à La Citadelle</button>'
-      + (active ? '' : '<p class="game-note">Aucun scénario en cours.</p>')
+      + '<button type="button" class="game-action" onclick="finishScenario()"' + (started ? '' : ' disabled') + '>Terminer le scénario et retourner à La Citadelle</button>'
+      + (started ? '' : '<p class="game-note">Le Plateau de jeu n’est pas encore lancé.</p>')
       + '</div>';
   } else {
-    h += '<div class="citadelle-message">Préparatifs : à définir plus tard.<br>Utilisez « C’est parti » pour ouvrir le Plateau de jeu pendant un scénario actif.</div>';
+    h += '<div class="citadelle-message">' + (started
+      ? 'Plateau de jeu actif. « Préparatifs » et « C’est parti » sont désactivés ; utilisez « Fin de scénario » pour revenir ici.'
+      : (active ? 'Scénario prêt. Consultez « Préparatifs » si besoin, puis appuyez sur « C’est parti » pour ouvrir le Plateau de jeu.'
+        : 'Créez ou chargez une partie. Le Plateau de jeu restera verrouillé jusqu’à l’appui sur « C’est parti ».')) + '</div>';
   }
   panel.innerHTML = h;
 }
@@ -6192,7 +6220,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.42 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.43 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -6233,6 +6261,7 @@ function pickCamp(cid){
   S.camp = cid;
   S.plannedCamp = null;
   S.scenarioActive = false;
+  S.plateauActive = false;
   pendingNewGameScenario = null;
   pendingNewGameDeckMode = null;
   pendingDeckScenario = null;
@@ -6461,6 +6490,7 @@ function applyScenInit(){
   }
   S.scen = scenInitId;
   S.scenarioActive = true;
+  S.plateauActive = false;
   const shouldAssignIntroQuest = !!pendingNewGameScenario;
   pendingNewGameScenario = null;
   pendingNewGameDeckMode = null;
@@ -6518,7 +6548,8 @@ function applyScenInit(){
   saveState(true);
   closeScenarioMenu();
   closeBoot();
-  switchTab('grille');
+  gameView = 'hub';
+  switchTab('citadelle');
   const zoneMsg = placedZones.length
     ? ' · ' + placedZones.length + ' carte' + (placedZones.length > 1 ? 's' : '') + ' Zone/Exploration ajoutée' + (placedZones.length > 1 ? 's' : '') + ' par les flèches orange'
     : '';
@@ -6533,7 +6564,7 @@ function applyScenInit(){
 function exportSave(){
   const data = {
     app:'7th-citadel-v2', v:1, date:new Date().toISOString(),
-    lang:S.lang, camp:S.camp, plannedCamp:S.plannedCamp || null, scen:S.scen, scenarioActive:isScenarioActive(), players:S.players, deckCamp:S.deckCamp,
+    lang:S.lang, camp:S.camp, plannedCamp:S.plannedCamp || null, scen:S.scen, scenarioActive:isScenarioActive(), plateauActive:isPlateauActive(), players:S.players, deckCamp:S.deckCamp,
     character:S.character, hp:S.hp, hpMax:S.hpMax, recoveryMode:S.recoveryMode,
     deck:S.deck, discard:S.discard, blocked:S.blocked, hand:S.hand,
     besace:S.besace, quetes:S.quetes,
@@ -6561,6 +6592,7 @@ function importSave(input){
       S.plannedCamp = (typeof d.plannedCamp === 'string' && CAMPAIGNS[d.plannedCamp]) ? d.plannedCamp : null;
       S.scen = d.scen || null;
       S.scenarioActive = (typeof d.scenarioActive === 'boolean') ? d.scenarioActive : !!(S.camp && S.scen);
+      S.plateauActive = (typeof d.plateauActive === 'boolean') ? (S.scenarioActive && d.plateauActive) : S.scenarioActive;
       S.players = d.players || 1;
       S.deckCamp = (typeof d.deckCamp === 'string') ? d.deckCamp : null;
       S.character = d.character || null;
@@ -6598,7 +6630,7 @@ function importSave(input){
       rulesScenId = null;
       rulesDocId = null;
       closeBoot();
-      switchTab(isScenarioActive() ? 'grille' : 'citadelle');
+      switchTab(isPlateauActive() ? 'grille' : 'citadelle');
       showToast('Sauvegarde chargée');
     } catch(e){
       alert('Fichier de sauvegarde invalide.');
@@ -6637,12 +6669,12 @@ function init(){
   gtx = S.tx; gty = S.ty;
   renderAll();
   $('loading').classList.add('hidden');
-  // Accueil : nouvelle campagne, Citadelle hors scénario ou plateau pendant une partie.
+  // Accueil : nouvelle campagne, Citadelle tant que C’est parti n’a pas été appuyé, puis plateau.
   if (!S.character && !S.camp){
     switchTab('partie');
     showGameView('new');
   } else {
-    switchTab(isScenarioActive() ? 'grille' : 'citadelle');
+    switchTab(isPlateauActive() ? 'grille' : 'citadelle');
   }
 }
 
