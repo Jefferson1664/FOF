@@ -85,10 +85,10 @@ Correction des tables 3.7 : les German/Enemy Force Packages conservent désormai
 ## v0.7.6
 Vérification des tables de mission à partir des tableaux PDF structurés pour toutes les missions : Enemy Higher HQ Events, Enemy Force Packages et, lorsqu’elle existe, Package Placement. Les cellules sont désormais conservées intégralement et rendues en véritables colonnes sans troncature.
 
-## The 7th Citadel : assistant solo v2.39
+## The 7th Citadel : assistant solo v2.40
 
 - Application : https://jefferson1664.github.io/FOF/
-- Version 2.39 : le panneau de préparation est supprimé du parcours. Le bouton « Démarrer le scénario », la liste des scénarios et la création d’une partie lancent directement le scénario avec les valeurs préremplies : nombre de joueurs courant, PV du livret, première carte prévue et règles de pioche existantes. Le constructeur 15 Character + 5 X reste ouvert lorsqu’un deck doit être créé ; après validation, le scénario démarre sans panneau. Avec un deck précédent, il est conservé automatiquement, sans pioche supplémentaire. Sa reconstitution manuelle reste disponible dans le gestionnaire de deck. Validation simulée sous Node : 1 139 contrôles fonctionnels et 36 contrôles d’intégrité, sans essai sur iPad physique ou dans un navigateur graphique.
+- Version 2.40 : correction du parcours de création après la v2.39. Le menu demandant de conserver le deck précédent ou d’en constituer un nouveau est conservé. Après ce choix, ou après la validation du constructeur 15 Character + 5 X, le scénario démarre directement avec les valeurs préremplies. Le troisième menu demandant les PV, la première carte et les autres réglages de préparation n’est plus ouvert dans le parcours normal. La conservation préserve le paquet, son ordre, la défausse, les cartes bloquées et la main, sans pioche supplémentaire ; un deck reconstitué pioche deux cartes. Validation simulée sous Node : 1 141 contrôles fonctionnels et 41 contrôles d’intégrité, sans essai sur iPad physique ou dans un navigateur graphique.
 
 ## The 7th Citadel : assistant solo v2.38
 

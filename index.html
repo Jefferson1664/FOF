@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.39 : démarrage direct sans panneau de préparation -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.39</title>
+<!-- Version 2.40 : choix du deck conservé, préparation automatique -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.40</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -61,6 +61,15 @@ header .subtitle{color:var(--mut); font-size:11px; margin:2px 0 0}
   box-shadow:none; padding:14px 16px;
 }
 .scenario-top-menu .modal-actions{max-width:720px}
+/* En mode choix du deck, seuls le choix Action et ses boutons restent visibles.
+   Les anciens champs de préparation sont conservés pour compatibilité, mais ne
+   sont jamais présentés dans le parcours normal v2.40. */
+.scenario-top-menu.deck-choice-mode .modal-box> .scen-row,
+.scenario-top-menu.deck-choice-mode .modal-box> .scen-note,
+.scenario-top-menu.deck-choice-mode .modal-box> .scen-warn,
+.scenario-top-menu.deck-choice-mode .modal-box> .scen-check{display:none!important}
+.scenario-top-menu.deck-choice-mode #scenDeckChoiceRow{display:block!important}
+.scenario-top-menu.deck-choice-mode .modal-box{max-width:760px}
 @media(max-width:700px){
   .scenario-top-menu{max-height:60vh; padding:10px}
   .scenario-top-menu .scen-row{align-items:stretch; flex-direction:column; gap:4px}
@@ -879,7 +888,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.39</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.40</p>
   </div>
   <div id="statusBadges"></div>
 </header>
@@ -888,17 +897,17 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <nav id="tabbar">
   <button class="tabbtn active" data-tab="personnage" onclick="switchTab('personnage')">Personnage</button>
   <button class="tabbtn" data-tab="partie" onclick="switchTab('partie')">Partie en cours</button>
-  <button class="tabbtn" id="scenarioMenuBtn" type="button" onclick="openScenarioMenuFromTab()" title="Démarrer directement avec les valeurs préremplies">Démarrer le scénario</button>
+  <button class="tabbtn" id="scenarioMenuBtn" type="button" onclick="openScenarioMenuFromTab()" aria-controls="scenInitModal" aria-expanded="false" title="Choisir le deck puis démarrer avec les valeurs préremplies">Démarrer le scénario</button>
   <button class="tabbtn" id="tableTabBtn" data-tab="grille" onclick="switchTab('grille')" disabled aria-disabled="true" title="Disponible uniquement pendant un scénario actif">Table de jeu</button>
   <button class="tabbtn" data-tab="regles" onclick="switchTab('regles')">Règles</button>
   <button class="tabbtn" data-tab="citadelle" onclick="switchTab('citadelle')">Citadelle</button>
 </nav>
 
-<!-- Panneau de préparation historique, inutilisé dans le parcours direct v2.39 -->
+<!-- Choix du deck avant démarrage direct ; ancienne préparation conservée pour compatibilité -->
 <div class="scenario-top-menu" aria-hidden="true" id="scenInitModal">
   <div class="modal-box">
     <h3 id="scenInitTitle">Initialisation du scénario</h3>
-    <p class="modal-sub">Valeurs lues dans la phase de préparation du livret. Modifiables si besoin.</p>
+    <p class="modal-sub" id="scenInitSub">Valeurs lues dans la phase de préparation du livret. Modifiables si besoin.</p>
     <div class="scen-row">
       <label for="scenInitPlayers">Nombre de joueurs</label>
       <select id="scenInitPlayers" onchange="scenInitPlayersChange()">
@@ -941,7 +950,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
       <input type="checkbox" id="scenInitDraw"> Piocher 2 cartes pour la main de départ
     </label>
     <div class="modal-actions">
-      <button onclick="applyScenInit()">Démarrer le scénario</button>
+      <button id="scenInitApplyBtn" onclick="applyScenInit()">Démarrer le scénario</button>
       <button class="ghost" onclick="cancelScenInit()">Annuler</button>
     </div>
   </div>
@@ -2101,7 +2110,7 @@ function renderScenarioMenuAccess(){
   const active = isScenarioActive();
   btn.disabled = active;
   btn.setAttribute('aria-disabled', active ? 'true' : 'false');
-  btn.title = active ? 'Terminez le scénario en cours avant d’en préparer un autre' : 'Démarrer directement avec les valeurs préremplies';
+  btn.title = active ? 'Terminez le scénario en cours avant d’en préparer un autre' : 'Choisir le deck puis démarrer avec les valeurs préremplies';
 }
 function openScenarioMenuFromTab(){
   if (isScenarioActive()){
@@ -5531,7 +5540,7 @@ function newGameFormHtml(){
     return '<option value="' + id + '"' + (id === d.recoveryMode ? ' selected' : '') + '>' + GAME_TYPE_LABELS[id] + '</option>';
   }).join('');
   return '<div class="game-view"><h3>Nouvelle partie</h3>'
-    + '<p class="game-note">La création remplace la partie actuelle après confirmation et démarre directement avec les valeurs préremplies. Au scénario 1, le deck 15 Character + 5 X est constitué si nécessaire. Aux scénarios suivants, le deck précédent est conservé ; sa reconstitution reste disponible dans le gestionnaire de deck.</p>'
+    + '<p class="game-note">La création remplace la partie actuelle après confirmation. Le choix entre conserver le deck précédent ou en constituer un nouveau est conservé. Les PV, la première carte et les autres valeurs de préparation sont ensuite appliqués automatiquement, sans troisième menu.</p>'
     + '<div class="game-form">'
     + '<label>Personnage<select id="newGameCharacter" onchange="updateNewGameDraft(\'characterId\',this.value)">' + charOptions + '</select></label>'
     + '<label>Type de partie<select id="newGameType" onchange="updateNewGameDraft(\'recoveryMode\',this.value)">' + typeOptions + '</select></label>'
@@ -5539,7 +5548,7 @@ function newGameFormHtml(){
     + '<label>Campagne<select id="newGameCamp" onchange="updateNewGameDraft(\'camp\',this.value)">' + campOptions + '</select></label>'
     + '<label>Scénario<select id="newGameScenario" onchange="updateNewGameDraft(\'scen\',this.value)">' + scenOptions + '</select></label>'
     + questPreviewHtml()
-    + '<div class="game-form-actions"><button type="button" class="game-action" onclick="createNewGame()">Créer et démarrer la partie</button></div>'
+    + '<div class="game-form-actions"><button type="button" class="game-action" onclick="createNewGame()">Choisir le deck et démarrer la partie</button></div>'
     + '</div></div>';
 }
 function createNewGame(){
@@ -6130,7 +6139,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.39 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.40 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -6210,16 +6219,21 @@ function renderScenDeckChoice(){
   const ask = shouldAskDeckChoice();
   $('scenDeckChoiceRow').style.display = ask ? '' : 'none';
   $('scenDeckRebuiltNote').style.display = scenDeckJustRebuilt ? '' : 'none';
-  if (!ask) return;
-  const available = hasActionDeckState();
-  if (!available) scenDeckPreference = 'rebuild';
-  $('scenDeckKeep').checked = available && scenDeckPreference === 'keep';
-  $('scenDeckKeep').disabled = !available;
-  $('scenDeckRebuild').checked = !available || scenDeckPreference === 'rebuild';
-  const total = S.deck.length + S.discard.length + S.blocked.length + S.hand.filter(Boolean).length;
-  $('scenDeckChoiceHint').textContent = available
-    ? total + ' carte' + (total > 1 ? 's' : '') + ' Action disponible' + (total > 1 ? 's' : '') + ' : paquet, défausse, cartes bloquées et main sont conservés sans pioche automatique.'
-    : 'Aucun deck précédent disponible : la reconstitution 15 + 5 est obligatoire.';
+  if (ask){
+    const available = hasActionDeckState();
+    if (!available) scenDeckPreference = 'rebuild';
+    $('scenDeckKeep').checked = available && scenDeckPreference === 'keep';
+    $('scenDeckKeep').disabled = !available;
+    $('scenDeckRebuild').checked = !available || scenDeckPreference === 'rebuild';
+    const total = S.deck.length + S.discard.length + S.blocked.length + S.hand.filter(Boolean).length;
+    $('scenDeckChoiceHint').textContent = available
+      ? total + ' carte' + (total > 1 ? 's' : '') + ' Action disponible' + (total > 1 ? 's' : '') + ' : paquet, défausse, cartes bloquées et main sont conservés sans pioche automatique.'
+      : 'Aucun deck précédent disponible : la reconstitution 15 + 5 est obligatoire.';
+  }
+  const applyBtn = $('scenInitApplyBtn');
+  if (applyBtn) applyBtn.textContent = ask
+    ? (scenDeckPreference === 'rebuild' ? 'Constituer le nouveau deck' : 'Conserver le deck et démarrer')
+    : 'Démarrer le scénario';
 }
 function scenDeckPreferenceChange(value){
   if (value !== 'keep' && value !== 'rebuild') return;
@@ -6237,14 +6251,14 @@ function startScenario(sid){
   pendingDeckScenario = null;
   scenDeckJustRebuilt = false;
   scenDeckPreference = hasActionDeckState() ? 'keep' : 'rebuild';
-  // Le menu boot est masqué avant le constructeur ou le démarrage direct.
+  // Le menu boot est masqué avant le constructeur, le choix du deck ou le démarrage direct.
   $('boot').classList.add('hidden');
   if (isFirstCampaignScenario(sid) && (!hasActionDeckState() || pendingNewGameScenario)){
     pendingDeckScenario = sid;
     openDeckBuilder();
     return true;
   }
-  openScenInit(true);
+  openScenInit();
   return true;
 }
 function cancelScenInit(){
@@ -6263,13 +6277,22 @@ function cancelScenInit(){
 function scenSetup(){
   return SCEN_SETUP[(S.camp || '') + '/' + scenInitId] || null;
 }
-function openScenInit(autoStart){
+function openScenInit(autoStart, forceLegacyPanel){
   const camp = CAMPAIGNS[S.camp];
   if (!camp) return;
   const sc = camp.scenarios.find(function(s){ return s.id === scenInitId; });
   if (!sc) return;
   const setup = scenSetup();
-  $('scenInitTitle').textContent = 'Scénario ' + sc.n + ' — ' + (sc.title[S.lang] || sc.title.en);
+  const askDeck = shouldAskDeckChoice();
+  const deckChoiceMode = askDeck && autoStart !== true && forceLegacyPanel !== true;
+  const panel = $('scenInitModal');
+  panel.classList.toggle('deck-choice-mode', deckChoiceMode);
+  $('scenInitSub').textContent = deckChoiceMode
+    ? 'Choisissez le paquet Action. Le scénario démarrera ensuite directement avec les valeurs du livret.'
+    : 'Valeurs lues dans la phase de préparation du livret. Modifiables si besoin.';
+  $('scenInitTitle').textContent = deckChoiceMode
+    ? 'Choix du paquet Action · Scénario ' + sc.n
+    : 'Scénario ' + sc.n + ' — ' + (sc.title[S.lang] || sc.title.en);
   const n = S.players || 1;
   $('scenInitPlayers').value = String(n);
   const pool = !!(setup && setup.hpMode === 'pool');
@@ -6308,7 +6331,10 @@ function openScenInit(autoStart){
   $('scenInitDraw').checked = scenDeckJustRebuilt && S.deck.length > 0;
   $('scenInitDraw').disabled = S.deck.length === 0;
   $('scenInitDrawRow').style.opacity = S.deck.length === 0 ? '.5' : '1';
-  if (autoStart === true) return applyScenInit();
+  if (autoStart === true || (!askDeck && forceLegacyPanel !== true)){
+    panel.classList.remove('deck-choice-mode');
+    return applyScenInit();
+  }
   openScenarioMenu();
   return true;
 }
