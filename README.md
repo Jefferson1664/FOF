@@ -85,6 +85,13 @@ Correction des tables 3.7 : les German/Enemy Force Packages conservent désormai
 ## v0.7.6
 Vérification des tables de mission à partir des tableaux PDF structurés pour toutes les missions : Enemy Higher HQ Events, Enemy Force Packages et, lorsqu’elle existe, Package Placement. Les cellules sont désormais conservées intégralement et rendues en véritables colonnes sans troncature.
 
+## The 7th Citadel : assistant solo v2.42
+
+- Application : https://jefferson1664.github.io/FOF/
+- Version 2.42 : la navigation visible est réduite à quatre onglets, « Nouvelle campagne », « La Citadelle », « Plateau de jeu » et « Règles ». Les onglets Personnage et Partie en cours, l’ancien bouton Démarrer le scénario et l’ancienne Citadelle sont retirés de cette barre ; les panneaux et fonctions historiques restent dans le code pour la compatibilité. Table de jeu est renommée Plateau de jeu.
+- Nouvelle campagne demande la campagne souhaitée et le personnage, puis propose les deux réponses de deck. Toute nouvelle campagne commence toutefois obligatoirement par « Un nouveau départ » (newbeg/s1) : « Charger un e-deck » est désactivé même si un deck existe, les anciennes zones Action sont réinitialisées et le constructeur 15 Character + 5 X est imposé. La campagne choisie est mémorisée dans plannedCamp pour après l’introduction, sans transition automatique. Elle est affichée dans La Citadelle et conservée dans les exports/imports JSON ; les anciennes sauvegardes sans ce champ restent valides.
+- La Citadelle réunit Préparatifs (placeholder désactivé), Charger une sauvegarde, Sauvegarder une partie, C’est parti et Fin de scénario. C’est parti ouvre le Plateau de jeu uniquement pendant un scénario actif. La fin de scénario revient à La Citadelle sans lancer automatiquement la campagne mémorisée. Validation simulée sous Node : 1 120 contrôles fonctionnels et 50 contrôles d’intégrité, sans essai sur iPad physique ou dans un navigateur graphique.
+
 ## The 7th Citadel : assistant solo v2.41
 
 - Application : https://jefferson1664.github.io/FOF/

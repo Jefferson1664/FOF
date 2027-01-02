@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Version 2.41 : choix du deck dans le menu Nouvelle partie -->
-<title>The 7th Citadel · Assistant de jeu solo · v2.41</title>
+<!-- Version 2.42 : nouvelle campagne, hub La Citadelle et plateau de jeu -->
+<title>The 7th Citadel · Assistant de jeu solo · v2.42</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{
@@ -715,7 +715,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
   .grid-tabs{gap:10px}
 }
 
-/* ---------- Table de jeu v2.25 ---------- */
+/* ---------- Plateau de jeu v2.25 ---------- */
 #tableGame{width:100%; height:100%; min-height:0; display:flex; flex-direction:column; overflow:hidden}
 #tableTop{
   flex:0 0 auto; display:flex; align-items:stretch; gap:8px; padding:8px 10px;
@@ -894,19 +894,17 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 <header>
   <div>
     <h1>THE 7TH CITADEL</h1>
-    <p class="subtitle">Assistant de jeu solo · version 2.41</p>
+    <p class="subtitle">Assistant de jeu solo · version 2.42</p>
   </div>
   <div id="statusBadges"></div>
 </header>
 
 <!-- Tab bar -->
 <nav id="tabbar">
-  <button class="tabbtn active" data-tab="personnage" onclick="switchTab('personnage')">Personnage</button>
-  <button class="tabbtn" data-tab="partie" onclick="switchTab('partie')">Partie en cours</button>
-  <button class="tabbtn" id="scenarioMenuBtn" type="button" onclick="openScenarioMenuFromTab()" aria-controls="scenInitModal" aria-expanded="false" title="Choisir le deck puis démarrer avec les valeurs préremplies">Démarrer le scénario</button>
-  <button class="tabbtn" id="tableTabBtn" data-tab="grille" onclick="switchTab('grille')" disabled aria-disabled="true" title="Disponible uniquement pendant un scénario actif">Table de jeu</button>
+  <button class="tabbtn active" data-tab="partie" onclick="switchTab('partie')">Nouvelle campagne</button>
+  <button class="tabbtn" data-tab="citadelle" onclick="switchTab('citadelle')">La Citadelle</button>
+  <button class="tabbtn" id="tableTabBtn" data-tab="grille" onclick="switchTab('grille')" disabled aria-disabled="true" title="Disponible uniquement pendant un scénario actif">Plateau de jeu</button>
   <button class="tabbtn" data-tab="regles" onclick="switchTab('regles')">Règles</button>
-  <button class="tabbtn" data-tab="citadelle" onclick="switchTab('citadelle')">Citadelle</button>
 </nav>
 
 <!-- Choix du deck avant démarrage direct ; ancienne préparation conservée pour compatibilité -->
@@ -1046,14 +1044,14 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 
     <div id="drawRow">
       <button id="drawBtn" onclick="drawCard()" disabled>Piocher une carte</button>
-      <button class="ghost" onclick="switchTab('partie');showGameView('new')">Partie en cours</button>
-      <button class="ghost" onclick="switchTab('partie');showGameView('save')">Sauvegarder</button>
+      <button class="ghost" onclick="switchTab('partie');showGameView('new')">Nouvelle campagne</button>
+      <button class="ghost" onclick="switchTab('citadelle');showGameView('save')">Sauvegarder</button>
     </div>
   </section>
 
   <!-- ========== TAB: RÉSOLUTION ========== -->
   <section id="tab-resolution" class="tabpane secondary-view">
-    <button type="button" class="secondary-close" onclick="leaveSecondaryView()">Retour à la table</button>
+    <button type="button" class="secondary-close" onclick="leaveSecondaryView()">Retour au plateau</button>
     <h2 class="text-acc" style="font-size:18px; margin:0 0 4px; text-align:center">Résolution</h2>
     <p class="text-mut" style="font-size:13px; text-align:center; margin:0 0 8px">
       Préparez le deck, choisissez les cartes de l’action, vérifiez leurs rectos puis terminez la résolution. La carte cible reste sur la grille. Les traductions sous les cartes suivent la langue choisie au démarrage ; leurs retours à la ligne sont remplacés par des espaces.
@@ -1140,7 +1138,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 
   <!-- ========== TAB: BESACE ========== -->
   <section id="tab-besace" class="tabpane secondary-view">
-    <button type="button" class="secondary-close" onclick="leaveSecondaryView()">Retour à la table</button>
+    <button type="button" class="secondary-close" onclick="leaveSecondaryView()">Retour au plateau</button>
     <h2 class="text-acc" style="font-size:18px; margin:0 0 4px; text-align:center">Besace</h2>
     <p class="text-mut" style="font-size:13px; text-align:center; margin:0 0 8px">
       Les objets et cartes que votre personnage transporte.
@@ -1152,7 +1150,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 
   <!-- ========== TAB: QUÊTES ========== -->
   <section id="tab-quetes" class="tabpane secondary-view">
-    <button type="button" class="secondary-close" onclick="leaveSecondaryView()">Retour à la table</button>
+    <button type="button" class="secondary-close" onclick="leaveSecondaryView()">Retour au plateau</button>
     <h2 class="text-acc" style="font-size:18px; margin:0 0 4px; text-align:center">Quêtes</h2>
     <p class="text-mut" style="font-size:13px; text-align:center; margin:0 0 8px">
       Les cartes de quête actives de votre personnage.
@@ -1163,7 +1161,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 
   <!-- ========== TAB: BAC À SABLE ========== -->
   <section id="tab-sandbox" class="tabpane secondary-view">
-    <button type="button" class="secondary-close" onclick="leaveSecondaryView()">Retour à la table</button>
+    <button type="button" class="secondary-close" onclick="leaveSecondaryView()">Retour au plateau</button>
     <h2 class="text-acc" style="font-size:18px; margin:0 0 4px; text-align:center">Bac à sable</h2>
     <p class="text-mut" style="font-size:13px; text-align:center; margin:0 0 8px">
       Résolvez les cartes retirées de la grille, gérez vos cartes Action, puis quittez le bac. Une carte reste exclue des tirages tant qu’elle se trouve ici.
@@ -1193,10 +1191,10 @@ details.spoiler .mdsec{padding:4px 14px 12px}
     </div>
   </section>
 
-  <!-- ========== TAB: TABLE DE JEU ========== -->
+  <!-- ========== TAB: PLATEAU DE JEU ========== -->
   <section id="tab-grille" class="tabpane">
     <div id="tableGame">
-      <div id="tableTop" aria-label="Zones de la table de jeu">
+      <div id="tableTop" aria-label="Zones du plateau de jeu">
         <div class="table-zone table-character" data-table-drop="character">
           <span class="table-zone-label">Personnage</span>
           <div id="tableChar" class="table-card empty" onclick="openCharPicker()" title="Choisir le personnage"></div>
@@ -1272,12 +1270,12 @@ details.spoiler .mdsec{padding:4px 14px 12px}
     </div>
   </section>
 
-  <!-- ========== TAB: PARTIE EN COURS ========== -->
+  <!-- ========== TAB: NOUVELLE CAMPAGNE ========== -->
   <section id="tab-partie" class="tabpane">
     <div id="gamePanel"></div>
   </section>
 
-  <!-- ========== TAB: CITADELLE ========== -->
+  <!-- ========== TAB: LA CITADELLE ========== -->
   <section id="tab-citadelle" class="tabpane">
     <div id="citadellePanel"></div>
   </section>
@@ -1289,7 +1287,7 @@ details.spoiler .mdsec{padding:4px 14px 12px}
 
   <!-- ========== TAB: DIALOGUES ========== -->
   <section id="tab-dialogues" class="tabpane secondary-view">
-    <button type="button" class="secondary-close" onclick="leaveSecondaryView()" style="position:absolute;right:12px;top:12px;z-index:2">Retour à la table</button>
+    <button type="button" class="secondary-close" onclick="leaveSecondaryView()" style="position:absolute;right:12px;top:12px;z-index:2">Retour au plateau</button>
     <div id="dialoguePane">
       <div id="dialogueToolbar">
         <h3>Livre des dialogues</h3>
@@ -1768,6 +1766,7 @@ function loadState(){
   S.discard = S.discard || [];     // array of skill ids
   S.blocked = S.blocked || [];     // array of skill ids
   S.camp = S.camp || null;
+  S.plannedCamp = (typeof S.plannedCamp === 'string' && typeof CAMPAIGNS !== 'undefined' && CAMPAIGNS[S.plannedCamp]) ? S.plannedCamp : null;
   S.scen = S.scen || null;
   S.players = (typeof S.players === 'number') ? S.players : 1;
   S.deckCamp = (typeof S.deckCamp === 'string') ? S.deckCamp : null; // menace pour laquelle le paquet a été constitué
@@ -2088,7 +2087,7 @@ function isBanned(cell){
 }
 
 // ---------------------------------------------------------------- tabs
-let currentTab = 'personnage';
+let currentTab = 'partie';
 let sandboxFocusIndex = null; // carte du bac affichée en grand, session courante uniquement
 // Les sélections de l’onglet Résolution sont propres à la session. Seule la case
 // de la carte cible est persistée dans S.resolution.
@@ -2108,7 +2107,7 @@ function renderTableTabAccess(){
   const allowed = isScenarioActive();
   btn.disabled = !allowed;
   btn.setAttribute('aria-disabled', allowed ? 'false' : 'true');
-  btn.title = allowed ? 'Ouvrir la table et centrer la carte de la figurine' : 'Disponible uniquement pendant un scénario actif';
+  btn.title = allowed ? 'Ouvrir le plateau et centrer la carte de la figurine' : 'Disponible uniquement pendant un scénario actif';
 }
 function renderScenarioMenuAccess(){
   const btn = $('scenarioMenuBtn');
@@ -2126,7 +2125,7 @@ function openScenarioMenuFromTab(){
   if (!S.camp || !S.scen || typeof CAMPAIGNS === 'undefined' || !CAMPAIGNS[S.camp]){
     switchTab('partie');
     showGameView('new');
-    showToast('Choisissez d’abord une campagne et un scénario');
+    showToast('Créez d’abord une nouvelle campagne');
     return false;
   }
   return startScenario(S.scen);
@@ -2152,7 +2151,7 @@ function switchTab(tab){
   hideGridTip();
   renderTableTabAccess();
   if (tab === 'grille' && !isScenarioActive()){
-    showToast('Table de jeu disponible uniquement pendant un scénario actif');
+    showToast('Plateau de jeu disponible uniquement pendant un scénario actif');
     tab = 'citadelle';
   }
   currentTab = tab;
@@ -2169,7 +2168,7 @@ function switchTab(tab){
   else if (tab === 'sandbox') renderSandbox();
   else if (tab === 'grille') { renderTable(); renderGrid(); requestAnimationFrame(function(){ if (currentTab === 'grille') gridFocusFigure(false); }); }
   else if (tab === 'regles') renderRules();
-  else if (tab === 'partie') renderGamePanel();
+  else if (tab === 'partie') { gameView = 'new'; renderGamePanel(); }
   else if (tab === 'citadelle') renderCitadelle();
   else if (tab === 'dialogues') { /* visionneuse secondaire, sans onglet */ }
   renderStatusBadges();
@@ -4484,7 +4483,7 @@ function applyGridView(){
 
 function gridFocusFigure(notify){
   if (!isScenarioActive()){
-    if (notify) showToast('Table de jeu disponible uniquement pendant un scénario actif');
+    if (notify) showToast('Plateau de jeu disponible uniquement pendant un scénario actif');
     return false;
   }
   const index = validFigureIndex(S.figure) ? S.figure : null;
@@ -4883,7 +4882,7 @@ function clearGrid(){
   if (currentTab === 'resolution') renderResolution();
 }
 
-// ================================================================ TABLE DE JEU v2.34
+// ================================================================ PLATEAU DE JEU v2.34
 // La grille reste le seul DOM de plateau. Les piles ci-dessus sont des vues
 // synchronisées de S ; seule la position relative de la pastille est ajoutée aux sauvegardes.
 let tableViewerKind = null; // session uniquement : deck, discard, besace ou quetes
@@ -5389,7 +5388,7 @@ window.addEventListener('contextmenu', function(e){
 }, true);
 
 
-// ================================================================ TABLE DE JEU v2.34
+// ================================================================ PLATEAU DE JEU v2.34
 // Aperçu souris des rectos au-dessus de la grille. Le deck reste face cachée :
 // aucun survol ne révèle la carte du dessus ni ne déclenche de tirage.
 var tableHoverTarget = null;
@@ -5472,14 +5471,16 @@ window.addEventListener('scroll', function(){
 }, true);
 $('tableViewerCards').addEventListener('scroll', hideGridTip);
 
-// ================================================================ PARTIE EN COURS / CITADELLE
+// ================================================================ NOUVELLE CAMPAGNE / LA CITADELLE
 
-let gameView = 'new';
+let gameView = 'hub';
 let newGameDraft = null;
 let pendingNewGameScenario = null;
 let pendingNewGameDeckMode = null;
 const INTRO_QUEST_CARDS = {arthen:'125', brooks:'175', casek:'225', denhom:'275'};
 const GAME_TYPE_LABELS = {story:'Histoire', standard:'Standard', survival:'Survie'};
+const NEW_CAMPAIGN_START_CAMP = 'newbeg';
+const NEW_CAMPAIGN_START_SCENARIO = 's1';
 
 function isNewBeginningScenario(campId, scenId){
   return campId === 'newbeg' && scenId === 's1';
@@ -5488,28 +5489,38 @@ function resolveNewGameDeckMode(campId, scenId, requested){
   return requested === 'keep' && !isNewBeginningScenario(campId, scenId) && hasActionDeckState() ? 'keep' : 'new';
 }
 function normalizeNewGameDeckDraft(d){
-  d.deckMode = resolveNewGameDeckMode(d.camp, d.scen, d.deckMode);
+  d.scen = NEW_CAMPAIGN_START_SCENARIO;
+  d.deckMode = resolveNewGameDeckMode(NEW_CAMPAIGN_START_CAMP, NEW_CAMPAIGN_START_SCENARIO, d.deckMode);
   return d.deckMode;
 }
 function ensureNewGameDraft(){
   if (newGameDraft) return newGameDraft;
   const first = charList()[0];
+  const currentCharacter = S.character && charById(S.character.id) ? S.character.id : '';
+  const plannedCamp = S.plannedCamp && CAMPAIGNS[S.plannedCamp] ? S.plannedCamp : NEW_CAMPAIGN_START_CAMP;
   newGameDraft = {
-    characterId:first ? first.id : '',
-    camp:'newbeg',
-    scen:'s1',
+    characterId:currentCharacter || (first ? first.id : ''),
+    camp:plannedCamp,
+    scen:NEW_CAMPAIGN_START_SCENARIO,
     recoveryMode:['standard','story','survival'].indexOf(S.recoveryMode) >= 0 ? S.recoveryMode : 'standard',
     lang:S.lang === 'it' ? 'it' : 'fr',
-    deckMode:hasActionDeckState() ? 'keep' : 'new'
+    deckMode:'new'
   };
   normalizeNewGameDeckDraft(newGameDraft);
   return newGameDraft;
 }
 function showGameView(view){
-  if (['new','load','save','finish'].indexOf(view) < 0) view = 'new';
+  if (view === 'new'){
+    gameView = 'new';
+    ensureNewGameDraft();
+    if (currentTab === 'partie') renderGamePanel();
+    else switchTab('partie');
+    return;
+  }
+  if (['prep','load','save','finish'].indexOf(view) < 0) view = 'hub';
   gameView = view;
-  if (view === 'new') ensureNewGameDraft();
-  renderGamePanel();
+  if (currentTab === 'citadelle') renderCitadelle();
+  else switchTab('citadelle');
 }
 function introQuestForCharacter(c){
   if (!c) return null;
@@ -5518,12 +5529,10 @@ function introQuestForCharacter(c){
 }
 function updateNewGameDraft(field, value){
   const d = ensureNewGameDraft();
-  if (['characterId','camp','scen','recoveryMode','lang','deckMode'].indexOf(field) < 0) return;
+  if (['characterId','camp','recoveryMode','lang','deckMode'].indexOf(field) < 0) return;
+  if (field === 'camp' && !CAMPAIGNS[value]) return;
   d[field] = value;
-  if (field === 'camp'){
-    const camp = CAMPAIGNS[d.camp];
-    d.scen = camp && camp.scenarios.length ? camp.scenarios[0].id : '';
-  }
+  d.scen = NEW_CAMPAIGN_START_SCENARIO;
   normalizeNewGameDeckDraft(d);
   renderGamePanel();
 }
@@ -5536,11 +5545,8 @@ function questPreviewHtml(){
   const ci = cardInfo(cell, 'f');
   const img = ci && ci.img && IMG[ci.img] ? IMG[ci.img] : '';
   const label = ci && ci.label ? ci.label : 'Carte Quête ' + num;
-  const assigned = d.camp === 'newbeg' && d.scen === 's1'
-    ? 'Elle sera placée dans les Quêtes au démarrage, sans doublon.'
-    : 'Carte du scénario d’introduction ; attribution automatique réservée à « Un nouveau départ ».';
   return '<div class="quest-preview">' + (img ? '<img src="' + img + '" alt="Carte Quête ' + num + '">' : '')
-    + '<div><strong>Quête d’introduction · carte ' + num + '</strong><span>' + esc(label) + '</span><span>' + esc(assigned) + '</span></div></div>';
+    + '<div><strong>Quête d’introduction · carte ' + num + '</strong><span>' + esc(label) + '</span><span>Elle sera placée dans les Quêtes au démarrage de « Un nouveau départ », sans doublon.</span></div></div>';
 }
 function newGameFormHtml(){
   const d = ensureNewGameDraft();
@@ -5554,66 +5560,58 @@ function newGameFormHtml(){
     const c = CAMPAIGNS[id];
     return '<option value="' + esc(id) + '"' + (id === d.camp ? ' selected' : '') + '>' + esc(c.name[d.lang] || c.name.en) + '</option>';
   }).join('');
-  const camp = CAMPAIGNS[d.camp] || CAMPAIGNS.newbeg;
-  const scenOptions = camp.scenarios.map(function(sc){
-    return '<option value="' + esc(sc.id) + '"' + (sc.id === d.scen ? ' selected' : '') + '>'
-      + esc('Scénario ' + sc.n + ' · ' + (sc.title[d.lang] || sc.title.en)) + '</option>';
-  }).join('');
   const typeOptions = ['story','standard','survival'].map(function(id){
     return '<option value="' + id + '"' + (id === d.recoveryMode ? ' selected' : '') + '>' + GAME_TYPE_LABELS[id] + '</option>';
   }).join('');
   const deckAvailable = hasActionDeckState();
-  const introScenario = isNewBeginningScenario(d.camp, d.scen);
+  const introScenario = isNewBeginningScenario(NEW_CAMPAIGN_START_CAMP, NEW_CAMPAIGN_START_SCENARIO);
   const deckLoadDisabled = introScenario || !deckAvailable;
-  const total = S.deck.length + S.discard.length + S.blocked.length + S.hand.filter(Boolean).length;
-  const deckHint = introScenario
-    ? 'Le scénario « Un nouveau départ » impose un nouveau deck : « Charger un e-deck » est désactivé.'
-    : (!deckAvailable
-      ? 'Aucun deck sauvegardé disponible : la constitution d’un nouveau deck 15 + 5 est obligatoire.'
-      : total + ' carte' + (total > 1 ? 's' : '') + ' Action sauvegardée' + (total > 1 ? 's' : '') + ' : le chargement conserve le paquet, son ordre, la défausse, les cartes bloquées et la main, sans pioche automatique.');
-  return '<div class="game-view"><h3>Nouvelle partie</h3>'
-    + '<p class="game-note">La création remplace la partie actuelle après confirmation. Choisissez ci-dessous entre un nouveau deck et le deck sauvegardé. Les PV, la première carte et les autres valeurs de préparation sont ensuite appliqués automatiquement, sans troisième menu.</p>'
+  const planned = CAMPAIGNS[d.camp] || CAMPAIGNS.newbeg;
+  const deckHint = 'Une nouvelle campagne commence par « Un nouveau départ » : « Charger un e-deck » est désactivé, même si un deck est sauvegardé. Un nouveau deck 15 Character + 5 X sera constitué.';
+  return '<div class="game-view"><h3>Paramètres de la campagne</h3>'
+    + '<p class="game-note">Choisissez la campagne souhaitée et le personnage. Le départ aura toujours lieu dans « Un nouveau départ ». La campagne choisie est mémorisée pour après l’introduction, sans transition automatique.</p>'
     + '<div class="game-form">'
     + '<label>Personnage<select id="newGameCharacter" onchange="updateNewGameDraft(\'characterId\',this.value)">' + charOptions + '</select></label>'
+    + '<label>Campagne souhaitée<select id="newGameCamp" onchange="updateNewGameDraft(\'camp\',this.value)">' + campOptions + '</select></label>'
     + '<label>Type de partie<select id="newGameType" onchange="updateNewGameDraft(\'recoveryMode\',this.value)">' + typeOptions + '</select></label>'
     + '<label>Langue de traduction<select id="newGameLang" onchange="updateNewGameDraft(\'lang\',this.value)"><option value="fr"' + (d.lang === 'fr' ? ' selected' : '') + '>Français</option><option value="it"' + (d.lang === 'it' ? ' selected' : '') + '>Italiano</option></select></label>'
-    + '<label>Campagne<select id="newGameCamp" onchange="updateNewGameDraft(\'camp\',this.value)">' + campOptions + '</select></label>'
-    + '<label>Scénario<select id="newGameScenario" onchange="updateNewGameDraft(\'scen\',this.value)">' + scenOptions + '</select></label>'
+    + '<input type="hidden" id="newGameScenario" value="s1">'
+    + '<p class="game-note" id="newGameStartScenario">Scénario de départ imposé : « Un nouveau départ ». Campagne mémorisée pour la suite : ' + esc(planned.name[d.lang] || planned.name.en) + '.</p>'
     + '<fieldset class="game-deck-choice"><legend>Deck Action</legend>'
     + '<label class="game-deck-option" for="newGameDeckNew"><input type="radio" name="newGameDeckMode" id="newGameDeckNew" value="new"' + (deckMode === 'new' ? ' checked' : '') + ' onchange="updateNewGameDraft(\'deckMode\',\'new\')"> Constituer un nouveau deck (15 Character + 5 X)</label>'
     + '<label class="game-deck-option" for="newGameDeckLoad"><input type="radio" name="newGameDeckMode" id="newGameDeckLoad" value="keep"' + (deckMode === 'keep' ? ' checked' : '') + (deckLoadDisabled ? ' disabled' : '') + ' onchange="updateNewGameDraft(\'deckMode\',\'keep\')"> Charger un e-deck (continuer avec le deck sauvegardé)</label>'
     + '<p class="game-note" id="newGameDeckHint">' + deckHint + '</p></fieldset>'
     + questPreviewHtml()
-    + '<div class="game-form-actions"><button type="button" class="game-action" onclick="createNewGame()">Démarrer la partie</button></div>'
+    + '<div class="game-form-actions"><button type="button" class="game-action" onclick="createNewGame()">Démarrer la nouvelle campagne</button></div>'
     + '</div></div>';
 }
 function createNewGame(){
   const d = ensureNewGameDraft();
   const characterId = $('newGameCharacter') ? $('newGameCharacter').value : d.characterId;
   const campId = $('newGameCamp') ? $('newGameCamp').value : d.camp;
-  const scenId = $('newGameScenario') ? $('newGameScenario').value : d.scen;
   const type = $('newGameType') ? $('newGameType').value : d.recoveryMode;
   const lang = $('newGameLang') ? $('newGameLang').value : d.lang;
   const c = charById(characterId);
-  if (!c || !CAMPAIGNS[campId] || !CAMPAIGNS[campId].scenarios.some(function(sc){ return sc.id === scenId; })){
-    showToast('Personnage, campagne ou scénario invalide');
+  const startCamp = CAMPAIGNS[NEW_CAMPAIGN_START_CAMP];
+  if (!c || !CAMPAIGNS[campId] || !startCamp || !startCamp.scenarios.some(function(sc){ return sc.id === NEW_CAMPAIGN_START_SCENARIO; })){
+    showToast('Personnage ou campagne invalide');
     return false;
   }
-  const deckMode = resolveNewGameDeckMode(campId, scenId, d.deckMode);
+  const deckMode = resolveNewGameDeckMode(NEW_CAMPAIGN_START_CAMP, NEW_CAMPAIGN_START_SCENARIO, d.deckMode);
   if ((S.character || S.camp || Object.keys(S.grid || {}).length)
-    && !confirm('Créer une nouvelle partie remplacera la partie actuelle. Continuer ?')) return false;
-  d.characterId = characterId; d.camp = campId; d.scen = scenId; d.deckMode = deckMode;
+    && !confirm('Créer une nouvelle campagne remplacera la partie actuelle et son deck. Continuer ?')) return false;
+  d.characterId = characterId;
+  d.camp = campId;
+  d.scen = NEW_CAMPAIGN_START_SCENARIO;
+  d.deckMode = deckMode;
   d.recoveryMode = ['standard','story','survival'].indexOf(type) >= 0 ? type : 'standard';
   d.lang = lang === 'it' ? 'it' : 'fr';
-  const previousAction = {
-    deck:(S.deck || []).slice(), discard:(S.discard || []).slice(), blocked:(S.blocked || []).slice(),
-    hand:(S.hand || [null, null, null, null]).slice(), deckCamp:S.deckCamp || null
-  };
   const view = {cs:S.cs || 60, tx:S.tx, ty:S.ty};
   S = {
-    lang:d.lang, recoveryMode:d.recoveryMode, camp:campId, scen:scenId, scenarioActive:false,
-    players:1, deckCamp:previousAction.deckCamp, character:null, hp:0, hpMax:0,
-    deck:previousAction.deck, discard:previousAction.discard, blocked:previousAction.blocked, hand:previousAction.hand,
+    lang:d.lang, recoveryMode:d.recoveryMode,
+    camp:NEW_CAMPAIGN_START_CAMP, plannedCamp:campId, scen:NEW_CAMPAIGN_START_SCENARIO, scenarioActive:false,
+    players:1, deckCamp:null, character:null, hp:0, hpMax:0,
+    deck:[], discard:[], blocked:[], hand:[null, null, null, null],
     besace:Array(12).fill(null), quetes:Array(12).fill(null),
     banned:{}, disc:{}, zoneDrawn:{}, grid:{}, figure:null, figurePos:normalizeFigurePosition(null),
     sandbox:[], resolution:{gridIndex:null}, cs:view.cs, tx:view.tx, ty:view.ty
@@ -5623,11 +5621,11 @@ function createNewGame(){
   resetResolution();
   applyCharacterToState(c);
   // La carte Quête est attribuée dans applyScenInit(), après les réinitialisations.
-  pendingNewGameScenario = scenId;
-  pendingNewGameDeckMode = deckMode;
+  pendingNewGameScenario = NEW_CAMPAIGN_START_SCENARIO;
+  pendingNewGameDeckMode = 'new';
   saveState(true);
   renderAll();
-  startScenario(scenId);
+  startScenario(NEW_CAMPAIGN_START_SCENARIO);
   return true;
 }
 function assignIntroQuestToState(){
@@ -5644,56 +5642,73 @@ function assignIntroQuestToState(){
   S.quetes[index] = {t:'A', num:num, face:'f', arrowsDone:true, introQuest:true};
   return num;
 }
+function startFromCitadelle(){
+  if (!isScenarioActive()){
+    showToast('Aucun scénario en cours : créez ou chargez une partie');
+    return false;
+  }
+  switchTab('grille');
+  return true;
+}
 function finishScenario(){
   if (!isScenarioActive()){
     showToast('Aucun scénario en cours');
-    renderGamePanel();
+    showGameView('finish');
     return false;
   }
-  if (!confirm('Les consignes de fin de scénario ne sont pas encore automatisées. Appliquez-les dans le livret, puis confirmez le retour à la Citadelle.')) return false;
+  if (!confirm('Les consignes de fin de scénario ne sont pas encore automatisées. Appliquez-les dans le livret, puis confirmez le retour à La Citadelle.')) return false;
   S.scenarioActive = false;
   resetResolution();
+  gameView = 'hub';
   saveState(true);
   renderAll();
   switchTab('citadelle');
-  showToast('Retour à la Citadelle · consignes de fin à appliquer manuellement');
+  showToast('Retour à La Citadelle · consignes de fin à appliquer manuellement');
   return true;
 }
 function renderGamePanel(){
   const panel = $('gamePanel');
   if (!panel) return;
-  const views = [['new','Nouvelle partie'],['load','Charger une partie'],['save','Sauvegarder'],['finish','Fin de scénario']];
-  let h = '<h2>Partie en cours</h2><div class="game-submenu">' + views.map(function(v){
-    return '<button type="button" class="' + (gameView === v[0] ? 'active' : '') + '" onclick="showGameView(\'' + v[0] + '\')">' + v[1] + '</button>';
-  }).join('') + '</div>';
-  if (gameView === 'new'){
-    h += newGameFormHtml();
-  } else if (gameView === 'load'){
-    h += '<div class="game-view"><h3>Charger une partie</h3><p class="game-note">Sélectionnez une sauvegarde JSON exportée par cette application. L’état de scénario actif est restauré avec la partie.</p>'
-      + '<label class="game-file">Fichier de sauvegarde<input type="file" id="gameFileInput" accept=".json,application/json" onchange="importSave(this)"></label></div>';
-  } else if (gameView === 'save'){
-    h += '<div class="game-view"><h3>Sauvegarder</h3><p class="game-note">La partie est aussi conservée automatiquement dans ce navigateur. Exportez un fichier JSON pour la transférer ou la conserver hors ligne.</p>'
-      + '<button type="button" class="game-action" onclick="exportSave()">Exporter la sauvegarde JSON</button></div>';
-  } else {
-    const camp = S.camp && CAMPAIGNS[S.camp] ? CAMPAIGNS[S.camp] : null;
-    const sc = camp && camp.scenarios.find(function(x){ return x.id === S.scen; });
-    h += '<div class="game-view"><h3>Fin de scénario et retour à la Citadelle</h3>'
-      + '<p class="game-note">' + (sc ? esc((camp.name[S.lang] || camp.name.en) + ' · scénario ' + sc.n + ' · ' + (sc.title[S.lang] || sc.title.en)) : 'Aucun scénario sélectionné.') + '</p>'
-      + '<div class="game-warning">L’application automatique des consignes de fin de scénario sera ajoutée plus tard. À cette étape, appliquez-les dans le livret avant de confirmer.</div>'
-      + '<button type="button" class="game-action" onclick="finishScenario()"' + (isScenarioActive() ? '' : ' disabled') + '>Terminer le scénario et retourner à la Citadelle</button>'
-      + (isScenarioActive() ? '' : '<p class="game-note">Aucun scénario en cours. <button type="button" class="game-action ghost" onclick="switchTab(\'citadelle\')">Ouvrir la Citadelle</button></p>')
-      + '</div>';
-  }
-  panel.innerHTML = h;
+  panel.innerHTML = '<h2>Nouvelle campagne</h2>' + newGameFormHtml();
 }
 function renderCitadelle(){
   const panel = $('citadellePanel');
   if (!panel) return;
-  if (isScenarioActive()){
-    panel.innerHTML = '<h2>Citadelle</h2><div class="citadelle-message">scénario en cours, revenez ici à votre retour à la citadelle</div>';
-  } else {
-    panel.innerHTML = '<h2>Citadelle</h2><div class="citadelle-message">en construction</div>';
+  const view = ['prep','load','save','finish'].indexOf(gameView) >= 0 ? gameView : 'hub';
+  const active = isScenarioActive();
+  const camp = S.camp && CAMPAIGNS[S.camp] ? CAMPAIGNS[S.camp] : null;
+  const sc = camp && camp.scenarios.find(function(x){ return x.id === S.scen; });
+  const planned = S.plannedCamp && CAMPAIGNS[S.plannedCamp] ? CAMPAIGNS[S.plannedCamp] : null;
+  let h = '<h2>La Citadelle</h2>';
+  h += '<p class="game-note">' + (sc
+    ? esc((camp.name[S.lang] || camp.name.en) + ' · scénario ' + sc.n + ' · ' + (sc.title[S.lang] || sc.title.en)) + (active ? ' · scénario en cours' : ' · hors scénario')
+    : 'Aucune campagne en cours.') + '</p>';
+  if (planned){
+    h += '<p class="game-note" id="plannedCampaignNote">Campagne mémorisée pour après l’introduction : ' + esc(planned.name[S.lang] || planned.name.en) + '. Aucun changement automatique de campagne.</p>';
   }
+  h += '<div class="game-submenu">'
+    + '<button type="button" disabled aria-disabled="true" title="Les préparatifs seront définis plus tard">Préparatifs</button>'
+    + '<button type="button" class="' + (view === 'load' ? 'active' : '') + '" onclick="showGameView(\'load\')">Charger une sauvegarde</button>'
+    + '<button type="button" class="' + (view === 'save' ? 'active' : '') + '" onclick="showGameView(\'save\')">Sauvegarder une partie</button>'
+    + '<button type="button" onclick="startFromCitadelle()"' + (active ? '' : ' disabled aria-disabled="true"') + '>C’est parti</button>'
+    + '<button type="button" class="' + (view === 'finish' ? 'active' : '') + '" onclick="showGameView(\'finish\')">Fin de scénario</button>'
+    + '</div>';
+  if (view === 'load'){
+    h += '<div class="game-view"><h3>Charger une sauvegarde</h3><p class="game-note">Sélectionnez une sauvegarde JSON exportée par cette application. La campagne mémorisée et l’état de scénario actif sont restaurés avec la partie.</p>'
+      + '<label class="game-file">Fichier de sauvegarde<input type="file" id="gameFileInput" accept=".json,application/json" onchange="importSave(this)"></label></div>';
+  } else if (view === 'save'){
+    h += '<div class="game-view"><h3>Sauvegarder une partie</h3><p class="game-note">La partie est aussi conservée automatiquement dans ce navigateur. Exportez un fichier JSON pour la transférer ou la conserver hors ligne.</p>'
+      + '<button type="button" class="game-action" onclick="exportSave()">Exporter la sauvegarde JSON</button></div>';
+  } else if (view === 'finish'){
+    h += '<div class="game-view"><h3>Fin de scénario</h3>'
+      + '<div class="game-warning">L’application automatique des consignes de fin de scénario sera ajoutée plus tard. À cette étape, appliquez-les dans le livret avant de confirmer.</div>'
+      + '<button type="button" class="game-action" onclick="finishScenario()"' + (active ? '' : ' disabled') + '>Terminer le scénario et retourner à La Citadelle</button>'
+      + (active ? '' : '<p class="game-note">Aucun scénario en cours.</p>')
+      + '</div>';
+  } else {
+    h += '<div class="citadelle-message">Préparatifs : à définir plus tard.<br>Utilisez « C’est parti » pour ouvrir le Plateau de jeu pendant un scénario actif.</div>';
+  }
+  panel.innerHTML = h;
 }
 
 // ================================================================ RÈGLES TAB
@@ -6177,7 +6192,7 @@ function openBoot(step){
   if (!step){
     const hasSave = S.character || Object.keys(S.grid).length > 0 || S.camp;
     box.innerHTML = '<h2>THE 7TH CITADEL</h2>'
-      + '<p class="boot-sub">Assistant de jeu solo · version 2.41 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
+      + '<p class="boot-sub">Assistant de jeu solo · version 2.42 · outil amateur basé sur The 7th Citadel (Serious Poulp)</p>'
       + '<div class="langrow">'
       + '<label><input type="radio" name="blang" value="fr"' + (S.lang === 'fr' ? ' checked' : '') + '>Français</label>'
       + '<label><input type="radio" name="blang" value="it"' + (S.lang === 'it' ? ' checked' : '') + '>Italiano</label>'
@@ -6216,6 +6231,7 @@ function closeBoot(){ $('boot').classList.add('hidden'); renderAll(); }
 
 function pickCamp(cid){
   S.camp = cid;
+  S.plannedCamp = null;
   S.scenarioActive = false;
   pendingNewGameScenario = null;
   pendingNewGameDeckMode = null;
@@ -6517,7 +6533,7 @@ function applyScenInit(){
 function exportSave(){
   const data = {
     app:'7th-citadel-v2', v:1, date:new Date().toISOString(),
-    lang:S.lang, camp:S.camp, scen:S.scen, scenarioActive:isScenarioActive(), players:S.players, deckCamp:S.deckCamp,
+    lang:S.lang, camp:S.camp, plannedCamp:S.plannedCamp || null, scen:S.scen, scenarioActive:isScenarioActive(), players:S.players, deckCamp:S.deckCamp,
     character:S.character, hp:S.hp, hpMax:S.hpMax, recoveryMode:S.recoveryMode,
     deck:S.deck, discard:S.discard, blocked:S.blocked, hand:S.hand,
     besace:S.besace, quetes:S.quetes,
@@ -6541,7 +6557,9 @@ function importSave(input){
       const d = JSON.parse(rd.result);
       if (!d || (d.app !== '7th-citadel-v2' && d.app !== '7th-citadel-grille')) throw new Error('format');
       if (d.lang === 'fr' || d.lang === 'it') S.lang = d.lang;
-      S.camp = d.camp || null; S.scen = d.scen || null;
+      S.camp = d.camp || null;
+      S.plannedCamp = (typeof d.plannedCamp === 'string' && CAMPAIGNS[d.plannedCamp]) ? d.plannedCamp : null;
+      S.scen = d.scen || null;
       S.scenarioActive = (typeof d.scenarioActive === 'boolean') ? d.scenarioActive : !!(S.camp && S.scen);
       S.players = d.players || 1;
       S.deckCamp = (typeof d.deckCamp === 'string') ? d.deckCamp : null;
@@ -6619,10 +6637,12 @@ function init(){
   gtx = S.tx; gty = S.ty;
   renderAll();
   $('loading').classList.add('hidden');
-  // Le nouvel accueil passe par l’onglet Partie en cours.
+  // Accueil : nouvelle campagne, Citadelle hors scénario ou plateau pendant une partie.
   if (!S.character && !S.camp){
     switchTab('partie');
     showGameView('new');
+  } else {
+    switchTab(isScenarioActive() ? 'grille' : 'citadelle');
   }
 }
 
